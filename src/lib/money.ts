@@ -1,4 +1,4 @@
-import type { InvoiceItem } from './types.js';
+import type { InvoiceDiscount, InvoiceItem } from './types.js';
 
 const gbp = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' });
 
@@ -28,6 +28,28 @@ export function lineAmount(item: Pick<InvoiceItem, 'quantity' | 'rate'>): number
 
 export function itemsTotal(items: Pick<InvoiceItem, 'quantity' | 'rate'>[]): number {
 	return items.reduce((sum, item) => sum + lineAmount(item), 0);
+}
+
+/** What a discount takes off a subtotal, in pence; never more than the subtotal. */
+export function discountAmount(subtotal: number, discount: InvoiceDiscount | null): number {
+	if (!discount || subtotal <= 0) return 0;
+	const amount =
+		discount.kind === 'percent' ? Math.round((subtotal * discount.value) / 100) : discount.value;
+	return Math.min(Math.max(amount, 0), subtotal);
+}
+
+/** The items' subtotal less any discount: what the invoice is for. */
+export function invoiceTotal(
+	items: Pick<InvoiceItem, 'quantity' | 'rate'>[],
+	discount: InvoiceDiscount | null
+): number {
+	const subtotal = itemsTotal(items);
+	return subtotal - discountAmount(subtotal, discount);
+}
+
+/** 10 → “10%”, 12.5 → “12.5%”. */
+export function formatPercent(value: number): string {
+	return `${Math.round(value * 100) / 100}%`;
 }
 
 /** 2.5 → “2.5”, 4 → “4”, 1.25 → “1.25”. */

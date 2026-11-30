@@ -245,6 +245,13 @@ export interface InvoiceItem {
 	rate: number;
 }
 
+/** Taken off the items' subtotal: a percentage of it, or a fixed amount. */
+export interface InvoiceDiscount {
+	kind: 'percent' | 'amount';
+	/** A percentage (0–100, up to two decimal places), or pence. */
+	value: number;
+}
+
 /** Everything printed on an invoice. */
 export interface InvoiceDocument {
 	number: string;
@@ -256,6 +263,7 @@ export interface InvoiceDocument {
 	paymentDetails: string;
 	notes: string;
 	items: InvoiceItem[];
+	discount: InvoiceDiscount | null;
 	style: string;
 	paidAt: string | null;
 }

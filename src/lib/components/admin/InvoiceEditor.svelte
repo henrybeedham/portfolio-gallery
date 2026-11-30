@@ -31,8 +31,21 @@
 	import SearchSelect from './SearchSelect.svelte';
 	import Toggle from './Toggle.svelte';
 	import { api, feedback } from './feedback.svelte.js';
-	import { formatMoney, itemsTotal, lineAmount, moneyInput, parseMoney } from '#lib/money.js';
-	import type { BillingAddress, InvoiceSettings, ThemeSummary } from '#lib/types.js';
+	import {
+		discountAmount,
+		formatMoney,
+		formatPercent,
+		itemsTotal,
+		lineAmount,
+		moneyInput,
+		parseMoney
+	} from '#lib/money.js';
+	import type {
+		BillingAddress,
+		InvoiceDiscount,
+		InvoiceSettings,
+		ThemeSummary
+	} from '#lib/types.js';
 	import { formatJobDate, jobHours, lastShootDay, todayIso } from '#lib/utils.js';
 
 	interface Props {
@@ -90,6 +103,14 @@
 			rate: moneyInput(item.rate)
 		}))
 	);
+	let discountKind = $state<'none' | InvoiceDiscount['kind']>(start.discount?.kind ?? 'none');
+	let discountValue = $state(
+		!start.discount
+			? ''
+			: start.discount.kind === 'amount'
+				? moneyInput(start.discount.value)
+				: String(start.discount.value)
+	);
 	let saving = $state<'draft' | 'invoice' | null>(null);
 
 	const payload = $derived({
@@ -108,13 +129,25 @@
 			quantity: Number(item.quantity) || 0,
 			rate: parseMoney(item.rate) ?? 0
 		})),
+		discount:
+			discountKind === 'none'
+				? null
+				: {
+						kind: discountKind,
+						value:
+							discountKind === 'amount'
+								? (parseMoney(discountValue) ?? 0)
+								: Number(discountValue.replace('%', '').trim()) || 0
+					},
 		style,
 		paidAt: paid ? paidAt || todayIso() : null
 	});
 	const json = $derived(JSON.stringify(payload));
 	let savedJson = $state(untrack(() => (mode === 'edit' ? json : '')));
 	const dirty = $derived(json !== savedJson);
-	const total = $derived(itemsTotal(payload.items));
+	const subtotal = $derived(itemsTotal(payload.items));
+	const discount = $derived(discountAmount(subtotal, payload.discount));
+	const total = $derived(subtotal - discount);
 
 	// ---- billing address -------------------------------------------------
 
@@ -189,6 +222,12 @@
 
 	function removeItem(itemKey: number) {
 		items = items.filter((item) => item.key !== itemKey);
+	}
+
+	function setDiscountKind(kind: typeof discountKind) {
+		if (kind === discountKind) return;
+		discountKind = kind;
+		discountValue = '';
 	}
 
 	function resetSender() {
@@ -464,8 +503,66 @@
 				{/if}
 				<div class="items-foot">
 					<button type="button" class="link" onclick={addItem}><Plus size={13} /> Add item</button>
-					<p class="total"><span class="label">Total</span> {formatMoney(total)}</p>
 				</div>
+			</div>
+
+			<div class="field">
+				<span class="label">Discount <span class="ui-optional">optional</span></span>
+				<div class="discount">
+					<div class="ui-chips" role="radiogroup" aria-label="Discount">
+						{#each [['none', 'None'], ['percent', 'Percentage'], ['amount', 'Fixed Amount']] as const as [kind, label] (kind)}
+							<button
+								type="button"
+								class="ui-chip"
+								class:active={discountKind === kind}
+								role="radio"
+								aria-checked={discountKind === kind}
+								onclick={() => setDiscountKind(kind)}
+							>
+								{label}
+							</button>
+						{/each}
+					</div>
+					{#if discountKind === 'percent'}
+						<div class="percent-input">
+							<input
+								class="input"
+								bind:value={discountValue}
+								inputmode="decimal"
+								placeholder="10"
+								aria-label="Discount percentage"
+							/>
+						</div>
+					{:else if discountKind === 'amount'}
+						<div class="ui-money-input discount-amount">
+							<input
+								class="input"
+								bind:value={discountValue}
+								inputmode="decimal"
+								placeholder="0.00"
+								aria-label="Discount amount"
+							/>
+						</div>
+					{/if}
+				</div>
+			</div>
+
+			<div class="totals">
+				{#if discount}
+					<p class="subline">
+						<span class="label">Subtotal</span>
+						<span>{formatMoney(subtotal)}</span>
+					</p>
+					<p class="subline">
+						<span class="label">
+							Discount{payload.discount?.kind === 'percent'
+								? ` (${formatPercent(payload.discount.value)})`
+								: ''}
+						</span>
+						<span>−{formatMoney(discount)}</span>
+					</p>
+				{/if}
+				<p class="total"><span class="label">Total</span> {formatMoney(total)}</p>
 			</div>
 
 			<div class="field">
@@ -701,6 +798,54 @@
 		justify-content: space-between;
 		gap: 1rem;
 		margin-top: 0.5rem;
+	}
+
+	.discount {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.percent-input,
+	.discount-amount {
+		width: 112px;
+	}
+
+	.percent-input {
+		position: relative;
+	}
+
+	.percent-input::after {
+		content: '%';
+		position: absolute;
+		right: 0.85rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-subtle);
+		font-size: 0.95rem;
+		pointer-events: none;
+	}
+
+	.percent-input .input {
+		padding-right: 1.9rem;
+	}
+
+	.totals {
+		display: grid;
+		justify-items: end;
+		gap: 0.35rem;
+		margin-bottom: 1rem;
+	}
+
+	.subline {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		margin: 0;
+		font-size: 0.9rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--text-muted);
 	}
 
 	.total {

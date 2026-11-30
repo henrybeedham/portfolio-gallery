@@ -261,7 +261,10 @@ const MIGRATIONS: Migration[] = [
 		transports TEXT NOT NULL DEFAULT '',
 		created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
 		last_used_at TEXT
-	);`
+	);`,
+	// 23: an optional discount on an invoice, as JSON ({ kind: 'percent' | 'amount', value }).
+	// `total` already has it taken off.
+	`ALTER TABLE invoices ADD COLUMN discount TEXT;`
 ];
 
 /** The schema version this build of the app expects. */

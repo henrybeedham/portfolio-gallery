@@ -6,7 +6,14 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import PDFDocument from 'pdfkit';
 import { getTheme } from './themes.js';
-import { formatMoney, formatQuantity, itemsTotal, lineAmount } from '#lib/money.js';
+import {
+	discountAmount,
+	formatMoney,
+	formatPercent,
+	formatQuantity,
+	itemsTotal,
+	lineAmount
+} from '#lib/money.js';
 import type { InvoiceDocument } from '#lib/types.js';
 import { formatShortDay } from '#lib/utils.js';
 
@@ -120,7 +127,9 @@ function lines(value: string) {
 export function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer> {
 	const font = loadFonts();
 	const c = palette(invoice.style);
-	const total = itemsTotal(invoice.items);
+	const subtotal = itemsTotal(invoice.items);
+	const discount = discountAmount(subtotal, invoice.discount);
+	const total = subtotal - discount;
 	const balance = invoice.paidAt ? 0 : total;
 
 	const doc = new PDFDocument({
@@ -343,9 +352,14 @@ export function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer> {
 
 	// ---- totals ------------------------------------------------------------
 
-	const totals: { label: string; value: string; strong?: boolean }[] = [
-		{ label: 'Total', value: formatMoney(total) }
-	];
+	const totals: { label: string; value: string; strong?: boolean }[] = [];
+	if (discount) {
+		const percent =
+			invoice.discount?.kind === 'percent' ? ` (${formatPercent(invoice.discount.value)})` : '';
+		totals.push({ label: 'Subtotal', value: formatMoney(subtotal) });
+		totals.push({ label: `Discount${percent}`, value: `−${formatMoney(discount)}` });
+	}
+	totals.push({ label: 'Total', value: formatMoney(total) });
 	if (invoice.paidAt) {
 		totals.push({
 			label: `Paid ${formatShortDay(invoice.paidAt)}`,

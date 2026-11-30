@@ -3,9 +3,10 @@ import { all, get, run, transaction } from './db.js';
 import { billingAddressText, getBillingAddress, getInvoiceSettings } from './billing.js';
 import { getBooking, invoiceState } from './bookings.js';
 import { getTheme, hasTheme } from './themes.js';
-import { itemsTotal } from '#lib/money.js';
+import { invoiceTotal } from '#lib/money.js';
 import type {
 	Booking,
+	InvoiceDiscount,
 	InvoiceDocument,
 	InvoiceItem,
 	InvoiceSender,
@@ -41,6 +42,7 @@ interface InvoiceRow {
 	payment_details: string;
 	notes: string;
 	items: string;
+	discount: string | null;
 	total: number;
 	style: string;
 	paid_at: string | null;
@@ -90,6 +92,7 @@ function mapInvoice(row: InvoiceRow): Invoice {
 		paymentDetails: row.payment_details,
 		notes: row.notes,
 		items: parseJson<InvoiceItem[]>(row.items, []),
+		discount: row.discount ? parseJson<InvoiceDiscount | null>(row.discount, null) : null,
 		total: row.total,
 		style: row.style,
 		paidAt: row.paid_at,
@@ -166,8 +169,9 @@ export function createInvoice(input: InvoiceInput): number {
 	return transaction(() => {
 		const id = run(
 			`INSERT INTO invoices (number, billing_address_id, issue_date, due_date, bill_to_name,
-				bill_to_address, sender, payment_details, notes, items, total, style, paid_at, draft, imported)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				bill_to_address, sender, payment_details, notes, items, discount, total, style, paid_at, draft,
+				imported)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			input.number,
 			input.billingAddressId,
 			input.issueDate,
@@ -178,7 +182,8 @@ export function createInvoice(input: InvoiceInput): number {
 			input.paymentDetails,
 			input.notes,
 			JSON.stringify(input.items),
-			itemsTotal(input.items),
+			input.discount && JSON.stringify(input.discount),
+			invoiceTotal(input.items, input.discount),
 			input.style,
 			input.draft ? null : input.paidAt,
 			input.draft,
@@ -197,8 +202,8 @@ export function updateInvoice(id: number, input: InvoiceInput) {
 	transaction(() => {
 		run(
 			`UPDATE invoices SET billing_address_id = ?, issue_date = ?, due_date = ?, bill_to_name = ?,
-				bill_to_address = ?, sender = ?, payment_details = ?, notes = ?, items = ?, total = ?, style = ?,
-				paid_at = CASE WHEN draft = 1 THEN NULL ELSE ? END,
+				bill_to_address = ?, sender = ?, payment_details = ?, notes = ?, items = ?, discount = ?, total = ?,
+				style = ?, paid_at = CASE WHEN draft = 1 THEN NULL ELSE ? END,
 				updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 			 WHERE id = ?`,
 			input.billingAddressId,
@@ -210,7 +215,8 @@ export function updateInvoice(id: number, input: InvoiceInput) {
 			input.paymentDetails,
 			input.notes,
 			JSON.stringify(input.items),
-			itemsTotal(input.items),
+			input.discount && JSON.stringify(input.discount),
+			invoiceTotal(input.items, input.discount),
 			input.style,
 			input.paidAt,
 			id
@@ -280,15 +286,19 @@ export function recordExternalInvoice(
 	const ref = booking.invoices.find((invoice) => invoice.state === 'draft');
 	const draft = ref && getInvoice(ref.id);
 	if (draft) {
-		const items = amount === null || amount === draft.total ? draft.items : fee;
+		const keep = amount === null || amount === draft.total;
+		const items = keep ? draft.items : fee;
+		const discount = keep ? draft.discount : null;
 		run(
-			`UPDATE invoices SET number = ?, issue_date = ?, due_date = NULL, items = ?, total = ?, paid_at = ?,
+			`UPDATE invoices SET number = ?, issue_date = ?, due_date = NULL, items = ?, discount = ?,
+				total = ?, paid_at = ?,
 				draft = 0, imported = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 			 WHERE id = ?`,
 			number,
 			issueDate,
 			JSON.stringify(items),
-			itemsTotal(items),
+			discount && JSON.stringify(discount),
+			invoiceTotal(items, discount),
 			paidAt,
 			draft.id
 		);
@@ -308,6 +318,7 @@ export function recordExternalInvoice(
 		paymentDetails: '',
 		notes: '',
 		items: fee,
+		discount: null,
 		style: settings.style,
 		paidAt,
 		draft: false,
@@ -343,6 +354,7 @@ export function newInvoice(bookings: Booking[] = []): InvoiceInput {
 				rate: settings.hourlyRate
 			}
 		],
+		discount: null,
 		style: getTheme(settings.style).id,
 		paidAt: null,
 		draft: false,
@@ -394,6 +406,21 @@ export function parseInvoice(raw: unknown): InvoiceParseResult {
 	}
 	if (!items.length) return { ok: false, error: 'Add at least one line item.' };
 
+	let discount: InvoiceDiscount | null = null;
+	if (body.discount && typeof body.discount === 'object') {
+		const raw = body.discount as Record<string, unknown>;
+		const value = Number(raw.value);
+		if (raw.kind === 'percent') {
+			if (!Number.isFinite(value) || value < 0 || value > 100)
+				return { ok: false, error: 'A percentage discount must be between 0 and 100.' };
+			if (value > 0) discount = { kind: 'percent', value: Math.round(value * 100) / 100 };
+		} else if (raw.kind === 'amount') {
+			if (!Number.isInteger(value) || value < 0 || value > 100_000_000)
+				return { ok: false, error: 'Check the discount amount.' };
+			if (value > 0) discount = { kind: 'amount', value };
+		}
+	}
+
 	const senderRaw = (body.sender && typeof body.sender === 'object' ? body.sender : {}) as Record<
 		string,
 		unknown
@@ -426,6 +453,7 @@ export function parseInvoice(raw: unknown): InvoiceParseResult {
 			paymentDetails: text(body.paymentDetails, 2000),
 			notes: text(body.notes, 4000),
 			items,
+			discount,
 			style: hasTheme(style) ? style : getTheme(getInvoiceSettings().style).id,
 			paidAt: day(body.paidAt),
 			draft: body.draft === true,
