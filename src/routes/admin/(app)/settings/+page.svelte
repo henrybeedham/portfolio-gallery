@@ -345,6 +345,25 @@
 				</select>
 			</div>
 		</div>
+		<div class="field narrow">
+			<label for="defaultExpiryDays">Expires after (days)</label>
+			<input
+				id="defaultExpiryDays"
+				class="input"
+				type="number"
+				name="defaultExpiryDays"
+				min="0"
+				max="3650"
+				step="1"
+				inputmode="numeric"
+				value={data.current.defaultExpiryDays || ''}
+				placeholder="Never"
+			/>
+			<p class="hint">
+				Counted from the day the album is created, not its album date. Leave blank to never expire.
+				Each album’s expiry can be changed afterwards.
+			</p>
+		</div>
 		<div class="toggles">
 			<Toggle name="defaultPublic" label="Public by default" bind:checked={defaultPublic} />
 			<Toggle
@@ -414,6 +433,10 @@
 
 	.card-head h2 {
 		font-size: 1.5rem;
+	}
+
+	.field.narrow {
+		max-width: 420px;
 	}
 
 	.grid-2 {

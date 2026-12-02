@@ -8,7 +8,7 @@ import { verifyApiToken, type TokenScope } from './api-tokens.js';
 import { getBooking, linkAlbum, listBookings } from './bookings.js';
 import { getPhoto, type PhotoRow } from './photos.js';
 import { clientIp, rateLimit } from './ratelimit.js';
-import { getSettings } from './settings.js';
+import { defaultExpiresAt, getSettings } from './settings.js';
 import { hasTheme } from './themes.js';
 import { addDays, formatJobDate, slugify, todayIso } from '#lib/utils.js';
 
@@ -99,7 +99,7 @@ export function createAlbumFor(input: {
 		isPublic: input.isPublic ?? settings.defaultPublic,
 		showOnHome: settings.defaultShowOnHome,
 		passwordHash: null,
-		expiresAt: null,
+		expiresAt: defaultExpiresAt(),
 		theme: hasTheme(settings.defaultAlbumTheme) ? settings.defaultAlbumTheme : null,
 		layout: settings.defaultLayout,
 		sortOrder: settings.defaultSort,

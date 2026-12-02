@@ -25,7 +25,8 @@ const defaultSettings: SiteSettings = {
 	defaultLayout: 'grid',
 	defaultSort: 'oldest',
 	defaultPublic: true,
-	defaultShowOnHome: false
+	defaultShowOnHome: false,
+	defaultExpiryDays: 0
 };
 
 let cache: SiteSettings | undefined;
@@ -67,4 +68,10 @@ export function updateSettings(patch: Partial<SiteSettings>): SiteSettings {
 export function publicSettings(settings = getSettings()): PublicSettings {
 	const { discordWebhook: _discordWebhook, ...rest } = settings;
 	return rest;
+}
+
+/** When an album created now should expire, from the default in Settings, or null for never. */
+export function defaultExpiresAt(now = Date.now()): string | null {
+	const days = getSettings().defaultExpiryDays;
+	return days > 0 ? new Date(now + days * 86_400_000).toISOString() : null;
 }

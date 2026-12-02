@@ -57,6 +57,8 @@ export interface SiteSettings {
 	defaultSort: SortOrder;
 	defaultPublic: boolean;
 	defaultShowOnHome: boolean;
+	/** Days after creation that new albums expire, or 0 for never. */
+	defaultExpiryDays: number;
 }
 
 export type PublicSettings = Omit<SiteSettings, 'discordWebhook'>;

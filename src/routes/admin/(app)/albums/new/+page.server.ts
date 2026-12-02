@@ -3,7 +3,7 @@ import { createAlbum } from '#lib/server/albums.js';
 import { parseAlbumForm } from '#lib/server/album-form.js';
 import { requireAdmin } from '#lib/server/guard.js';
 import { getBooking, linkAlbum } from '#lib/server/bookings.js';
-import { getSettings } from '#lib/server/settings.js';
+import { defaultExpiresAt, getSettings } from '#lib/server/settings.js';
 import { getTheme, hasTheme, themeSummaries } from '#lib/server/themes.js';
 import { slugify } from '#lib/utils.js';
 import type { Actions, PageServerLoad } from './$types';
@@ -45,7 +45,10 @@ export const actions: Actions = {
 		requireAdmin(locals);
 		const result = parseAlbumForm(await request.formData());
 		if (!result.ok) return fail(400, { error: result.error, field: result.field ?? null });
-		const id = createAlbum(result.input);
+		const id = createAlbum({
+			...result.input,
+			expiresAt: result.input.expiresAt ?? defaultExpiresAt()
+		});
 		const job = jobFrom(url);
 		if (job) linkAlbum(job.id, id);
 		redirect(303, `/admin/albums/${id}`);

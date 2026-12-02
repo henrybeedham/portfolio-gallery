@@ -96,6 +96,7 @@ export const actions: Actions = {
 		const layout = text(data, 'defaultLayout') as Layout;
 		const sort = text(data, 'defaultSort') as SortOrder;
 		const albumTheme = text(data, 'defaultAlbumTheme');
+		const expiryDays = Math.round(Number(text(data, 'defaultExpiryDays')));
 		const featuredId = Number(text(data, 'featuredAlbumId')) || null;
 		const featurable = listFeaturableAlbums().some((album) => album.id === featuredId);
 
@@ -119,7 +120,9 @@ export const actions: Actions = {
 			defaultLayout: LAYOUTS.includes(layout) ? layout : current.defaultLayout,
 			defaultSort: SORT_ORDERS.includes(sort) ? sort : current.defaultSort,
 			defaultPublic: data.get('defaultPublic') === 'on',
-			defaultShowOnHome: data.get('defaultShowOnHome') === 'on'
+			defaultShowOnHome: data.get('defaultShowOnHome') === 'on',
+			defaultExpiryDays:
+				Number.isFinite(expiryDays) && expiryDays > 0 ? Math.min(expiryDays, 3650) : 0
 		};
 
 		const hero = data.get('heroImage');
