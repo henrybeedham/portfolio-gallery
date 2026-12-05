@@ -368,19 +368,25 @@
 	{#if data.albumCount}
 		<div class="toolbar container">
 			{#if data.tags.length}
-				<div class="tags" role="group" aria-label="Filter by tag">
-					<button class="chip" class:active={!data.view.tag} onclick={() => setView({ tag: null })}>
-						All
-					</button>
-					{#each data.tags as tag (tag.id)}
-						<button
-							class="chip"
-							class:active={data.view.tag === tag.id}
-							onclick={() => setView({ tag: tag.id })}
-						>
-							{tag.name}
+				<div class="filters">
+					<div class="tags" role="group" aria-label="Filter by tag">
+						{#each data.tags as tag (tag.id)}
+							{@const active = data.view.tag === tag.id}
+							<button
+								class="chip"
+								class:active
+								aria-pressed={active}
+								onclick={() => setView({ tag: active ? null : tag.id })}
+							>
+								{tag.name}
+							</button>
+						{/each}
+					</div>
+					{#if data.view.tag}
+						<button class="link clear" onclick={() => setView({ tag: null })}>
+							Clear <X size={13} strokeWidth={1.5} />
 						</button>
-					{/each}
+					{/if}
 				</div>
 			{:else if sectioned}
 				<!-- With no tags to filter by, the section links take their place in the sticky bar. -->
@@ -710,11 +716,19 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-		padding-block: 0.85rem;
+		/* Whole pixels, so the chips' edges land on pixel rows and repaint cleanly. */
+		padding-block: 14px;
 		margin-bottom: 1.25rem;
 		background: color-mix(in srgb, var(--bg) 86%, transparent);
 		backdrop-filter: blur(10px);
 		-webkit-backdrop-filter: blur(10px);
+	}
+
+	.filters {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-width: 0;
 	}
 
 	.tags {
@@ -727,9 +741,21 @@
 		padding-right: 1.5rem;
 	}
 
+	.clear {
+		flex: none;
+		gap: 0.35rem;
+		font-size: 0.66rem;
+		letter-spacing: 0.14em;
+	}
+
 	.chip {
 		flex: none;
-		padding: 0.45rem 0.95rem;
+		display: inline-flex;
+		align-items: center;
+		/* A whole-pixel height (centred in the 36px row) keeps the edges on pixel rows: with
+		   fractional ones the browser could leave a stale line behind when a chip is deselected. */
+		height: 32px;
+		padding: 0 0.95rem;
 		border: 1px solid var(--border-strong);
 		background: transparent;
 		font-size: 0.66rem;
