@@ -7,6 +7,7 @@ local LrHttp = import 'LrHttp'
 local LrFileUtils = import 'LrFileUtils'
 local LrTasks = import 'LrTasks'
 local LrDate = import 'LrDate'
+local LrMD5 = import 'LrMD5'
 
 local JSON = require 'JSON'
 
@@ -111,6 +112,89 @@ function API.deletePhotos(settings, ids)
 	return API.post(settings, '/api/lightroom/photos', { action = 'delete', ids = list }).deleted or {}
 end
 
+-- Metadata-only republishing ------------------------------------------------
+
+--- A digest as lower-case hex, whether LrMD5 gave hex or raw bytes.
+local function hex(digest)
+	if #digest == 16 then
+		return (digest:gsub('.', function(c) return string.format('%02x', c:byte()) end))
+	end
+	return digest:lower()
+end
+
+local function isMetadataMarker(marker)
+	return (marker >= 0xE0 and marker <= 0xEF) or marker == 0xFE
+end
+
+--- Splits a rendered JPEG into its metadata segments (EXIF, XMP, IPTC, ICC profile, comments) and
+--- an MD5 of everything else, which is the same whenever the image is. Returns nil for anything
+--- that isn't a plainly laid-out JPEG, such as a video. Matches splitJpeg in the site's jpeg.ts.
+function API.jpegParts(path)
+	local file = io.open(path, 'rb')
+	if not file then return nil end
+	local head = file:read(2)
+	if not head or head:byte(1) ~= 0xFF or head:byte(2) ~= 0xD8 then
+		file:close()
+		return nil
+	end
+	file:seek('set', 0)
+	local data = file:read('*a')
+	file:close()
+
+	local metadata, image = {}, {}
+	local at = 3 -- where the next marker starts (strings count from 1)
+	while at + 3 <= #data do
+		local ff, marker = data:byte(at, at + 1)
+		if ff ~= 0xFF then return nil end
+		if marker == 0xDA then -- the start of the image data, which runs to the end
+			image[#image + 1] = data:sub(at)
+			return table.concat(metadata), hex(LrMD5.digest(table.concat(image)))
+		end
+		if marker == 0xFF or marker == 0x01 or (marker >= 0xD0 and marker <= 0xD9) then return nil end
+		local high, low = data:byte(at + 2, at + 3)
+		local stop = at + 2 + high * 256 + low
+		if stop > #data + 1 or stop < at + 4 then return nil end
+		local list = isMetadataMarker(marker) and metadata or image
+		list[#list + 1] = data:sub(at, stop - 1)
+		at = stop
+	end
+	return nil
+end
+
+--- Sends only a republished photo's metadata, when its image hasn't changed. Returns
+--- { id = …, url = … } if the site took it, or nil when the whole file needs uploading.
+--- `fingerprint` (Catalog.lua), if any, is what the photo was rendered from.
+function API.updateMetadata(settings, albumId, photoId, metadata, imageHash, fingerprint)
+	local url = baseUrl(settings) .. '/api/lightroom/albums/' .. tostring(albumId) .. '/photos/'
+		.. tostring(photoId) .. '/metadata'
+	local extra = {
+		{ field = 'Content-Type', value = 'application/octet-stream' },
+		{ field = 'X-Image-Hash', value = imageHash },
+	}
+	if fingerprint then extra[#extra + 1] = { field = 'X-Render-Fingerprint', value = fingerprint } end
+	local headers = authHeaders(settings, extra)
+	local body, response = LrHttp.post(url, metadata, headers, 'POST', 60, #metadata)
+	if not response or response.status ~= 200 then return nil end
+	local ok, data = pcall(JSON.decode, body)
+	return ok and type(data) == 'table' and data.photo or nil
+end
+
+--- Before rendering: `photos` is a list of { id, fingerprint, caption, keywords, takenAt } for
+--- photos already on the site. The site applies the metadata of those whose fingerprint still
+--- matches, so they needn't be rendered. Returns a table from photo id (a string) to
+--- { id = …, url = … } for each one it took.
+function API.applyCatalogMetadata(settings, albumId, photos)
+	local updated = {}
+	local path = '/api/lightroom/albums/' .. tostring(albumId) .. '/metadata'
+	for first = 1, #photos, 100 do
+		local batch = {}
+		for i = first, math.min(first + 99, #photos) do batch[#batch + 1] = photos[i] end
+		local result = API.post(settings, path, { action = 'update', photos = batch })
+		for _, photo in ipairs(result.updated or {}) do updated[tostring(photo.id)] = photo end
+	end
+	return updated
+end
+
 -- Uploads -------------------------------------------------------------------
 
 local seeded = false
@@ -129,8 +213,9 @@ local function encodeURIComponent(s)
 end
 
 --- Sends a file in 8 MB pieces, carrying on after dropped connections. With `replaceId`, the
---- photo already on the site is replaced in place. Returns { id = …, url = … }.
-function API.uploadFile(settings, albumId, path, filename, replaceId)
+--- photo already on the site is replaced in place. `fingerprint` (Catalog.lua), if any, is what
+--- it was rendered from. Returns { id = …, url = … }.
+function API.uploadFile(settings, albumId, path, filename, replaceId, fingerprint)
 	local size = LrFileUtils.fileAttributes(path).fileSize
 	local file = assert(io.open(path, 'rb'))
 	local url = baseUrl(settings) .. '/api/lightroom/albums/' .. tostring(albumId) .. '/photos'
@@ -150,6 +235,9 @@ function API.uploadFile(settings, albumId, path, filename, replaceId)
 			}
 			if replaceId and replaceId ~= '' then
 				extra[#extra + 1] = { field = 'X-Replace-Photo', value = tostring(replaceId) }
+			end
+			if fingerprint then
+				extra[#extra + 1] = { field = 'X-Render-Fingerprint', value = fingerprint }
 			end
 			local body, headers = LrHttp.post(url, chunk, authHeaders(settings, extra), 'POST', 120, #chunk)
 			local status = headers and headers.status

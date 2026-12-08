@@ -228,6 +228,11 @@
 				Republishing an edited photo replaces it in place, keeping its link, tags and download
 				count.
 			</li>
+			<li>
+				When only a photo’s keywords, caption or capture time changed, republishing doesn’t render
+				or upload it again: the new details are read from the catalogue. The file people download
+				keeps its old embedded details until the photo is next edited.
+			</li>
 			<li>Removing a photo from the collection deletes it from the album.</li>
 			<li>Renaming the collection renames the album. Its web address stays the same.</li>
 			<li>

@@ -1,7 +1,12 @@
+import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
+import path from 'node:path';
+import { paths } from './config.js';
 import { all, get, placeholders, run, transaction } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import {
+	cleanCaption,
+	cleanKeywords,
 	detectType,
 	extractMetadata,
 	generateVariants,
@@ -11,6 +16,7 @@ import {
 	originalPath,
 	removePhotoFiles
 } from './images.js';
+import { splitJpeg, withMetadata } from './jpeg.js';
 import { detectVideo, prepareVideo, probeVideo } from './video.js';
 import { queuePlaceholder } from './placeholders.js';
 import { queuePreview } from './video-preview.js';
@@ -36,6 +42,8 @@ export interface PhotoRow {
 	section_id: number | null;
 	/** From the photo's metadata, used as its alt text. */
 	caption: string | null;
+	/** What Lightroom rendered the file from (see `matchesRender`), or null if it's not known. */
+	render_fingerprint: string | null;
 	/** A tiny blurred copy as a data URL (placeholders.ts), or null until it's made. */
 	placeholder: string | null;
 	downloads: number;
@@ -297,7 +305,7 @@ export async function replacePhoto(
 			run(
 				`UPDATE photos SET key = ?, ext = ?, original_name = ?, mime = ?, size = ?, width = ?,
 					height = ?, taken_at = ?, kind = ?, duration = ?, caption = ?, preview = NULL,
-					placeholder = NULL, version = version + 1
+					placeholder = NULL, render_fingerprint = NULL, version = version + 1
 				 WHERE id = ?`,
 				key,
 				type.ext,
@@ -322,6 +330,78 @@ export async function replacePhoto(
 	if (type.kind === 'video') queuePreview(row.id);
 	queuePlaceholder(row.id);
 	return getPhoto(row.id)!;
+}
+
+/**
+ * Gives a JPEG new embedded metadata (keywords, caption and so on) without replacing its image:
+ * for a Lightroom republish where only the metadata changed. Returns null, changing nothing, when
+ * the image itself differs from the one here, as `imageHash` shows (see jpeg.ts), so the whole
+ * file has to be sent.
+ */
+export async function updateEmbeddedMetadata(
+	row: PhotoRow,
+	metadata: Buffer,
+	imageHash: string
+): Promise<PhotoRow | null> {
+	if (row.kind !== 'photo' || row.mime !== 'image/jpeg') return null;
+	const file = originalPath(row.key, row.ext);
+	const original = await fsp.readFile(file);
+	if (splitJpeg(original)?.imageHash !== imageHash.toLowerCase()) return null;
+	const updated = withMetadata(original, metadata);
+	if (!updated) return null;
+
+	// Written alongside and renamed over the original, so a download already reading it carries on.
+	const tmpFile = path.join(paths.tmp, `metadata-${row.key}-${crypto.randomUUID()}.jpg`);
+	await fsp.writeFile(tmpFile, updated);
+	await moveFile(tmpFile, file);
+	await refreshMetadata(row);
+	// The original's bytes changed, so its cached copies (immutable, by version) must not be used.
+	run('UPDATE photos SET version = version + 1 WHERE id = ?', row.id);
+	return getPhoto(row.id)!;
+}
+
+/** A Lightroom render fingerprint: 32 hex digits. */
+export function isFingerprint(value: unknown): value is string {
+	return typeof value === 'string' && /^[0-9a-f]{32}$/i.test(value);
+}
+
+/** Records what Lightroom rendered this photo's file from, or forgets it. */
+export function setRenderFingerprint(photoId: number, fingerprint: string | null) {
+	run(
+		'UPDATE photos SET render_fingerprint = ? WHERE id = ?',
+		fingerprint?.toLowerCase() ?? null,
+		photoId
+	);
+}
+
+/** True if Lightroom would render `fingerprint` to the same image as the file here. */
+export function matchesRender(row: PhotoRow, fingerprint: string) {
+	return (
+		row.kind === 'photo' &&
+		row.render_fingerprint !== null &&
+		row.render_fingerprint === fingerprint.toLowerCase()
+	);
+}
+
+/**
+ * Metadata read from the Lightroom catalogue rather than from a file, for a photo whose image
+ * hasn't changed, so Lightroom needn't render it. Updated as `refreshMetadata` would from the
+ * file; `takenAt` is only changed when given. The file keeps its old embedded metadata until it's
+ * next replaced.
+ */
+export function applyCatalogMetadata(
+	row: PhotoRow,
+	metadata: { caption: string | null; keywords: string[]; takenAt: string | null }
+) {
+	transaction(() => {
+		run(
+			'UPDATE photos SET caption = ?, taken_at = COALESCE(?, taken_at) WHERE id = ?',
+			cleanCaption(metadata.caption),
+			metadata.takenAt,
+			row.id
+		);
+		tagWithKeywords(row.album_id, row.id, cleanKeywords(metadata.keywords));
+	});
 }
 
 export async function deletePhotos(albumId: number, ids: number[]) {

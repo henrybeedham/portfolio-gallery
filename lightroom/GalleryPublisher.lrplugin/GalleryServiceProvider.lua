@@ -3,7 +3,8 @@
 	the site: a new one named after the collection (optionally linked to a job), or an existing one.
 
 	- Publishing uploads the photos. Republishing an edited photo replaces it in place, so its link,
-	  tags and download count stay.
+	  tags and download count stay. When only its metadata changed (keywords, caption, …), the photo
+	  isn't rendered or uploaded: its metadata is read from the catalogue and sent (Catalog.lua).
 	- Removing photos from the collection deletes them from the album.
 	- Renaming the collection renames the album (its web address stays the same).
 	- Deleting the collection leaves the album on the site; delete it there if you mean to.
@@ -17,6 +18,7 @@ local LrFileUtils = import 'LrFileUtils'
 local LrPathUtils = import 'LrPathUtils'
 
 local API = require 'GalleryAPI'
+local Catalog = require 'Catalog'
 local Defaults = require 'Defaults'
 -- Updates are a nicety: if the updater can't load (say Updater.lua arrived while Lightroom was
 -- running, before the plugin was reloaded), publishing carries on without them.
@@ -333,6 +335,61 @@ local function albumFor(publishSettings, exportContext)
 	return album
 end
 
+--- Before anything is rendered: sends the site the catalogue metadata of every photo already on
+--- it, with its render fingerprint. Returns the fingerprints (by photo) for the uploads, and the
+--- photos the site updated without needing a new file (by published photo id). Any failure here
+--- just means every photo is rendered as usual.
+local function updateUnchanged(publishSettings, exportContext, albumId)
+	local fingerprints, updated = {}, {}
+	LrTasks.pcall(function()
+		local remoteIds = {}
+		for _, published in ipairs(exportContext.publishedCollection:getPublishedPhotos()) do
+			local remoteId = published:getRemoteId()
+			if remoteId and remoteId ~= '' then remoteIds[published:getPhoto().localIdentifier] = remoteId end
+		end
+
+		local candidates = {}
+		for _, photo in ipairs(exportContext.exportSession:photosToExport()) do
+			local fingerprint = Catalog.fingerprint(photo, publishSettings)
+			fingerprints[photo.localIdentifier] = fingerprint
+			local remoteId = remoteIds[photo.localIdentifier]
+			local metadata = fingerprint and remoteId and Catalog.metadata(photo, publishSettings)
+			if metadata then
+				metadata.id = tonumber(remoteId)
+				metadata.fingerprint = fingerprint
+				candidates[#candidates + 1] = metadata
+			end
+		end
+		if #candidates > 0 then
+			updated = API.applyCatalogMetadata(publishSettings, albumId, candidates)
+		end
+	end)
+	return fingerprints, updated
+end
+
+--- Tells Lightroom not to render a photo the site already has. If it has started on it anyway,
+--- the file is thrown away.
+local function skipRendering(rendition)
+	if not LrTasks.pcall(function() rendition:skipRender() end) then
+		local rendered, path = rendition:waitForRender()
+		if rendered and path then LrFileUtils.delete(path) end
+	end
+end
+
+--- For a photo already on the site: when the new render's image is the same as the one there (only
+--- keywords, caption and the like changed), sends just its metadata. Returns the photo, or nil to
+--- upload the whole file, including after any error here.
+local function metadataOnly(publishSettings, albumId, rendition, path, fingerprint)
+	local photoId = rendition.publishedPhotoId
+	if not photoId or photoId == '' then return nil end
+	local ok, photo = LrTasks.pcall(function()
+		local metadata, imageHash = API.jpegParts(path)
+		if not metadata then return nil end
+		return API.updateMetadata(publishSettings, albumId, photoId, metadata, imageHash, fingerprint)
+	end)
+	return ok and photo or nil
+end
+
 function provider.processRenderedPhotos(functionContext, exportContext)
 	local exportSession = exportContext.exportSession
 	local publishSettings = exportContext.propertyTable
@@ -344,23 +401,39 @@ function provider.processRenderedPhotos(functionContext, exportContext)
 	}
 
 	local album = albumFor(publishSettings, exportContext)
+	local fingerprints, updated = updateUnchanged(publishSettings, exportContext, album.id)
+
 	for i, rendition in exportContext:renditions { stopIfCanceled = true } do
 		progress:setPortionComplete((i - 1) / total)
-		local success, pathOrMessage = rendition:waitForRender()
-		if progress:isCanceled() then break end
-
-		if success then
-			local ok, photo = LrTasks.pcall(API.uploadFile, publishSettings, album.id, pathOrMessage,
-				LrPathUtils.leafName(pathOrMessage), rendition.publishedPhotoId)
-			if ok then
-				rendition:recordPublishedPhotoId(tostring(photo.id))
-				rendition:recordPublishedPhotoUrl(photo.url)
-			else
-				rendition:uploadFailed(tostring(photo))
-			end
-			LrFileUtils.delete(pathOrMessage)
+		local done = rendition.publishedPhotoId and updated[tostring(rendition.publishedPhotoId)]
+		if done then
+			-- Only its metadata changed, and the site already has that.
+			skipRendering(rendition)
+			rendition:recordPublishedPhotoId(tostring(done.id))
+			rendition:recordPublishedPhotoUrl(done.url)
 		else
-			rendition:uploadFailed(pathOrMessage)
+			local success, pathOrMessage = rendition:waitForRender()
+			if progress:isCanceled() then break end
+
+			if success then
+				local fingerprint = fingerprints[rendition.photo.localIdentifier]
+					or Catalog.fingerprint(rendition.photo, publishSettings)
+				local ok, photo = true,
+					metadataOnly(publishSettings, album.id, rendition, pathOrMessage, fingerprint)
+				if not photo then
+					ok, photo = LrTasks.pcall(API.uploadFile, publishSettings, album.id, pathOrMessage,
+						LrPathUtils.leafName(pathOrMessage), rendition.publishedPhotoId, fingerprint)
+				end
+				if ok then
+					rendition:recordPublishedPhotoId(tostring(photo.id))
+					rendition:recordPublishedPhotoUrl(photo.url)
+				else
+					rendition:uploadFailed(tostring(photo))
+				end
+				LrFileUtils.delete(pathOrMessage)
+			else
+				rendition:uploadFailed(pathOrMessage)
+			end
 		end
 	end
 

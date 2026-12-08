@@ -264,7 +264,10 @@ const MIGRATIONS: Migration[] = [
 	);`,
 	// 23: an optional discount on an invoice, as JSON ({ kind: 'percent' | 'amount', value }).
 	// `total` already has it taken off.
-	`ALTER TABLE invoices ADD COLUMN discount TEXT;`
+	`ALTER TABLE invoices ADD COLUMN discount TEXT;`,
+	// 24: what the Lightroom plugin rendered a photo from (its develop and export settings, hashed),
+	// so a republish that only changes metadata can skip rendering and uploading it.
+	`ALTER TABLE photos ADD COLUMN render_fingerprint TEXT;`
 ];
 
 /** The schema version this build of the app expects. */

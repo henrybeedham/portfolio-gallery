@@ -206,7 +206,7 @@ function xmpCaption(xmp: unknown): string | null {
 const MAX_CAPTION_LENGTH = 500;
 
 /** The first caption that has any text, tidied to one line. */
-function cleanCaption(...values: unknown[]): string | null {
+export function cleanCaption(...values: unknown[]): string | null {
 	for (const value of values) {
 		if (typeof value !== 'string') continue;
 		const text = value.replace(/[\0\s]+/g, ' ').trim();
@@ -231,7 +231,7 @@ function iptcKeywords(value: unknown): string[] {
 }
 
 /** Trims, drops empty and over-long keywords, and removes case-insensitive duplicates. */
-function cleanKeywords(keywords: string[]): string[] {
+export function cleanKeywords(keywords: string[]): string[] {
 	const seen = new Set<string>();
 	const result: string[] = [];
 	for (const keyword of keywords) {
