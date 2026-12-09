@@ -27,6 +27,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
 
 	interface Props {
 		albumId: number;
@@ -594,26 +595,14 @@
 					<option value="name">Filename A–Z</option>
 				</NativeSelect>
 			</label>
-			<div class="size" role="group" aria-label="Thumbnail size">
-				<button
-					class:active={size === 'small'}
-					aria-pressed={size === 'small'}
-					aria-label="Small thumbnails"
-					title="Small thumbnails"
-					onclick={() => setSize('small')}
-				>
-					<Grid3x3 size={15} strokeWidth={1.5} />
-				</button>
-				<button
-					class:active={size === 'large'}
-					aria-pressed={size === 'large'}
-					aria-label="Large thumbnails"
-					title="Large thumbnails"
-					onclick={() => setSize('large')}
-				>
-					<Grid2x2 size={15} strokeWidth={1.5} />
-				</button>
-			</div>
+			<Segmented
+				label="Thumbnail size"
+				options={[
+					{ value: 'small', label: 'Small thumbnails', icon: Grid3x3 },
+					{ value: 'large', label: 'Large thumbnails', icon: Grid2x2 }
+				]}
+				bind:value={() => size, setSize}
+			/>
 		</div>
 
 		{#if selected.size}
@@ -1080,39 +1069,6 @@
 		display: flex;
 		align-items: center;
 		gap: 0.6rem;
-	}
-
-	.size {
-		display: flex;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-	}
-
-	.size button {
-		display: grid;
-		place-items: center;
-		width: 34px;
-		height: 34px;
-		border: 0;
-		background: none;
-		color: var(--text-subtle);
-		cursor: pointer;
-		transition:
-			color 0.2s var(--ease),
-			background-color 0.2s var(--ease);
-	}
-
-	.size button + button {
-		border-left: 1px solid var(--border-strong);
-	}
-
-	.size button:hover {
-		color: var(--text);
-	}
-
-	.size button.active {
-		background: var(--surface);
-		color: var(--text);
 	}
 
 	.layout.wide {

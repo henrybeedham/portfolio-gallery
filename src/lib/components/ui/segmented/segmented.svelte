@@ -1,9 +1,12 @@
 <script lang="ts" generics="T extends string">
+	import type { Component } from 'svelte';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
 
 	interface Option {
 		value: T;
 		label: string;
+		/** A Lucide icon shown instead of the label, which becomes its spoken name and tooltip. */
+		icon?: Component<{ size?: number; strokeWidth?: number }>;
 	}
 
 	interface Props {
@@ -49,7 +52,18 @@
 	class={className}
 >
 	{#each options as option (option.value)}
-		<ToggleGroup.Item value={option.value}>{option.label}</ToggleGroup.Item>
+		{#if option.icon}
+			<ToggleGroup.Item
+				value={option.value}
+				aria-label={option.label}
+				title={option.label}
+				class="px-2.5 coarse:min-h-11 coarse:min-w-11"
+			>
+				<option.icon size={15} strokeWidth={1.5} />
+			</ToggleGroup.Item>
+		{:else}
+			<ToggleGroup.Item value={option.value}>{option.label}</ToggleGroup.Item>
+		{/if}
 	{/each}
 </ToggleGroup.Root>
 {#if name}<input type="hidden" {name} {value} />{/if}

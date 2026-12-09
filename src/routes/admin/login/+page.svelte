@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import { getPasskey, isCancelled, passkeysSupported } from '#lib/passkey-client.js';
@@ -33,12 +33,14 @@
 	async function signInWithPasskey() {
 		passkeyBusy = true;
 		passkeyError = null;
+		// Read before signing in: once the session exists, this page's load redirects away and
+		// `data` stops being the login page's.
+		const next = data.next;
 		try {
 			const options = await post({ action: 'options' });
 			const response = await getPasskey(options);
 			await post({ action: 'verify', response });
-			await invalidateAll();
-			await goto(data.next);
+			await goto(next, { invalidateAll: true });
 		} catch (error) {
 			if (!isCancelled(error)) passkeyError = (error as Error).message;
 		} finally {

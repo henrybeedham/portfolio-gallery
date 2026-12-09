@@ -499,9 +499,14 @@
 							variant="secondary"
 							size="sm"
 							class="section-download"
+							aria-label={started === section.id
+								? 'Download started'
+								: `Download ${plural(section.count, 'photo')} in ${section.title}`}
 						>
 							{#if started === section.id}<Check size={13} />{:else}<Download size={13} />{/if}
-							{started === section.id ? 'Download Started' : 'Download Section'}
+							<span class="tool-label">
+								{started === section.id ? 'Download Started' : 'Download Section'}
+							</span>
 						</Button>
 						{#if section.description}
 							<p class="section-description">{section.description}</p>
@@ -732,9 +737,9 @@
 
 	.intro {
 		display: grid;
-		gap: 1.5rem;
+		gap: clamp(1rem, 2.5vw, 1.5rem);
 		justify-items: start;
-		padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 3.5rem);
+		padding-block: clamp(1.75rem, 8vw, 6rem) clamp(1.25rem, 5vw, 3.5rem);
 	}
 
 	.meta {
@@ -770,6 +775,12 @@
 		flex: none;
 	}
 
+	@media (max-width: 640px) {
+		.expiry {
+			letter-spacing: 0.12em;
+		}
+	}
+
 	/* A hairline between the date and the time left, clipped away when the time left wraps
 	   onto its own line. */
 	.expiry-text {
@@ -790,7 +801,7 @@
 	}
 
 	h1 {
-		font-size: clamp(2.6rem, 7vw, 5.5rem);
+		font-size: clamp(2.2rem, 7vw, 5.5rem);
 		letter-spacing: -0.02em;
 		max-width: 18ch;
 	}
@@ -801,7 +812,7 @@
 		z-index: 30;
 		/* Whole pixels, so the chips' edges land on pixel rows and repaint cleanly. */
 		padding-block: 10px;
-		margin-bottom: 1rem;
+		margin-bottom: clamp(0.25rem, 2vw, 1rem);
 	}
 
 	/*
@@ -1200,15 +1211,21 @@
 		color: var(--text-muted);
 	}
 
-	@media (max-width: 560px) {
+	/* On a phone the section's download is an icon beside its title, so the photos start sooner. */
+	@media (max-width: 640px) {
 		.section-head {
-			grid-template-columns: 1fr;
-			align-items: start;
+			gap: 0.5rem 1rem;
+			margin-bottom: 1rem;
+		}
+
+		.section-toggle {
+			gap: 0.4rem;
 		}
 
 		.section-head :global(.section-download) {
-			justify-self: start;
-			grid-row: 3;
+			min-width: 44px;
+			min-height: 44px;
+			padding-inline: 0.75rem;
 		}
 	}
 

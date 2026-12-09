@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { flushSync, onMount, untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
@@ -16,6 +16,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -46,14 +47,50 @@
 		preview = file ? URL.createObjectURL(file) : null;
 	}
 
-	const sections = [
-		{ id: 'branding', label: 'Branding' },
-		{ id: 'homepage', label: 'Homepage' },
+	type Tab = 'site' | 'contact' | 'notifications' | 'defaults' | 'sign-in';
+	const tabs: { id: Tab; label: string }[] = [
+		{ id: 'site', label: 'Site' },
 		{ id: 'contact', label: 'Contact' },
 		{ id: 'notifications', label: 'Notifications' },
-		{ id: 'sign-in', label: 'Sign-in' },
-		{ id: 'defaults', label: 'Album defaults' }
+		{ id: 'defaults', label: 'Album defaults' },
+		{ id: 'sign-in', label: 'Sign-in' }
 	];
+	/** Links from before the tabs (`#branding`, `#homepage`) still land on the right one. */
+	const hashes: Record<string, Tab> = {
+		branding: 'site',
+		homepage: 'site',
+		site: 'site',
+		contact: 'contact',
+		notifications: 'notifications',
+		defaults: 'defaults',
+		'sign-in': 'sign-in'
+	};
+	let tab = $state<Tab>('site');
+
+	onMount(() => {
+		const fromHash = () => {
+			const next = hashes[location.hash.slice(1)];
+			if (next) tab = next;
+		};
+		fromHash();
+		addEventListener('hashchange', fromHash);
+		return () => removeEventListener('hashchange', fromHash);
+	});
+
+	// Every tab is one form, and hidden tabs stay in it. When a field on another tab is invalid,
+	// show that tab first, so the browser can point at the field.
+	let revealing = false;
+	function revealInvalid(event: Event) {
+		if (revealing) return;
+		revealing = true;
+		queueMicrotask(() => (revealing = false));
+		const panel = (event.target as HTMLElement).closest<HTMLElement>('[data-tab]');
+		const next = panel?.dataset.tab as Tab | undefined;
+		if (next && next !== tab) {
+			tab = next;
+			flushSync();
+		}
+	}
 </script>
 
 <svelte:head>
@@ -63,18 +100,13 @@
 <header class="head">
 	<p class="eyebrow">Configuration</p>
 	<h1>Settings</h1>
-	<nav class="jump">
-		{#each sections as section (section.id)}
-			<a href="#{section.id}">{section.label}</a>
-		{/each}
-		<a href="/admin/appearance">Appearance →</a>
-	</nav>
 </header>
 
 <form
 	method="POST"
 	action="?/save"
 	enctype="multipart/form-data"
+	oninvalidcapture={revealInvalid}
 	use:enhance={({ action }) => {
 		saving = true;
 		return async ({ result, update }) => {
@@ -95,307 +127,340 @@
 		};
 	}}
 >
-	<Card.Root tag="section" id="branding">
-		<Card.Header>
-			<h2>Branding</h2>
-			<p class="hint">How your site is named across every page.</p>
-		</Card.Header>
+	<Tabs.Root bind:value={tab}>
+		<Tabs.List variant="line" class="mb-6">
+			{#each tabs as item (item.id)}
+				<Tabs.Trigger value={item.id}>{item.label}</Tabs.Trigger>
+			{/each}
+		</Tabs.List>
 
-		<Field.Field>
-			<span class="label">Hero image</span>
-			<div class="hero-picker">
-				<div class="hero-preview">
-					{#if heroSrc}
-						<img src={heroSrc} alt="Hero preview" />
-					{:else}
-						<span><ImageIcon size={22} strokeWidth={1} /> No hero image</span>
-					{/if}
+		<Tabs.Content value="site" data-tab="site" class="panel">
+			<Card.Root tag="section" id="branding">
+				<Card.Header>
+					<h2>Branding</h2>
+					<p class="hint">How your site is named across every page.</p>
+				</Card.Header>
+
+				<Field.Field>
+					<span class="label">Hero image</span>
+					<div class="hero-picker">
+						<div class="hero-preview">
+							{#if heroSrc}
+								<img src={heroSrc} alt="Hero preview" />
+							{:else}
+								<span><ImageIcon size={22} strokeWidth={1} /> No hero image</span>
+							{/if}
+						</div>
+						<div class="hero-actions">
+							<input
+								bind:this={fileInput}
+								type="file"
+								name="heroImage"
+								accept="image/jpeg,image/png,image/webp,image/gif"
+								onchange={onfile}
+								class="file"
+							/>
+							<Field.Description>
+								Recommended around 2400 × 1600 pixels, landscape. Saved with the form.
+							</Field.Description>
+							{#if data.current.heroImage && !preview}
+								<Button
+									type="submit"
+									formaction="?/removeHero"
+									formnovalidate
+									variant="link"
+									class="text-destructive hover:text-destructive"
+								>
+									Remove hero image
+								</Button>
+							{/if}
+						</div>
+					</div>
+				</Field.Field>
+
+				<div class="grid-2">
+					<Field.Field>
+						<Field.Label for="siteTitle">Site title</Field.Label>
+						<Input id="siteTitle" name="siteTitle" value={data.current.siteTitle} required />
+						<Field.Description>
+							Its initials make the site’s icon, leaving out words like “Photography”.
+						</Field.Description>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="copyright">Copyright text</Field.Label>
+						<Input id="copyright" name="copyright" value={data.current.copyright} />
+						<Field.Description>
+							<code>{'{year}'}</code> is replaced with the current year, and
+							<code>{'{title}'}</code>
+							with the site title.
+						</Field.Description>
+					</Field.Field>
 				</div>
-				<div class="hero-actions">
-					<input
-						bind:this={fileInput}
-						type="file"
-						name="heroImage"
-						accept="image/jpeg,image/png,image/webp,image/gif"
-						onchange={onfile}
-						class="file"
+			</Card.Root>
+
+			<Card.Root tag="section" id="homepage">
+				<Card.Header>
+					<h2>Homepage content</h2>
+					<p class="hint">Line breaks are kept — use them to shape headings and paragraphs.</p>
+				</Card.Header>
+				<Field.Field>
+					<Field.Label for="heroTitle">Hero title</Field.Label>
+					<Textarea
+						id="heroTitle"
+						name="heroTitle"
+						rows={3}
+						value={data.current.heroTitle}
+						class="min-h-[80px]"
 					/>
 					<Field.Description>
-						Recommended around 2400 × 1600 pixels, landscape. Saved with the form.
+						Each line becomes a line of the headline; alternate lines are set in italics.
 					</Field.Description>
-					{#if data.current.heroImage && !preview}
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="heroDescription">Hero description</Field.Label>
+					<Textarea
+						id="heroDescription"
+						name="heroDescription"
+						rows={3}
+						value={data.current.heroDescription}
+						class="min-h-[80px]"
+					/>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="featuredAlbumId">Featured album</Field.Label>
+					<NativeSelect id="featuredAlbumId" name="featuredAlbumId" bind:value={featuredAlbumId}>
+						<option value="">None</option>
+						{#each data.featurable as album (album.id)}
+							<option value={String(album.id)}>
+								{album.title}{album.locked ? ' (password)' : ''}{album.expired ? ' (expired)' : ''}
+							</option>
+						{/each}
+					</NativeSelect>
+					<Field.Description>
+						Its photos are shown in full beneath the hero, above the other homepage galleries. Only
+						public albums can be featured.
+					</Field.Description>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="galleriesIntro">Galleries introduction</Field.Label>
+					<Textarea
+						id="galleriesIntro"
+						name="galleriesIntro"
+						rows={2}
+						value={data.current.galleriesIntro}
+						class="min-h-[80px]"
+					/>
+					<Field.Description>Shown above the list of galleries on the homepage.</Field.Description>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="aboutTitle">About section title</Field.Label>
+					<Input id="aboutTitle" name="aboutTitle" value={data.current.aboutTitle} />
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="aboutText">About section text</Field.Label>
+					<Textarea id="aboutText" name="aboutText" rows={7} value={data.current.aboutText} />
+					<Field.Description>
+						Separate paragraphs with a blank line. The first paragraph is shown larger.
+					</Field.Description>
+				</Field.Field>
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="contact" data-tab="contact" class="panel">
+			<Card.Root tag="section" id="contact">
+				<Card.Header>
+					<h2>Contact</h2>
+					<p class="hint">Contact details also appear on expired galleries.</p>
+				</Card.Header>
+				<div class="grid-2">
+					<Field.Field>
+						<Field.Label for="contactEmail">Contact email</Field.Label>
+						<Input
+							id="contactEmail"
+							type="email"
+							name="contactEmail"
+							value={data.current.contactEmail}
+						/>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="contactPhone">Contact phone</Field.Label>
+						<Input
+							id="contactPhone"
+							type="tel"
+							name="contactPhone"
+							value={data.current.contactPhone}
+						/>
+					</Field.Field>
+				</div>
+				<Toggle
+					name="showContactOnHome"
+					label="Show contact details on the homepage"
+					description="Displayed beneath the About section."
+					bind:checked={showContactOnHome}
+				/>
+				<Toggle
+					name="enquiryForm"
+					label="Show the enquiry form on the homepage"
+					description="Visitors can send you an enquiry from the About section. They arrive under Enquiries, and you’re notified the same way as for downloads."
+					bind:checked={enquiryForm}
+				/>
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="notifications" data-tab="notifications" class="panel">
+			<Card.Root tag="section" id="notifications">
+				<Card.Header>
+					<h2>Push notifications</h2>
+					<p class="hint">
+						Alerts on your phone or computer when clients download photos or full albums, or send an
+						enquiry. Each device is turned on from that device.
+					</p>
+				</Card.Header>
+				<PushSettings publicKey={data.push.publicKey} devices={data.push.devices} />
+			</Card.Root>
+
+			<Card.Root tag="section" id="discord">
+				<Card.Header>
+					<h2>Discord</h2>
+					<p class="hint">The same alerts, posted to a Discord channel.</p>
+				</Card.Header>
+				<Field.Field>
+					<Field.Label for="discordWebhook">Webhook URL</Field.Label>
+					<div class="inline">
+						<Input
+							id="discordWebhook"
+							type="url"
+							name="discordWebhook"
+							value={data.current.discordWebhook}
+							placeholder="https://discord.com/api/webhooks/…"
+						/>
 						<Button
 							type="submit"
-							formaction="?/removeHero"
+							formaction="?/testWebhook"
 							formnovalidate
-							variant="link"
-							class="text-destructive hover:text-destructive"
+							variant="secondary"
+							size="sm"
 						>
-							Remove hero image
+							Send test
 						</Button>
-					{/if}
+					</div>
+					<Field.Description>
+						From the channel’s settings, under Integrations → Webhooks. Leave blank to turn it off.
+					</Field.Description>
+				</Field.Field>
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="sign-in" data-tab="sign-in" class="panel">
+			<Card.Root tag="section" id="sign-in">
+				<Card.Header>
+					<h2>Sign-in</h2>
+					<p class="hint">
+						Sign in with a passkey (Face ID, Touch ID, Windows Hello or a password manager) instead
+						of typing the password. The password still works, so it’s there if you lose your
+						devices.
+					</p>
+				</Card.Header>
+				<PasskeySettings passkeys={data.passkeys} />
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="defaults" data-tab="defaults" class="panel">
+			<Card.Root tag="section" id="defaults">
+				<Card.Header>
+					<h2>Album defaults</h2>
+					<p class="hint">Starting values for newly created albums.</p>
+				</Card.Header>
+				<Field.Field>
+					<Field.Label for="defaultDescription">Default description</Field.Label>
+					<Textarea
+						id="defaultDescription"
+						name="defaultDescription"
+						rows={4}
+						placeholder="Markdown supported"
+						value={data.current.defaultDescription}
+					/>
+				</Field.Field>
+				<Field.Field>
+					<span class="label">Theme</span>
+					<ThemePicker
+						themes={data.themes}
+						name="defaultAlbumTheme"
+						bind:value={albumTheme}
+						scheme={albumScheme || data.current.scheme}
+						inherit={{ label: `Site (${siteTheme?.name ?? 'default'})`, theme: siteTheme }}
+						compact
+					/>
+				</Field.Field>
+				<Field.Field>
+					<span class="label">Colour scheme</span>
+					<SchemePicker
+						name="defaultAlbumScheme"
+						bind:value={albumScheme}
+						theme={siteTheme}
+						inherit="Site ({schemeNames[data.current.scheme]})"
+						compact
+					/>
+					<Field.Description>
+						Albums following the site change with it. Each album can pick its own. The site’s theme
+						is set under <a href="/admin/appearance">Appearance</a>.
+					</Field.Description>
+				</Field.Field>
+				<div class="grid-2">
+					<Field.Field>
+						<Field.Label for="defaultLayout">Layout</Field.Label>
+						<NativeSelect id="defaultLayout" name="defaultLayout" bind:value={layout}>
+							<option value="grid">Grid</option>
+							<option value="masonry">Masonry</option>
+						</NativeSelect>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="defaultSort">Sort order</Field.Label>
+						<NativeSelect id="defaultSort" name="defaultSort" bind:value={sort}>
+							<option value="oldest">Oldest first</option>
+							<option value="newest">Newest first</option>
+							<option value="random">Random</option>
+						</NativeSelect>
+					</Field.Field>
 				</div>
-			</div>
-		</Field.Field>
+				<Field.Field class="max-w-[420px]">
+					<Field.Label for="defaultExpiryDays">Expires after (days)</Field.Label>
+					<Input
+						id="defaultExpiryDays"
+						type="number"
+						name="defaultExpiryDays"
+						min="0"
+						max="3650"
+						step="1"
+						inputmode="numeric"
+						value={data.current.defaultExpiryDays || ''}
+						placeholder="Never"
+					/>
+					<Field.Description>
+						Counted from the day the album is created, not its album date. Leave blank to never
+						expire. Each album’s expiry can be changed afterwards.
+					</Field.Description>
+				</Field.Field>
+				<div class="toggles">
+					<Toggle name="defaultPublic" label="Public by default" bind:checked={defaultPublic} />
+					<Toggle
+						name="defaultShowOnHome"
+						label="Show on homepage by default"
+						bind:checked={defaultShowOnHome}
+					/>
+				</div>
+			</Card.Root>
+		</Tabs.Content>
+	</Tabs.Root>
 
-		<div class="grid-2">
-			<Field.Field>
-				<Field.Label for="siteTitle">Site title</Field.Label>
-				<Input id="siteTitle" name="siteTitle" value={data.current.siteTitle} required />
-				<Field.Description>
-					Its initials make the site’s icon, leaving out words like “Photography”.
-				</Field.Description>
-			</Field.Field>
-			<Field.Field>
-				<Field.Label for="copyright">Copyright text</Field.Label>
-				<Input id="copyright" name="copyright" value={data.current.copyright} />
-				<Field.Description>
-					<code>{'{year}'}</code> is replaced with the current year, and <code>{'{title}'}</code>
-					with the site title.
-				</Field.Description>
-			</Field.Field>
+	<!-- Sign-in saves each passkey as it's added, so it has nothing for this button. -->
+	{#if tab !== 'sign-in'}
+		<div class="submit">
+			<Button type="submit" disabled={saving} variant="default">
+				{#if saving}<span class="spinner"></span>{/if} Save Settings
+			</Button>
 		</div>
-	</Card.Root>
-
-	<Card.Root tag="section" id="homepage">
-		<Card.Header>
-			<h2>Homepage content</h2>
-			<p class="hint">Line breaks are kept — use them to shape headings and paragraphs.</p>
-		</Card.Header>
-		<Field.Field>
-			<Field.Label for="heroTitle">Hero title</Field.Label>
-			<Textarea
-				id="heroTitle"
-				name="heroTitle"
-				rows={3}
-				value={data.current.heroTitle}
-				class="min-h-[80px]"
-			/>
-			<Field.Description>
-				Each line becomes a line of the headline; alternate lines are set in italics.
-			</Field.Description>
-		</Field.Field>
-		<Field.Field>
-			<Field.Label for="heroDescription">Hero description</Field.Label>
-			<Textarea
-				id="heroDescription"
-				name="heroDescription"
-				rows={3}
-				value={data.current.heroDescription}
-				class="min-h-[80px]"
-			/>
-		</Field.Field>
-		<Field.Field>
-			<Field.Label for="featuredAlbumId">Featured album</Field.Label>
-			<NativeSelect id="featuredAlbumId" name="featuredAlbumId" bind:value={featuredAlbumId}>
-				<option value="">None</option>
-				{#each data.featurable as album (album.id)}
-					<option value={String(album.id)}>
-						{album.title}{album.locked ? ' (password)' : ''}{album.expired ? ' (expired)' : ''}
-					</option>
-				{/each}
-			</NativeSelect>
-			<Field.Description>
-				Its photos are shown in full beneath the hero, above the other homepage galleries. Only
-				public albums can be featured.
-			</Field.Description>
-		</Field.Field>
-		<Field.Field>
-			<Field.Label for="galleriesIntro">Galleries introduction</Field.Label>
-			<Textarea
-				id="galleriesIntro"
-				name="galleriesIntro"
-				rows={2}
-				value={data.current.galleriesIntro}
-				class="min-h-[80px]"
-			/>
-			<Field.Description>Shown above the list of galleries on the homepage.</Field.Description>
-		</Field.Field>
-		<Field.Field>
-			<Field.Label for="aboutTitle">About section title</Field.Label>
-			<Input id="aboutTitle" name="aboutTitle" value={data.current.aboutTitle} />
-		</Field.Field>
-		<Field.Field>
-			<Field.Label for="aboutText">About section text</Field.Label>
-			<Textarea id="aboutText" name="aboutText" rows={7} value={data.current.aboutText} />
-			<Field.Description>
-				Separate paragraphs with a blank line. The first paragraph is shown larger.
-			</Field.Description>
-		</Field.Field>
-	</Card.Root>
-
-	<Card.Root tag="section" id="contact">
-		<Card.Header>
-			<h2>Contact & integrations</h2>
-			<p class="hint">Contact details also appear on expired galleries.</p>
-		</Card.Header>
-		<div class="grid-2">
-			<Field.Field>
-				<Field.Label for="contactEmail">Contact email</Field.Label>
-				<Input
-					id="contactEmail"
-					type="email"
-					name="contactEmail"
-					value={data.current.contactEmail}
-				/>
-			</Field.Field>
-			<Field.Field>
-				<Field.Label for="contactPhone">Contact phone</Field.Label>
-				<Input id="contactPhone" type="tel" name="contactPhone" value={data.current.contactPhone} />
-			</Field.Field>
-		</div>
-		<Toggle
-			name="showContactOnHome"
-			label="Show contact details on the homepage"
-			description="Displayed beneath the About section."
-			bind:checked={showContactOnHome}
-		/>
-		<Toggle
-			name="enquiryForm"
-			label="Show the enquiry form on the homepage"
-			description="Visitors can send you an enquiry from the About section. They arrive under Enquiries, and you’re notified the same way as for downloads."
-			bind:checked={enquiryForm}
-		/>
-		<Field.Field>
-			<Field.Label for="discordWebhook">
-				Discord webhook URL <span class="optional">optional</span>
-			</Field.Label>
-			<div class="inline">
-				<Input
-					id="discordWebhook"
-					type="url"
-					name="discordWebhook"
-					value={data.current.discordWebhook}
-					placeholder="https://discord.com/api/webhooks/…"
-				/>
-				<Button
-					type="submit"
-					formaction="?/testWebhook"
-					formnovalidate
-					variant="secondary"
-					size="sm"
-				>
-					Send test
-				</Button>
-			</div>
-			<Field.Description>
-				Get notified in Discord when clients download photos or full albums.
-			</Field.Description>
-		</Field.Field>
-	</Card.Root>
-
-	<Card.Root tag="section" id="notifications">
-		<Card.Header>
-			<h2>Notifications</h2>
-			<p class="hint">
-				Get the same alerts as Discord on your phone or computer, when clients download photos or
-				full albums. Each device is turned on from that device.
-			</p>
-		</Card.Header>
-		<PushSettings publicKey={data.push.publicKey} devices={data.push.devices} />
-	</Card.Root>
-
-	<Card.Root tag="section" id="sign-in">
-		<Card.Header>
-			<h2>Sign-in</h2>
-			<p class="hint">
-				Sign in with a passkey (Face ID, Touch ID, Windows Hello or a password manager) instead of
-				typing the password. The password still works, so it’s there if you lose your devices.
-			</p>
-		</Card.Header>
-		<PasskeySettings passkeys={data.passkeys} />
-	</Card.Root>
-
-	<Card.Root tag="section" id="defaults">
-		<Card.Header>
-			<h2>Album defaults</h2>
-			<p class="hint">Starting values for newly created albums.</p>
-		</Card.Header>
-		<Field.Field>
-			<Field.Label for="defaultDescription">Default description</Field.Label>
-			<Textarea
-				id="defaultDescription"
-				name="defaultDescription"
-				rows={4}
-				placeholder="Markdown supported"
-				value={data.current.defaultDescription}
-			/>
-		</Field.Field>
-		<Field.Field>
-			<span class="label">Theme</span>
-			<ThemePicker
-				themes={data.themes}
-				name="defaultAlbumTheme"
-				bind:value={albumTheme}
-				scheme={albumScheme || data.current.scheme}
-				inherit={{ label: `Site (${siteTheme?.name ?? 'default'})`, theme: siteTheme }}
-				compact
-			/>
-		</Field.Field>
-		<Field.Field>
-			<span class="label">Colour scheme</span>
-			<SchemePicker
-				name="defaultAlbumScheme"
-				bind:value={albumScheme}
-				theme={siteTheme}
-				inherit="Site ({schemeNames[data.current.scheme]})"
-				compact
-			/>
-			<Field.Description>
-				Albums following the site change with it. Each album can pick its own. The site’s theme is
-				set under <a href="/admin/appearance">Appearance</a>.
-			</Field.Description>
-		</Field.Field>
-		<div class="grid-2">
-			<Field.Field>
-				<Field.Label for="defaultLayout">Layout</Field.Label>
-				<NativeSelect id="defaultLayout" name="defaultLayout" bind:value={layout}>
-					<option value="grid">Grid</option>
-					<option value="masonry">Masonry</option>
-				</NativeSelect>
-			</Field.Field>
-			<Field.Field>
-				<Field.Label for="defaultSort">Sort order</Field.Label>
-				<NativeSelect id="defaultSort" name="defaultSort" bind:value={sort}>
-					<option value="oldest">Oldest first</option>
-					<option value="newest">Newest first</option>
-					<option value="random">Random</option>
-				</NativeSelect>
-			</Field.Field>
-		</div>
-		<Field.Field class="max-w-[420px]">
-			<Field.Label for="defaultExpiryDays">Expires after (days)</Field.Label>
-			<Input
-				id="defaultExpiryDays"
-				type="number"
-				name="defaultExpiryDays"
-				min="0"
-				max="3650"
-				step="1"
-				inputmode="numeric"
-				value={data.current.defaultExpiryDays || ''}
-				placeholder="Never"
-			/>
-			<Field.Description>
-				Counted from the day the album is created, not its album date. Leave blank to never expire.
-				Each album’s expiry can be changed afterwards.
-			</Field.Description>
-		</Field.Field>
-		<div class="toggles">
-			<Toggle name="defaultPublic" label="Public by default" bind:checked={defaultPublic} />
-			<Toggle
-				name="defaultShowOnHome"
-				label="Show on homepage by default"
-				bind:checked={defaultShowOnHome}
-			/>
-		</div>
-	</Card.Root>
-
-	<div class="submit">
-		<Button type="submit" disabled={saving} variant="default">
-			{#if saving}<span class="spinner"></span>{/if} Save Settings
-		</Button>
-	</div>
+	{/if}
 </form>
 
 <style>
@@ -405,31 +470,21 @@
 
 	h1 {
 		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin: 0.5rem 0 1.25rem;
-	}
-
-	.jump {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-	}
-
-	.jump a {
-		font-size: 0.6875rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		text-decoration: none;
-		color: var(--text-muted);
-	}
-
-	.jump a:hover {
-		color: var(--text);
+		margin-top: 0.5rem;
 	}
 
 	form {
+		max-width: 860px;
+	}
+
+	form :global(.panel) {
 		display: grid;
 		gap: 1.5rem;
-		max-width: 860px;
+		font-size: inherit;
+	}
+
+	form :global(.panel[hidden]) {
+		display: none;
 	}
 
 	.grid-2 {
@@ -441,13 +496,6 @@
 		.grid-2 {
 			grid-template-columns: 1fr 1fr;
 		}
-	}
-
-	.optional {
-		text-transform: none;
-		letter-spacing: 0;
-		color: var(--text-subtle);
-		margin-left: 0.3rem;
 	}
 
 	code {
@@ -479,6 +527,7 @@
 		place-items: center;
 		background: var(--placeholder);
 		border: 1px solid var(--border);
+		border-radius: var(--photo-radius);
 		overflow: hidden;
 		color: var(--text-subtle);
 		font-size: 0.82rem;
@@ -511,7 +560,7 @@
 		margin-right: 0.85rem;
 		padding: 0.55rem 1rem;
 		border: 1px solid var(--text);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 		background: transparent;
 		color: var(--text);
 		font: inherit;

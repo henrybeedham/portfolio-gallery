@@ -391,7 +391,8 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   or content.
 - **Controls.** The segmented control is `Segmented` (`ui/segmented`, a single-choice toggle
   group; give it a `name` to submit with a form, and map an empty value to a word, since a segment
-  can't be ''). Range sliders in the admin use `admin/appearance/RangeSlider.svelte` (`ui/slider`).
+  can't be ''). An option with an `icon` shows only the icon, its label becoming the tooltip; use
+  that for view switches such as table/grid or thumbnail size. Range sliders in the admin use `admin/appearance/RangeSlider.svelte` (`ui/slider`).
   Overflow actions go behind a More button with `admin/ActionMenu.svelte` (a dropdown menu), rather
   than rows of icon buttons. On/off settings use `admin/Toggle.svelte` (`ui/switch`), an
   Apple-style capsule switch in the theme's highlight (or its success green in monochrome themes).
