@@ -9,6 +9,11 @@
 	import type { WidgetFamily, WidgetKind } from '#lib/types.js';
 	import { formatDateTime } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -130,40 +135,40 @@
 </header>
 
 <div class="steps">
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<p class="eyebrow">Step 1</p>
 			<h2>Install Scriptable</h2>
-		</div>
+		</Card.Header>
 		<div>
-			<a class="btn btn-solid" href={SCRIPTABLE} target="_blank" rel="noopener">
+			<Button href={SCRIPTABLE} target="_blank" rel="noopener" variant="default">
 				<ExternalLink size={14} strokeWidth={1.5} /> Get Scriptable
-			</a>
+			</Button>
 		</div>
 		<p class="hint">It’s free on the App Store and runs small scripts as widgets.</p>
-	</section>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<p class="eyebrow">Step 2</p>
 			<h2>Make a token and copy the script</h2>
 			<p class="hint">
 				A widget token can only read the summary the widgets show. It can’t change anything, see
 				client galleries or publish.
 			</p>
-		</div>
+		</Card.Header>
 
 		{#if fresh}
 			<div class="fresh">
 				<span class="fresh-label">Ready to paste</span>
 				<p>The script below has your new token in it, so there’s nothing else to enter.</p>
 				<div class="buttons">
-					<button class="btn btn-solid" onclick={() => copy(fresh!.script, 'Script')}>
+					<Button onclick={() => copy(fresh!.script, 'Script')} variant="default">
 						<Copy size={14} strokeWidth={1.5} /> Copy Script
-					</button>
-					<button class="btn btn-quiet" onclick={() => copy(fresh!.token, 'Token')}>
+					</Button>
+					<Button onclick={() => copy(fresh!.token, 'Token')} variant="secondary">
 						<Copy size={14} strokeWidth={1.5} /> Copy Token Only
-					</button>
+					</Button>
 				</div>
 				<p class="hint">
 					The token won’t be shown again. If you lose it, make another; the script asks for it when
@@ -173,19 +178,18 @@
 		{/if}
 
 		<form class="copy-row" onsubmit={create}>
-			<input
-				class="input"
+			<Input
 				bind:value={name}
 				aria-label="Token name"
 				placeholder="iPhone widgets"
-				maxlength="100"
+				maxlength={100}
 			/>
-			<button class="btn btn-quiet" disabled={creating}>
+			<Button type="submit" disabled={creating} variant="secondary">
 				{#if creating}<span class="spinner"></span>{:else}<KeyRound
 						size={14}
 						strokeWidth={1.5}
 					/>{/if} Make Token
-			</button>
+			</Button>
 		</form>
 
 		<ol class="how">
@@ -200,38 +204,43 @@
 		</ol>
 
 		{#if data.tokens.length}
-			<div class="ui-table-wrap tokens">
-				<table class="ui-table">
-					<thead>
-						<tr>
-							<th>Token</th>
-							<th>Made</th>
-							<th>Last used</th>
-							<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-						</tr>
-					</thead>
-					<tbody>
+			<div class="tokens">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Token</Table.Head>
+							<Table.Head>Made</Table.Head>
+							<Table.Head>Last used</Table.Head>
+							<Table.Head class="w-px whitespace-nowrap">
+								<span class="visually-hidden">Actions</span>
+							</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
 						{#each data.tokens as token (token.id)}
-							<tr>
-								<td>{token.name}</td>
-								<td class="when">{formatDateTime(token.createdAt)}</td>
-								<td class="when">
+							<Table.Row>
+								<Table.Cell>{token.name}</Table.Cell>
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+									{formatDateTime(token.createdAt)}
+								</Table.Cell>
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 									{token.lastUsedAt ? formatDateTime(token.lastUsedAt) : 'Not yet'}
-								</td>
-								<td class="ui-shrink">
-									<button
-										class="ui-icon-btn danger"
+								</Table.Cell>
+								<Table.Cell class="w-px whitespace-nowrap">
+									<Button
 										onclick={() => revoke(token)}
 										title="Revoke"
 										aria-label="Revoke {token.name}"
+										variant="ghostDestructive"
+										size="icon"
 									>
 										<Trash2 size={15} strokeWidth={1.5} />
-									</button>
-								</td>
-							</tr>
+									</Button>
+								</Table.Cell>
+							</Table.Row>
 						{/each}
-					</tbody>
-				</table>
+					</Table.Body>
+				</Table.Root>
 			</div>
 		{/if}
 
@@ -242,19 +251,19 @@
 				script. It uses the token already saved on the phone, or asks for one.
 			</p>
 			<div>
-				<button class="btn btn-sm btn-quiet" onclick={() => copy(data.script, 'Script')}>
+				<Button onclick={() => copy(data.script, 'Script')} variant="secondary" size="sm">
 					<Copy size={14} strokeWidth={1.5} /> Copy Script
-				</button>
+				</Button>
 			</div>
 			<pre>{data.script}</pre>
 		</details>
-	</section>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<p class="eyebrow">Step 3</p>
 			<h2>Add widgets</h2>
-		</div>
+		</Card.Header>
 		<div class="ui-grid-2 places">
 			<div>
 				<h3>Home Screen</h3>
@@ -280,41 +289,32 @@
 			Add as many as you like, each with its own parameter. Tapping a widget opens the matching page
 			here in Safari.
 		</p>
-	</section>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<h2>Widget options</h2>
 			<p class="hint">
 				Previews use your live data. Type the parameter shown under each one into Edit Widget.
 			</p>
-		</div>
+		</Card.Header>
 
 		<div class="controls">
-			<div class="segmented" role="radiogroup" aria-label="Size">
-				{#each sizes as size (size.id)}
-					<button
-						role="radio"
-						aria-checked={family === size.id}
-						class:active={family === size.id}
-						onclick={() => (family = size.id)}
-					>
-						{size.label}
-					</button>
-				{/each}
-			</div>
-			<div class="segmented wrap" role="radiogroup" aria-label="Colours">
-				{#each themeChoices as choice (choice.id)}
-					<button
-						role="radio"
-						aria-checked={theme === choice.id}
-						class:active={theme === choice.id}
-						onclick={() => (theme = choice.id)}
-					>
-						{choice.label}
-					</button>
-				{/each}
-			</div>
+			<Segmented
+				options={sizes.map((size) => ({ value: size.id, label: size.label }))}
+				bind:value={family}
+				label="Size"
+			/>
+			<!-- '' (the site's theme) can't be a segment's value, so it's "site" here. -->
+			<Segmented
+				options={themeChoices.map((choice) => ({
+					value: choice.id || 'site',
+					label: choice.label
+				}))}
+				bind:value={() => theme || 'site', (next) => (theme = next === 'site' ? '' : next)}
+				label="Colours"
+				wrap
+			/>
 			{#if theme === 'auto'}
 				<p class="hint">
 					Auto is your site’s theme following the phone: its light side in Light Mode and its dark
@@ -363,20 +363,21 @@
 						<div class="param">
 							<span class="param-label">Parameter</span>
 							<code>{family === 'lock' ? kind.id : parameter(kind.id)}</code>
-							<button
-								class="ui-icon-btn"
+							<Button
 								onclick={() => copy(family === 'lock' ? kind.id : parameter(kind.id), 'Parameter')}
 								title="Copy"
 								aria-label="Copy the {kind.name} parameter"
+								variant="ghost"
+								size="icon"
 							>
 								<Copy size={14} strokeWidth={1.5} />
-							</button>
+							</Button>
 						</div>
 					</div>
 				</article>
 			{/each}
 		</div>
-	</section>
+	</Card.Root>
 </div>
 
 <style>
@@ -430,7 +431,7 @@
 		gap: 0.5rem;
 	}
 
-	.copy-row .input {
+	.copy-row :global(input) {
 		flex: 1;
 		min-width: 0;
 	}
@@ -466,12 +467,6 @@
 	.tokens {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 
 	.script {

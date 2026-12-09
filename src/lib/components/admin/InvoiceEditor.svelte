@@ -47,6 +47,12 @@
 		ThemeSummary
 	} from '#lib/types.js';
 	import { formatJobDate, jobHours, lastShootDay, todayIso } from '#lib/utils.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	interface Props {
 		mode: 'create' | 'edit';
@@ -328,27 +334,28 @@
 
 <div class="editor" class:single={imported}>
 	<div class="form">
-		<section class="ui-card">
-			<div class="ui-card-head">
+		<Card.Root tag="section">
+			<Card.Header>
 				<h2>Bill to</h2>
-			</div>
-			<div class="field">
-				<label for="job">Jobs <span class="ui-optional">optional</span></label>
+			</Card.Header>
+			<Field.Field>
+				<Field.Label for="job">Jobs <span class="ui-optional">optional</span></Field.Label>
 				{#if linkedJobs.length}
 					<ul class="linked">
 						{#each linkedJobs as job (job.id)}
 							{@const when = formatJobDate(job.startsAt)}
 							<li>
 								<span>{job.title}{when.day ? ` — ${when.day}` : ''}</span>
-								<button
+								<Button
 									type="button"
-									class="ui-icon-btn danger"
 									onclick={() => removeJob(job.id)}
 									aria-label="Remove {job.title}"
 									title="Remove"
+									variant="ghostDestructive"
+									size="icon"
 								>
 									<X size={15} strokeWidth={1.5} />
-								</button>
+								</Button>
 							</li>
 						{/each}
 					</ul>
@@ -364,16 +371,15 @@
 					}))}
 					onselect={addJob}
 				/>
-				<p class="hint">
+				<Field.Description>
 					{#if mode === 'create'}Choosing a job fills in the client, address, due date and hours.{/if}
 					With more than one job, the amount is split evenly between them.
-				</p>
-			</div>
-			<div class="field">
-				<label for="bill-name">Client</label>
-				<input
+				</Field.Description>
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="bill-name">Client</Field.Label>
+				<Input
 					id="bill-name"
-					class="input"
 					bind:value={billToName}
 					oninput={onclient}
 					list="invoice-clients"
@@ -383,15 +389,13 @@
 				<datalist id="invoice-clients">
 					{#each clients as item (item.client)}<option value={item.client}></option>{/each}
 				</datalist>
-			</div>
-			<div class="field">
+			</Field.Field>
+			<Field.Field>
 				<span class="label">Address</span>
 				<div class="ui-chips" role="radiogroup" aria-label="Saved address">
 					{#each addresses as address (address.id)}
-						<button
+						<Chip
 							type="button"
-							class="ui-chip"
-							class:active={billingAddressId === address.id}
 							role="radio"
 							aria-checked={billingAddressId === address.id}
 							title={address.organisation}
@@ -399,47 +403,48 @@
 								addressTouched = true;
 								applyAddress(address.id);
 							}}
+							active={billingAddressId === address.id}
 						>
 							{address.label}
-						</button>
+						</Chip>
 					{/each}
-					<button
+					<Chip
 						type="button"
-						class="ui-chip"
-						class:active={billingAddressId === null}
 						role="radio"
 						aria-checked={billingAddressId === null}
 						onclick={() => {
 							addressTouched = true;
 							billingAddressId = null;
 						}}
+						active={billingAddressId === null}
 					>
 						Other
-					</button>
+					</Chip>
 				</div>
-				<textarea
-					class="textarea ui-textarea-short"
-					rows="5"
+				<Textarea
+					rows={5}
 					bind:value={billToAddress}
 					oninput={() => (addressTouched = true)}
 					aria-label="Bill-to address"
-					placeholder="Organisation&#10;Street&#10;Town&#10;Postcode"></textarea>
-			</div>
-		</section>
+					placeholder="Organisation&#10;Street&#10;Town&#10;Postcode"
+					class="min-h-[84px]"
+				/>
+			</Field.Field>
+		</Card.Root>
 
-		<section class="ui-card">
-			<div class="ui-card-head">
+		<Card.Root tag="section">
+			<Card.Header>
 				<h2>Details</h2>
-			</div>
+			</Card.Header>
 			<div class="ui-grid-2">
-				<div class="field">
-					<label for="issue">Date</label>
-					<input id="issue" class="input" type="date" bind:value={issueDate} required />
-				</div>
-				<div class="field">
-					<label for="due">Due date <span class="ui-optional">optional</span></label>
-					<input id="due" class="input" type="date" bind:value={dueDate} />
-				</div>
+				<Field.Field>
+					<Field.Label for="issue">Date</Field.Label>
+					<Input id="issue" type="date" bind:value={issueDate} required />
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="due">Due date <span class="ui-optional">optional</span></Field.Label>
+					<Input id="due" type="date" bind:value={dueDate} />
+				</Field.Field>
 			</div>
 			{#if draft}
 				<p class="hint dates-hint">
@@ -447,7 +452,7 @@
 				</p>
 			{/if}
 
-			<div class="field">
+			<Field.Field>
 				<span class="label">Items</span>
 				<div class="items">
 					<div class="item item-head" aria-hidden="true">
@@ -457,25 +462,19 @@
 					</div>
 					{#each items as item, i (item.key)}
 						<div class="item">
-							<input
-								class="input desc"
+							<Input
 								bind:value={item.description}
 								aria-label="Item {i + 1} description"
+								class="max-[560px]:col-span-full"
 							/>
-							<input
-								class="input"
+							<Input
 								bind:value={item.quantity}
 								oninput={() => (hoursTouched = true)}
 								inputmode="decimal"
 								aria-label="Item {i + 1} quantity"
 							/>
 							<div class="ui-money-input">
-								<input
-									class="input"
-									bind:value={item.rate}
-									inputmode="decimal"
-									aria-label="Item {i + 1} rate"
-								/>
+								<Input bind:value={item.rate} inputmode="decimal" aria-label="Item {i + 1} rate" />
 							</div>
 							<span class="amount">
 								{formatMoney(
@@ -485,48 +484,51 @@
 									})
 								)}
 							</span>
-							<button
+							<Button
 								type="button"
-								class="ui-icon-btn danger"
 								onclick={() => removeItem(item.key)}
 								disabled={items.length === 1}
 								aria-label="Remove item {i + 1}"
 								title="Remove"
+								variant="ghostDestructive"
+								size="icon"
 							>
 								<X size={15} strokeWidth={1.5} />
-							</button>
+							</Button>
 						</div>
 					{/each}
 				</div>
 				{#if hoursFromJobs}
-					<p class="hint">Hours are worked out from the start and end times of the jobs.</p>
+					<Field.Description>
+						Hours are worked out from the start and end times of the jobs.
+					</Field.Description>
 				{/if}
 				<div class="items-foot">
-					<button type="button" class="link" onclick={addItem}><Plus size={13} /> Add item</button>
+					<Button type="button" onclick={addItem} variant="link">
+						<Plus size={13} /> Add item
+					</Button>
 				</div>
-			</div>
+			</Field.Field>
 
-			<div class="field">
+			<Field.Field>
 				<span class="label">Discount <span class="ui-optional">optional</span></span>
 				<div class="discount">
 					<div class="ui-chips" role="radiogroup" aria-label="Discount">
 						{#each [['none', 'None'], ['percent', 'Percentage'], ['amount', 'Fixed Amount']] as const as [kind, label] (kind)}
-							<button
+							<Chip
 								type="button"
-								class="ui-chip"
-								class:active={discountKind === kind}
 								role="radio"
 								aria-checked={discountKind === kind}
 								onclick={() => setDiscountKind(kind)}
+								active={discountKind === kind}
 							>
 								{label}
-							</button>
+							</Chip>
 						{/each}
 					</div>
 					{#if discountKind === 'percent'}
 						<div class="percent-input">
-							<input
-								class="input"
+							<Input
 								bind:value={discountValue}
 								inputmode="decimal"
 								placeholder="10"
@@ -535,8 +537,7 @@
 						</div>
 					{:else if discountKind === 'amount'}
 						<div class="ui-money-input discount-amount">
-							<input
-								class="input"
+							<Input
 								bind:value={discountValue}
 								inputmode="decimal"
 								placeholder="0.00"
@@ -545,7 +546,7 @@
 						</div>
 					{/if}
 				</div>
-			</div>
+			</Field.Field>
 
 			<div class="totals">
 				{#if discount}
@@ -565,71 +566,67 @@
 				<p class="total"><span class="label">Total</span> {formatMoney(total)}</p>
 			</div>
 
-			<div class="field">
-				<label for="notes">Notes <span class="ui-optional">optional</span></label>
-				<textarea id="notes" class="textarea ui-textarea-short" rows="2" bind:value={notes}
-				></textarea>
-			</div>
-		</section>
+			<Field.Field>
+				<Field.Label for="notes">Notes <span class="ui-optional">optional</span></Field.Label>
+				<Textarea id="notes" rows={2} bind:value={notes} class="min-h-[84px]" />
+			</Field.Field>
+		</Card.Root>
 
 		{#if !imported}
-			<section class="ui-card">
-				<div class="ui-card-head head-row">
+			<Card.Root tag="section">
+				<Card.Header class="flex items-start justify-between gap-4">
 					<div>
 						<h2>Your details</h2>
 						<p class="hint">
 							Saved on this invoice, so changing your defaults later won’t alter it.
 						</p>
 					</div>
-					<button type="button" class="link" onclick={resetSender}>
+					<Button type="button" onclick={resetSender} variant="link">
 						<RotateCcw size={13} /> Use defaults
-					</button>
+					</Button>
+				</Card.Header>
+				<div class="ui-grid-2">
+					<Field.Field>
+						<Field.Label for="s-name">Name</Field.Label>
+						<Input id="s-name" bind:value={sender.name} />
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="s-email">Email</Field.Label>
+						<Input id="s-email" type="email" bind:value={sender.email} />
+					</Field.Field>
 				</div>
 				<div class="ui-grid-2">
-					<div class="field">
-						<label for="s-name">Name</label>
-						<input id="s-name" class="input" bind:value={sender.name} />
-					</div>
-					<div class="field">
-						<label for="s-email">Email</label>
-						<input id="s-email" class="input" type="email" bind:value={sender.email} />
-					</div>
+					<Field.Field>
+						<Field.Label for="s-address">Address</Field.Label>
+						<Textarea id="s-address" rows={3} bind:value={sender.address} class="min-h-[84px]" />
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="s-phone">Phone</Field.Label>
+						<Input id="s-phone" type="tel" bind:value={sender.phone} />
+					</Field.Field>
 				</div>
-				<div class="ui-grid-2">
-					<div class="field">
-						<label for="s-address">Address</label>
-						<textarea
-							id="s-address"
-							class="textarea ui-textarea-short"
-							rows="3"
-							bind:value={sender.address}></textarea>
-					</div>
-					<div class="field">
-						<label for="s-phone">Phone</label>
-						<input id="s-phone" class="input" type="tel" bind:value={sender.phone} />
-					</div>
-				</div>
-				<div class="field">
-					<label for="payment">Payment information</label>
-					<textarea
+				<Field.Field>
+					<Field.Label for="payment">Payment information</Field.Label>
+					<Textarea
 						id="payment"
-						class="textarea ui-textarea-short"
-						rows="3"
+						rows={3}
 						bind:value={paymentDetails}
-						placeholder="Name: …&#10;Account number: …&#10;Sort code: …"></textarea>
-				</div>
-			</section>
+						placeholder="Name: …&#10;Account number: …&#10;Sort code: …"
+						class="min-h-[84px]"
+					/>
+				</Field.Field>
+			</Card.Root>
 		{/if}
 
-		<section class="ui-card">
-			<div class="ui-card-head">
+		<Card.Root tag="section">
+			<Card.Header>
 				<h2>{imported ? 'Payment' : 'Style & payment'}</h2>
-			</div>
+			</Card.Header>
 			{#if !imported}
-				<div class="field">
+				<Field.Field>
 					<span class="label">Style</span>
 					<ThemePicker {themes} name="invoice-style" bind:value={style} scheme="light" compact />
-				</div>
+				</Field.Field>
 			{/if}
 			{#if draft}
 				<p class="hint">Issue the invoice before marking it paid.</p>
@@ -643,28 +640,28 @@
 						bind:checked={paid}
 					/>
 					{#if paid}
-						<input class="input paid-date" type="date" bind:value={paidAt} aria-label="Date paid" />
+						<Input type="date" bind:value={paidAt} aria-label="Date paid" class="w-auto" />
 					{/if}
 				</div>
 			{/if}
-		</section>
+		</Card.Root>
 
 		<div class="submit">
 			{#if dirty && mode === 'edit'}<span class="unsaved">Unsaved changes</span>{/if}
 			{#if mode === 'create'}
-				<button class="btn btn-quiet" disabled={!!saving} onclick={() => save(true)}>
+				<Button disabled={!!saving} onclick={() => save(true)} variant="secondary">
 					{#if saving === 'draft'}<span class="spinner"></span>{/if}
 					Save Draft
-				</button>
+				</Button>
 			{/if}
-			<button
-				class="btn btn-solid"
+			<Button
 				disabled={!!saving || (mode === 'edit' && !dirty)}
 				onclick={() => save()}
+				variant="default"
 			>
 				{#if saving === 'invoice'}<span class="spinner"></span>{/if}
 				{mode === 'create' ? 'Create Invoice' : 'Save Changes'}
-			</button>
+			</Button>
 		</div>
 	</div>
 
@@ -746,13 +743,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.head-row {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-
 	.items {
 		display: grid;
 		gap: 0.5rem;
@@ -782,10 +772,6 @@
 	@media (max-width: 560px) {
 		.item {
 			grid-template-columns: 64px minmax(0, 1fr) 84px 34px;
-		}
-
-		.item .desc {
-			grid-column: 1 / -1;
 		}
 
 		.item-head {
@@ -828,7 +814,7 @@
 		pointer-events: none;
 	}
 
-	.percent-input .input {
+	.percent-input :global(input) {
 		padding-right: 1.9rem;
 	}
 
@@ -864,10 +850,6 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-	}
-
-	.paid-date {
-		width: auto;
 	}
 
 	.dates-hint {

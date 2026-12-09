@@ -19,6 +19,8 @@
 		todayIso
 	} from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data }: PageProps = $props();
 	let editor = $state<ReturnType<typeof InvoiceEditor>>();
@@ -107,29 +109,33 @@
 	</div>
 	<div class="ui-actions">
 		{#if invoice.draft}
-			<button class="btn btn-sm btn-solid" onclick={issue} disabled={issuing}>
+			<Button onclick={issue} disabled={issuing} variant="default" size="sm">
 				{#if issuing}<span class="spinner"></span>{:else}<Send size={13} />{/if} Issue Invoice
-			</button>
+			</Button>
 		{:else if !invoice.imported}
-			<button class="btn btn-sm btn-solid" onclick={download}>
+			<Button onclick={download} variant="default" size="sm">
 				<Download size={13} /> Download PDF
-			</button>
+			</Button>
 		{/if}
 		{#if !invoice.imported}
-			<a class="btn btn-sm btn-quiet" href="{pdfUrl}?inline=1" target="_blank" rel="noopener">
+			<Button href="{pdfUrl}?inline=1" target="_blank" rel="noopener" variant="secondary" size="sm">
 				<ExternalLink size={13} /> Open
-			</a>
-			<button class="btn btn-sm btn-quiet" onclick={duplicate}><Copy size={13} /> Duplicate</button>
+			</Button>
+			<Button onclick={duplicate} variant="secondary" size="sm">
+				<Copy size={13} /> Duplicate
+			</Button>
 		{/if}
-		<button class="btn btn-sm btn-danger" onclick={remove}><Trash2 size={13} /> Delete</button>
+		<Button onclick={remove} variant="destructive" size="sm">
+			<Trash2 size={13} /> Delete
+		</Button>
 	</div>
 </header>
 
 {#if invoice.imported}
-	<p class="alert notice">
+	<Alert.Root class="mb-6 max-w-[640px] border-current bg-transparent">
 		An invoice sent from another platform, or converted from a job’s old fee, paid tick or earlier
 		invoice numbers. There’s no PDF, because it wasn’t made here.
-	</p>
+	</Alert.Root>
 {/if}
 
 <!-- Issuing changes the dates on the server, so the editor starts again from the saved invoice. -->
@@ -161,10 +167,5 @@
 	.badges a {
 		color: inherit;
 		text-underline-offset: 3px;
-	}
-
-	.notice {
-		max-width: 640px;
-		margin-bottom: 1.5rem;
 	}
 </style>

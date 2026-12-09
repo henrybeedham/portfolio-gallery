@@ -16,6 +16,7 @@
 	import { mediaUrl, paragraphs, viewQuery } from '#lib/utils.js';
 	import type { PhotoItem } from '#lib/types.js';
 	import type { PageProps } from './$types';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data, form }: PageProps = $props();
 
@@ -112,13 +113,14 @@
 					{settings.heroDescription}
 				</p>
 			{/if}
-			<a
-				class="btn btn-solid fade-up"
-				style:animation-delay="0.6s"
+			<Button
+				style="animation-delay: 0.6s"
 				href={featured || data.albums.length ? '#work' : '#about'}
+				variant="default"
+				class="fade-up"
 			>
 				View Work <ArrowRight size={14} />
-			</a>
+			</Button>
 		</div>
 	</section>
 
@@ -153,10 +155,10 @@
 			{/if}
 
 			<div class="section-foot">
-				<a class="btn" href="/{featured.slug}">
+				<Button href="/{featured.slug}">
 					View Full Collection
 					{#if featured.total}<span class="count">({featured.total})</span>{/if}
-				</a>
+				</Button>
 			</div>
 		</section>
 	{/if}

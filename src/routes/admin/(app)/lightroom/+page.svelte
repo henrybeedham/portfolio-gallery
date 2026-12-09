@@ -7,6 +7,11 @@
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { formatDateTime } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -77,15 +82,15 @@
 </header>
 
 <div class="steps">
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<p class="eyebrow">Step 1</p>
 			<h2>Install the plugin</h2>
-		</div>
+		</Card.Header>
 		<div>
-			<a class="btn btn-solid" href="/admin/lightroom/plugin.zip" download>
+			<Button href="/admin/lightroom/plugin.zip" download variant="default">
 				<Download size={14} /> Download Plugin
-			</a>
+			</Button>
 		</div>
 		<ol class="how">
 			<li>
@@ -103,32 +108,32 @@
 			Restart Lightroom afterwards to use it. Copies downloaded before this was added need
 			downloading again once.
 		</p>
-	</section>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<p class="eyebrow">Step 2</p>
 			<h2>Make a token</h2>
 			<p class="hint">
 				A token lets Lightroom publish without your password. It can do anything you can, so make
 				one for each computer and revoke any you stop using.
 			</p>
-		</div>
+		</Card.Header>
 
 		{#if fresh}
 			<div class="fresh">
 				<label for="token">Your new token</label>
 				<div class="copy-row">
-					<input
+					<Input
 						id="token"
-						class="input mono"
 						readonly
 						value={fresh}
 						onfocus={(event) => event.currentTarget.select()}
+						class="font-mono text-[0.86em]"
 					/>
-					<button class="btn btn-solid" onclick={() => copy(fresh!, 'Token')}>
+					<Button onclick={() => copy(fresh!, 'Token')} variant="default">
 						<Copy size={14} /> Copy
-					</button>
+					</Button>
 				</div>
 				<p class="hint">
 					Paste it into Lightroom now. It won’t be shown again; if you lose it, make another.
@@ -137,60 +142,64 @@
 		{/if}
 
 		<form class="copy-row" onsubmit={create}>
-			<input
-				class="input"
+			<Input
 				bind:value={name}
 				aria-label="Token name"
 				placeholder="Lightroom on the MacBook"
-				maxlength="100"
+				maxlength={100}
 			/>
-			<button class="btn btn-quiet" disabled={creating}>
+			<Button type="submit" disabled={creating} variant="secondary">
 				{#if creating}<span class="spinner"></span>{:else}<KeyRound size={14} />{/if} Make Token
-			</button>
+			</Button>
 		</form>
 
 		{#if data.tokens.length}
-			<div class="ui-table-wrap tokens">
-				<table class="ui-table">
-					<thead>
-						<tr>
-							<th>Name</th>
-							<th>Made</th>
-							<th>Last used</th>
-							<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-						</tr>
-					</thead>
-					<tbody>
+			<div class="tokens">
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head>Name</Table.Head>
+							<Table.Head>Made</Table.Head>
+							<Table.Head>Last used</Table.Head>
+							<Table.Head class="w-px whitespace-nowrap">
+								<span class="visually-hidden">Actions</span>
+							</Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
 						{#each data.tokens as token (token.id)}
-							<tr>
-								<td>{token.name}</td>
-								<td class="when">{formatDateTime(token.createdAt)}</td>
-								<td class="when">
+							<Table.Row>
+								<Table.Cell>{token.name}</Table.Cell>
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+									{formatDateTime(token.createdAt)}
+								</Table.Cell>
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 									{token.lastUsedAt ? formatDateTime(token.lastUsedAt) : 'Not yet'}
-								</td>
-								<td class="ui-shrink">
-									<button
-										class="ui-icon-btn danger"
+								</Table.Cell>
+								<Table.Cell class="w-px whitespace-nowrap">
+									<Button
 										onclick={() => revoke(token)}
 										title="Revoke"
 										aria-label="Revoke {token.name}"
+										variant="ghostDestructive"
+										size="icon"
 									>
 										<Trash2 size={15} strokeWidth={1.5} />
-									</button>
-								</td>
-							</tr>
+									</Button>
+								</Table.Cell>
+							</Table.Row>
 						{/each}
-					</tbody>
-				</table>
+					</Table.Body>
+				</Table.Root>
 			</div>
 		{/if}
-	</section>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<p class="eyebrow">Step 3</p>
 			<h2>Set up the publish service</h2>
-		</div>
+		</Card.Header>
 		<ol class="how">
 			<li>In the Library’s Publish Services panel, click Set Up next to Gallery.</li>
 			<li>
@@ -202,27 +211,26 @@
 				already here. Drag photos in and click Publish.
 			</li>
 		</ol>
-		<div class="field">
-			<label for="address">Site address</label>
+		<Field.Field>
+			<Field.Label for="address">Site address</Field.Label>
 			<div class="copy-row">
-				<input
+				<Input
 					id="address"
-					class="input"
 					readonly
 					value={data.origin}
 					onfocus={(event) => event.currentTarget.select()}
 				/>
-				<button class="btn btn-quiet" onclick={() => copy(data.origin, 'Address')}>
+				<Button onclick={() => copy(data.origin, 'Address')} variant="secondary">
 					<Copy size={14} /> Copy
-				</button>
+				</Button>
 			</div>
-		</div>
-	</section>
+		</Field.Field>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<h2>How it behaves</h2>
-		</div>
+		</Card.Header>
 		<ul class="how">
 			<li>
 				Republishing an edited photo replaces it in place, keeping its link, tags and download
@@ -241,7 +249,7 @@
 			<li>Keywords become the album’s tags, as with any upload.</li>
 			<li>A linked job is marked delivered once its album is public and has photos in it.</li>
 		</ul>
-	</section>
+	</Card.Root>
 </div>
 
 <style>
@@ -274,8 +282,7 @@
 		line-height: 1.6;
 	}
 
-	code,
-	.mono {
+	code {
 		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
 		font-size: 0.86em;
 	}
@@ -285,7 +292,7 @@
 		gap: 0.5rem;
 	}
 
-	.copy-row .input {
+	.copy-row :global(input) {
 		flex: 1;
 		min-width: 0;
 	}
@@ -310,12 +317,6 @@
 	.tokens {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 
 	@media (max-width: 520px) {

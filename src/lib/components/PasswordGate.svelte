@@ -2,6 +2,9 @@
 	import { enhance } from '$app/forms';
 	import Lock from '@lucide/svelte/icons/lock';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	interface Props {
 		title: string;
@@ -15,7 +18,10 @@
 </script>
 
 <main class="gate">
-	<a class="link back" href="/"><ArrowLeft size={14} /> {siteTitle}</a>
+	<Button href="/" variant="link" class="absolute top-7 left-(--gutter)">
+		<ArrowLeft size={14} />
+		{siteTitle}
+	</Button>
 	<div class="card fade-up">
 		<span class="icon"><Lock size={18} strokeWidth={1.5} /></span>
 		<p class="eyebrow">Private gallery</p>
@@ -37,22 +43,21 @@
 		>
 			<input type="hidden" name="next" value={next} />
 			<label class="visually-hidden" for="gallery-password">Password</label>
-			<input
+			<Input
 				id="gallery-password"
-				class="input"
 				type="password"
 				name="password"
 				placeholder="Password"
 				autocomplete="current-password"
 				required
 			/>
-			<button class="btn btn-accent" disabled={submitting}>
+			<Button type="submit" disabled={submitting} variant="accent">
 				{#if submitting}<span class="spinner"></span>{/if}
 				View Gallery
-			</button>
+			</Button>
 		</form>
 		{#if error}
-			<p class="alert alert-error" role="alert">{error}</p>
+			<Alert.Root role="alert" variant="destructive" class="w-full">{error}</Alert.Root>
 		{/if}
 	</div>
 </main>
@@ -64,12 +69,6 @@
 		place-items: center;
 		padding: 5rem var(--gutter) 3rem;
 		position: relative;
-	}
-
-	.back {
-		position: absolute;
-		top: 1.75rem;
-		left: var(--gutter);
 	}
 
 	.card {
@@ -107,10 +106,5 @@
 		gap: 0.75rem;
 		width: 100%;
 		margin-top: 0.75rem;
-	}
-
-	.alert {
-		width: 100%;
-		text-align: left;
 	}
 </style>

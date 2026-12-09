@@ -8,6 +8,9 @@
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { formatBytes, formatDateTime } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data }: PageProps = $props();
 	let busy = $state<string | null>(null);
@@ -67,17 +70,17 @@
 		<h1>Backups</h1>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-quiet" href="/admin/api/backups/everything" download>
+		<Button href="/admin/api/backups/everything" download variant="secondary">
 			<HardDriveDownload size={14} /> Download Everything
-		</a>
-		<button
-			class="btn btn-solid"
+		</Button>
+		<Button
 			onclick={() => send('create', null, 'Backup saved')}
 			disabled={!!busy}
+			variant="default"
 		>
 			{#if busy === 'create'}<span class="spinner"></span>{:else}<DatabaseBackup size={14} />{/if}
 			Back Up Now
-		</button>
+		</Button>
 	</div>
 </header>
 
@@ -94,63 +97,68 @@
 	</p>
 </div>
 
-<section class="ui-panel">
+<Card.Root tag="section" variant="panel">
 	{#if data.backups.length}
-		<div class="ui-table-wrap">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th>Saved</th>
-						<th>Kind</th>
-						<th class="ui-num">Size</th>
-						<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.backups as backup (backup.name)}
-						<tr>
-							<td class="nowrap">{formatDateTime(backup.createdAt)}</td>
-							<td>{REASONS[backup.reason]}</td>
-							<td class="ui-num">{formatBytes(backup.size)}</td>
-							<td class="ui-shrink">
-								<div class="ui-row-actions">
-									<a
-										class="ui-icon-btn"
-										href="/admin/api/backups/{backup.name}"
-										download
-										title="Download"
-										aria-label="Download the backup from {formatDateTime(backup.createdAt)}"
-									>
-										<Download size={15} strokeWidth={1.5} />
-									</a>
-									<button
-										class="ui-icon-btn"
-										onclick={() => restore(backup)}
-										disabled={!!busy}
-										title="Restore"
-										aria-label="Restore the backup from {formatDateTime(backup.createdAt)}"
-									>
-										{#if busy === backup.name}<span class="spinner"></span>{:else}<RotateCcw
-												size={15}
-												strokeWidth={1.5}
-											/>{/if}
-									</button>
-									<button
-										class="ui-icon-btn danger"
-										onclick={() => remove(backup)}
-										disabled={!!busy}
-										title="Delete"
-										aria-label="Delete the backup from {formatDateTime(backup.createdAt)}"
-									>
-										<Trash2 size={15} strokeWidth={1.5} />
-									</button>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Saved</Table.Head>
+					<Table.Head>Kind</Table.Head>
+					<Table.Head class="text-right whitespace-nowrap tabular-nums">Size</Table.Head>
+					<Table.Head class="w-px whitespace-nowrap">
+						<span class="visually-hidden">Actions</span>
+					</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each data.backups as backup (backup.name)}
+					<Table.Row>
+						<Table.Cell class="whitespace-nowrap">{formatDateTime(backup.createdAt)}</Table.Cell>
+						<Table.Cell>{REASONS[backup.reason]}</Table.Cell>
+						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+							{formatBytes(backup.size)}
+						</Table.Cell>
+						<Table.Cell class="w-px whitespace-nowrap">
+							<div class="ui-row-actions">
+								<Button
+									href="/admin/api/backups/{backup.name}"
+									download
+									title="Download"
+									aria-label="Download the backup from {formatDateTime(backup.createdAt)}"
+									variant="ghost"
+									size="icon"
+								>
+									<Download size={15} strokeWidth={1.5} />
+								</Button>
+								<Button
+									onclick={() => restore(backup)}
+									disabled={!!busy}
+									title="Restore"
+									aria-label="Restore the backup from {formatDateTime(backup.createdAt)}"
+									variant="ghost"
+									size="icon"
+								>
+									{#if busy === backup.name}<span class="spinner"></span>{:else}<RotateCcw
+											size={15}
+											strokeWidth={1.5}
+										/>{/if}
+								</Button>
+								<Button
+									onclick={() => remove(backup)}
+									disabled={!!busy}
+									title="Delete"
+									aria-label="Delete the backup from {formatDateTime(backup.createdAt)}"
+									variant="ghostDestructive"
+									size="icon"
+								>
+									<Trash2 size={15} strokeWidth={1.5} />
+								</Button>
+							</div>
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	{:else}
 		<div class="ui-empty">
 			<DatabaseBackup size={28} strokeWidth={1} />
@@ -158,7 +166,7 @@
 			<p>One is made automatically before the next update, or you can make one now.</p>
 		</div>
 	{/if}
-</section>
+</Card.Root>
 
 <style>
 	.intro {
@@ -167,9 +175,5 @@
 		max-width: 68ch;
 		margin-bottom: 2rem;
 		line-height: 1.7;
-	}
-
-	.nowrap {
-		white-space: nowrap;
 	}
 </style>

@@ -22,6 +22,13 @@
 	import { clashesFor, type ClashJob } from '#lib/job-clash.js';
 	import type { BillingAddress, BookingStatus } from '#lib/types.js';
 	import { formatJobDate } from '#lib/utils.js';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { chipVariants } from '#lib/components/ui/chip/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	interface Props {
 		initial: BookingFormValues;
@@ -108,58 +115,54 @@
 		};
 	}}
 >
-	{#if error}<p class="alert alert-error">{error}</p>{/if}
+	{#if error}<Alert.Root variant="destructive">{error}</Alert.Root>{/if}
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<h2>Job</h2>
-		</div>
-		<div class="field">
-			<label for="title">Name</label>
-			<input
+		</Card.Header>
+		<Field.Field>
+			<Field.Label for="title">Name</Field.Label>
+			<Input
 				id="title"
-				class="input"
 				name="title"
 				bind:value={title}
 				placeholder="Boxing Christmas Dinner"
 				required
 				aria-invalid={errorField === 'title'}
 			/>
-		</div>
+		</Field.Field>
 		<div class="ui-grid-3">
-			<div class="field">
-				<label for="date">Date <span class="ui-optional">optional</span></label>
-				<input
+			<Field.Field>
+				<Field.Label for="date">Date <span class="ui-optional">optional</span></Field.Label>
+				<Input
 					id="date"
-					class="input"
 					type="date"
 					name="date"
 					bind:value={date}
 					aria-invalid={errorField === 'date'}
 				/>
-			</div>
-			<div class="field">
-				<label for="time">Start time <span class="ui-optional">optional</span></label>
-				<input
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="time">Start time <span class="ui-optional">optional</span></Field.Label>
+				<Input
 					id="time"
-					class="input"
 					type="time"
 					name="time"
 					bind:value={time}
 					aria-invalid={errorField === 'time'}
 				/>
-			</div>
-			<div class="field">
-				<label for="end-time">End time <span class="ui-optional">optional</span></label>
-				<input
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="end-time">End time <span class="ui-optional">optional</span></Field.Label>
+				<Input
 					id="end-time"
-					class="input"
 					type="time"
 					name="end_time"
 					bind:value={endTime}
 					aria-invalid={errorField === 'end_time'}
 				/>
-			</div>
+			</Field.Field>
 		</div>
 		<p class="hint">
 			An end time sets the length in your calendar and the hours on new invoices.
@@ -200,28 +203,21 @@
 				{/if}
 			</div>
 		{/if}
-		<div class="field">
-			<label for="location">Location <span class="ui-optional">optional</span></label>
-			<input
-				id="location"
-				class="input"
-				name="location"
-				bind:value={location}
-				placeholder="Town Hall"
-			/>
-		</div>
-	</section>
+		<Field.Field>
+			<Field.Label for="location">Location <span class="ui-optional">optional</span></Field.Label>
+			<Input id="location" name="location" bind:value={location} placeholder="Town Hall" />
+		</Field.Field>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<h2>Client</h2>
 			<p class="hint">Used to fill in “Bill to” on this job’s invoices.</p>
-		</div>
-		<div class="field">
-			<label for="client">Client</label>
-			<input
+		</Card.Header>
+		<Field.Field>
+			<Field.Label for="client">Client</Field.Label>
+			<Input
 				id="client"
-				class="input"
 				name="client"
 				bind:value={client}
 				oninput={onclient}
@@ -232,14 +228,14 @@
 			<datalist id="client-suggestions">
 				{#each clients as item (item.client)}<option value={item.client}></option>{/each}
 			</datalist>
-		</div>
-		<div class="field">
+		</Field.Field>
+		<Field.Field>
 			<span class="label">Billing address</span>
 			<div class="ui-chips" role="radiogroup" aria-label="Billing address">
 				{#each addresses as address (address.id)}
 					<label
-						class="ui-chip"
-						class:active={billingAddressId === address.id}
+						class={chipVariants()}
+						data-active={billingAddressId === address.id}
 						title={address.organisation}
 					>
 						<input
@@ -256,7 +252,7 @@
 						{address.label}
 					</label>
 				{/each}
-				<label class="ui-chip" class:active={billingAddressId === null}>
+				<label class={chipVariants()} data-active={billingAddressId === null}>
 					<input
 						type="radio"
 						class="visually-hidden"
@@ -271,26 +267,31 @@
 					Other
 				</label>
 			</div>
-			<p class="hint address">
+			<Field.Description>
 				{#if selectedAddress}
 					{selectedAddress.organisation}, {selectedAddress.address.split('\n').join(', ')}
 				{:else}
 					Type the address on the invoice instead.
 				{/if}
-				<a href="/admin/invoices/settings#addresses">Edit saved addresses</a>
-			</p>
-		</div>
-	</section>
+				<a
+					href="/admin/invoices/settings#addresses"
+					class="ml-[0.4rem] text-muted-foreground underline underline-offset-3"
+				>
+					Edit saved addresses
+				</a>
+			</Field.Description>
+		</Field.Field>
+	</Card.Root>
 
-	<section class="ui-card">
-		<div class="ui-card-head">
+	<Card.Root tag="section">
+		<Card.Header>
 			<h2>Progress</h2>
-		</div>
-		<div class="field">
+		</Card.Header>
+		<Field.Field>
 			<span class="label">Booking</span>
 			<div class="ui-chips" role="radiogroup" aria-label="Booking status">
 				{#each statuses as item (item.value)}
-					<label class="ui-chip" class:active={status === item.value}>
+					<label class={chipVariants()} data-active={status === item.value}>
 						<input
 							type="radio"
 							class="visually-hidden"
@@ -302,7 +303,7 @@
 					</label>
 				{/each}
 			</div>
-		</div>
+		</Field.Field>
 		<div class="toggles">
 			<Toggle
 				name="delivered"
@@ -311,19 +312,17 @@
 				bind:checked={delivered}
 			/>
 		</div>
-		<div class="field">
-			<label for="notes">Notes <span class="ui-optional">optional</span></label>
-			<textarea id="notes" class="textarea ui-textarea-short" name="notes" rows="3"
-				>{start.notes}</textarea
-			>
-		</div>
-	</section>
+		<Field.Field>
+			<Field.Label for="notes">Notes <span class="ui-optional">optional</span></Field.Label>
+			<Textarea id="notes" name="notes" rows={3} value={start.notes} class="min-h-[84px]" />
+		</Field.Field>
+	</Card.Root>
 
 	<div class="submit">
-		<button class="btn btn-solid" disabled={saving}>
+		<Button type="submit" disabled={saving} variant="default">
 			{#if saving}<span class="spinner"></span>{/if}
 			{submitLabel}
-		</button>
+		</Button>
 	</div>
 </form>
 
@@ -361,12 +360,6 @@
 		gap: 1.5rem;
 	}
 
-	.address a {
-		margin-left: 0.4rem;
-		color: var(--text-muted);
-		text-underline-offset: 3px;
-	}
-
 	.toggles {
 		display: grid;
 		gap: 1rem;
@@ -379,9 +372,5 @@
 		justify-content: flex-end;
 		padding-block: 1rem;
 		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-
-	[aria-invalid='true'] {
-		border-color: var(--danger);
 	}
 </style>

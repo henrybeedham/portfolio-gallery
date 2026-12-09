@@ -26,6 +26,9 @@
 		plural
 	} from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
 
 	let { data, form }: PageProps = $props();
 
@@ -228,20 +231,21 @@
 			</dl>
 
 			<div class="head-actions">
-				<button class="btn btn-sm btn-quiet" onclick={copyLink}>
+				<Button onclick={copyLink} variant="secondary" size="sm">
 					<Copy size={13} /> Copy Link
-				</button>
-				<a class="btn btn-sm btn-quiet" href="/{album.slug}" target="_blank" rel="noopener">
+				</Button>
+				<Button href="/{album.slug}" target="_blank" rel="noopener" variant="secondary" size="sm">
 					<ExternalLink size={13} /> Open
-				</a>
-				<a
-					class="btn btn-sm btn-quiet"
+				</Button>
+				<Button
 					href="/{album.slug}?preview=1"
 					target="_blank"
 					rel="noopener"
+					variant="secondary"
+					size="sm"
 				>
 					<Eye size={13} /> Preview as Visitor
-				</a>
+				</Button>
 			</div>
 		</div>
 	</header>
@@ -257,150 +261,157 @@
 					{/if}
 					<span>{note.text}</span>
 					{#if note.action}
-						<button class="link" onclick={note.action.run} disabled={publishing}>
+						<Button onclick={note.action.run} disabled={publishing} variant="link">
 							{note.action.label}
-						</button>
+						</Button>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 	{/if}
 
-	<div class="tabs" role="tablist">
-		{#each tabs as item (item.id)}
-			<button
-				role="tab"
-				class="tab"
-				class:active={tab === item.id}
-				aria-selected={tab === item.id}
-				onclick={() => (tab = item.id)}
-			>
-				{item.label}
-				{#if item.id === 'photos'}<span class="count">{data.stats.count}</span>{/if}
-			</button>
-		{/each}
-	</div>
+	<Tabs.Root bind:value={tab}>
+		<Tabs.List variant="line" class="mb-7">
+			{#each tabs as item (item.id)}
+				<Tabs.Trigger value={item.id}>
+					{item.label}
+					{#if item.id === 'photos'}
+						<span class="bg-surface px-[0.4rem] py-[0.05rem] text-[0.6875rem] tracking-normal">
+							{data.stats.count}
+						</span>
+					{/if}
+				</Tabs.Trigger>
+			{/each}
+		</Tabs.List>
 
-	<div class="panel" hidden={tab !== 'photos'}>
-		<PhotoManager
-			albumId={album.id}
-			photos={data.photos}
-			tags={data.tags}
-			sections={data.sections}
-			coverPhotoId={album.coverPhotoId}
-			backgroundPhotoId={album.backgroundPhotoId}
-		/>
-	</div>
+		<Tabs.Content value="photos">
+			<PhotoManager
+				albumId={album.id}
+				photos={data.photos}
+				tags={data.tags}
+				sections={data.sections}
+				coverPhotoId={album.coverPhotoId}
+				backgroundPhotoId={album.backgroundPhotoId}
+			/>
+		</Tabs.Content>
 
-	<div class="panel narrow" hidden={tab !== 'details'}>
-		<AlbumForm
-			mode="edit"
-			action="?/save"
-			initial={data.form}
-			themes={data.themes}
-			siteTheme={data.siteTheme}
-			siteScheme={data.siteScheme}
-			origin={data.origin}
-			hasPassword={album.hasPassword}
-			error={form?.error ?? null}
-			errorField={form?.field ?? null}
-		/>
-	</div>
+		<Tabs.Content value="details" class="max-w-[820px]">
+			<AlbumForm
+				mode="edit"
+				action="?/save"
+				initial={data.form}
+				themes={data.themes}
+				siteTheme={data.siteTheme}
+				siteScheme={data.siteScheme}
+				origin={data.origin}
+				hasPassword={album.hasPassword}
+				error={form?.error ?? null}
+				errorField={form?.field ?? null}
+			/>
+		</Tabs.Content>
 
-	<div class="panel narrow" hidden={tab !== 'sharing'}>
-		<section class="card">
-			<h3>Share</h3>
-			<div class="share-row">
-				<input class="input" readonly value={publicUrl} onfocus={(e) => e.currentTarget.select()} />
-				<button class="btn btn-sm btn-solid" onclick={copyLink}><Copy size={13} /> Copy</button>
-			</div>
-			<div class="share-links">
-				<a class="link" href="/{album.slug}" target="_blank" rel="noopener">
-					<ExternalLink size={13} /> Open in new tab
-				</a>
-				<a class="link" href="/{album.slug}?preview=1" target="_blank" rel="noopener">
-					<Eye size={13} /> Preview as visitors see it
-				</a>
-			</div>
-			{#if !album.isPublic}
+		<Tabs.Content value="sharing" class="max-w-[820px]">
+			<section class="card">
+				<h3>Share</h3>
+				<div class="share-row">
+					<Input
+						readonly
+						value={publicUrl}
+						onfocus={(e) => e.currentTarget.select()}
+						class="text-[0.88rem]"
+					/>
+					<Button onclick={copyLink} variant="default" size="sm">
+						<Copy size={13} /> Copy
+					</Button>
+				</div>
+				<div class="share-links">
+					<Button href="/{album.slug}" target="_blank" rel="noopener" variant="link">
+						<ExternalLink size={13} /> Open in new tab
+					</Button>
+					<Button href="/{album.slug}?preview=1" target="_blank" rel="noopener" variant="link">
+						<Eye size={13} /> Preview as visitors see it
+					</Button>
+				</div>
+				{#if !album.isPublic}
+					<p class="hint">
+						This album is private — only you can open the link until you make it public.
+					</p>
+				{:else if album.hasPassword}
+					<p class="hint">Visitors will need the album password. Share it alongside the link.</p>
+				{/if}
+			</section>
+
+			<section class="card">
+				<div class="card-head">
+					<h3>Analytics</h3>
+					<Button onclick={clearAnalytics} variant="link">Clear Analytics</Button>
+				</div>
+				<div class="metrics">
+					<div>
+						<strong>{album.views.toLocaleString('en-GB')}</strong><span class="eyebrow">
+							Page views
+						</span>
+					</div>
+					<div>
+						<strong>{album.photoDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
+							Photo downloads
+						</span>
+					</div>
+					<div>
+						<strong>{album.albumDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
+							Album downloads
+						</span>
+					</div>
+				</div>
+				<div class="charts">
+					<div>
+						<h4 class="chart-title">
+							Views <span>{periodLabel} · {plural(periodViews, 'view')}</span>
+						</h4>
+						<LineChart
+							label="Views per day, {periodLabel.toLowerCase()}"
+							unit="views"
+							points={viewPoints}
+							height={170}
+							empty="A chart appears after the album’s second day."
+						/>
+					</div>
+					<div>
+						<h4 class="chart-title">
+							Downloads <span>{periodLabel} · {plural(periodDownloads, 'download')}</span>
+						</h4>
+						<LineChart
+							label="Downloads per day, {periodLabel.toLowerCase()}"
+							unit="downloads"
+							points={downloadPoints}
+							color="var(--viz-2)"
+							height={170}
+							empty="A chart appears after the album’s second day."
+						/>
+					</div>
+				</div>
 				<p class="hint">
-					This album is private — only you can open the link until you make it public.
+					Visits and downloads made while you're signed in aren't counted. Created {formatDateTime(
+						album.createdAt
+					)}.
 				</p>
-			{:else if album.hasPassword}
-				<p class="hint">Visitors will need the album password. Share it alongside the link.</p>
-			{/if}
-		</section>
+			</section>
+		</Tabs.Content>
 
-		<section class="card">
-			<div class="card-head">
-				<h3>Analytics</h3>
-				<button class="link" onclick={clearAnalytics}>Clear Analytics</button>
-			</div>
-			<div class="metrics">
-				<div>
-					<strong>{album.views.toLocaleString('en-GB')}</strong><span class="eyebrow">
-						Page views
-					</span>
-				</div>
-				<div>
-					<strong>{album.photoDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
-						Photo downloads
-					</span>
-				</div>
-				<div>
-					<strong>{album.albumDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
-						Album downloads
-					</span>
-				</div>
-			</div>
-			<div class="charts">
-				<div>
-					<h4 class="chart-title">
-						Views <span>{periodLabel} · {plural(periodViews, 'view')}</span>
-					</h4>
-					<LineChart
-						label="Views per day, {periodLabel.toLowerCase()}"
-						unit="views"
-						points={viewPoints}
-						height={170}
-						empty="A chart appears after the album’s second day."
-					/>
-				</div>
-				<div>
-					<h4 class="chart-title">
-						Downloads <span>{periodLabel} · {plural(periodDownloads, 'download')}</span>
-					</h4>
-					<LineChart
-						label="Downloads per day, {periodLabel.toLowerCase()}"
-						unit="downloads"
-						points={downloadPoints}
-						color="var(--viz-2)"
-						height={170}
-						empty="A chart appears after the album’s second day."
-					/>
-				</div>
-			</div>
-			<p class="hint">
-				Visits and downloads made while you're signed in aren't counted. Created {formatDateTime(
-					album.createdAt
-				)}.
-			</p>
-		</section>
-	</div>
+		<Tabs.Content value="maintenance" class="max-w-[820px]">
+			<Maintenance albumId={album.id} photoCount={data.stats.count} initialJob={data.job} />
 
-	<div class="panel narrow" hidden={tab !== 'maintenance'}>
-		<Maintenance albumId={album.id} photoCount={data.stats.count} initialJob={data.job} />
-
-		<section class="card danger-zone">
-			<div>
-				<h3>Delete album</h3>
-				<p class="hint">Permanently removes the album, its photos and all original files.</p>
-			</div>
-			<button class="btn btn-sm btn-danger" onclick={deleteAlbum}>
-				<Trash2 size={13} /> Delete album
-			</button>
-		</section>
-	</div>
+			<section class="card danger-zone">
+				<div>
+					<h3>Delete album</h3>
+					<p class="hint">Permanently removes the album, its photos and all original files.</p>
+				</div>
+				<Button onclick={deleteAlbum} variant="destructive" size="sm">
+					<Trash2 size={13} /> Delete album
+				</Button>
+			</section>
+		</Tabs.Content>
+	</Tabs.Root>
 {/key}
 
 <style>
@@ -617,56 +628,9 @@
 		color: var(--warning);
 	}
 
-	.notes .link {
+	.notes :global([data-variant='link']) {
 		margin-left: auto;
 		font-size: 0.6875rem;
-	}
-
-	.tabs {
-		display: flex;
-		gap: 0.25rem;
-		overflow-x: auto;
-		border-bottom: 1px solid var(--border);
-		margin-bottom: 1.75rem;
-		scrollbar-width: none;
-	}
-
-	.tab {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.85rem 1rem;
-		border: 0;
-		border-bottom: 2px solid transparent;
-		margin-bottom: -1px;
-		background: none;
-		color: var(--text-muted);
-		font-size: 0.72rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-
-	.tab:hover {
-		color: var(--text);
-	}
-
-	.tab.active {
-		color: var(--text);
-		border-bottom-color: var(--text);
-	}
-
-	.count {
-		padding: 0.05rem 0.4rem;
-		background: var(--surface);
-		font-size: 0.6875rem;
-		letter-spacing: 0;
-	}
-
-	.panel.narrow {
-		max-width: 820px;
 	}
 
 	.card {
@@ -692,10 +656,6 @@
 	.share-row {
 		display: flex;
 		gap: 0.5rem;
-	}
-
-	.share-row .input {
-		font-size: 0.88rem;
 	}
 
 	.share-links {

@@ -23,6 +23,10 @@
 	import { sortAdminPhotos } from '#lib/sort.js';
 	import { formatBytes, formatDuration, mediaUrl, plural } from '#lib/utils.js';
 	import type { AdminPhoto, AdminSection, AdminSort, Tag as TagType } from '#lib/types.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 
 	interface Props {
 		albumId: number;
@@ -334,16 +338,15 @@
 {#snippet tagsBody()}
 	<div class="organise-head">
 		<form class="new-tag" onsubmit={createTag}>
-			<input
-				class="input"
+			<Input
 				placeholder="New tag, e.g. Ceremony"
 				bind:value={newTag}
-				maxlength="60"
+				maxlength={60}
 				aria-label="New tag name"
 			/>
-			<button class="btn btn-sm btn-quiet" disabled={!newTag.trim() || busy}>
+			<Button type="submit" disabled={!newTag.trim() || busy} variant="secondary" size="sm">
 				<Plus size={13} /> Add
-			</button>
+			</Button>
 		</form>
 	</div>
 	{#if tags.length}
@@ -369,16 +372,15 @@
 {#snippet sectionsBody()}
 	<div class="organise-head">
 		<form class="new-tag" onsubmit={createSection}>
-			<input
-				class="input"
+			<Input
 				placeholder="New section, e.g. Day 1 — Film"
 				bind:value={newSection}
-				maxlength="80"
+				maxlength={80}
 				aria-label="New section title"
 			/>
-			<button class="btn btn-sm btn-quiet" disabled={!newSection.trim() || busy}>
+			<Button type="submit" disabled={!newSection.trim() || busy} variant="secondary" size="sm">
 				<Plus size={13} /> Add
-			</button>
+			</Button>
 		</form>
 	</div>
 	{#if sections.length}
@@ -387,27 +389,37 @@
 				<li>
 					{#if editing?.id === section.id}
 						<form class="section-edit" onsubmit={saveSection}>
-							<input
-								class="input"
+							<Input
 								bind:value={editing.title}
-								maxlength="80"
+								maxlength={80}
 								aria-label="Section title"
 								required
 							/>
-							<textarea
-								class="input"
+							<Textarea
 								bind:value={editing.description}
-								maxlength="500"
-								rows="2"
+								maxlength={500}
+								rows={2}
 								placeholder="Optional line shown under the heading"
-								aria-label="Section description"></textarea>
+								aria-label="Section description"
+								class="min-h-0"
+							/>
 							<div class="section-edit-actions">
-								<button class="btn btn-sm btn-solid" disabled={!editing.title.trim() || busy}>
+								<Button
+									type="submit"
+									disabled={!editing.title.trim() || busy}
+									variant="default"
+									size="sm"
+								>
 									Save
-								</button>
-								<button type="button" class="btn btn-sm btn-quiet" onclick={() => (editing = null)}>
+								</Button>
+								<Button
+									type="button"
+									onclick={() => (editing = null)}
+									variant="secondary"
+									size="sm"
+								>
 									Cancel
-								</button>
+								</Button>
 							</div>
 						</form>
 					{:else}
@@ -513,71 +525,74 @@
 
 	<div class="toolbar">
 		<div class="upload-group">
-			<button class="btn btn-sm btn-solid" onclick={() => uploader?.browse()}>
+			<Button onclick={() => uploader?.browse()} variant="default" size="sm">
 				<Upload size={13} /> Upload
-			</button>
+			</Button>
 			{#if sections.length}
-				<select
-					class="select compact"
+				<NativeSelect
 					bind:value={uploadSection}
 					aria-label="Section new uploads go into"
 					title="Section new uploads go into"
+					size="sm"
+					class="w-auto max-w-[14rem]"
 				>
 					<option value="">Into no section</option>
 					{#each sections as section (section.id)}
 						<option value={section.id}>Into {section.title}</option>
 					{/each}
-				</select>
+				</NativeSelect>
 			{/if}
 		</div>
 
 		<div class="selection">
 			{#if selected.size}
 				<strong>{selected.size}</strong> selected
-				<button class="link" onclick={clearSelection}>Deselect</button>
+				<Button onclick={clearSelection} variant="link">Deselect</Button>
 			{:else}
 				<span class="subtle">{shown.length} photo{shown.length === 1 ? '' : 's'}</span>
 			{/if}
-			<button class="link" onclick={selectAll} disabled={!shown.length}>Select All</button>
+			<Button onclick={selectAll} disabled={!shown.length} variant="link">Select All</Button>
 		</div>
 
 		<div class="filters">
 			{#if sections.length}
 				<label class="sort">
 					<span class="label">Show</span>
-					<select
-						class="select compact"
+					<NativeSelect
 						bind:value={show}
 						onchange={() => {
 							anchor = null;
 							visible = PAGE;
 						}}
+						size="sm"
+						class="w-auto max-w-[14rem]"
 					>
 						<option value="all">All sections</option>
 						{#each sections as section (section.id)}
 							<option value={section.id}>{section.title}</option>
 						{/each}
 						<option value="none">No section</option>
-					</select>
+					</NativeSelect>
 				</label>
 			{/if}
 
 			<label class="sort">
 				<span class="label">Sort</span>
-				<select
-					class="select compact"
+				<NativeSelect
 					bind:value={sort}
 					onchange={() => {
 						if (sort === 'random') seed = Math.floor(Math.random() * 1e9);
 						anchor = null;
 					}}
+					size="sm"
+					class="w-auto max-w-[14rem]"
 				>
 					<option value="oldest">Oldest</option>
 					<option value="newest">Newest</option>
 					<option value="downloads">Most downloaded</option>
 					<option value="random">Random</option>
 					<option value="name">Filename A–Z</option>
-				</select>
+				</NativeSelect>
 			</label>
 			<div class="size" role="group" aria-label="Thumbnail size">
 				<button
@@ -604,44 +619,57 @@
 		{#if selected.size}
 			<div class="bulk" transition:slide={{ duration: 250 }}>
 				{#if sections.length}
-					<select class="select compact" bind:value={moveChoice} aria-label="Section to move to">
+					<NativeSelect
+						bind:value={moveChoice}
+						aria-label="Section to move to"
+						size="sm"
+						class="w-auto max-w-[14rem]"
+					>
 						<option value="">Move to section…</option>
 						{#each sections as section (section.id)}
 							<option value={section.id}>{section.title}</option>
 						{/each}
 						<option value="none">No section</option>
-					</select>
-					<button
-						class="btn btn-sm btn-quiet"
+					</NativeSelect>
+					<Button
 						disabled={moveChoice === '' || busy}
 						onclick={moveSelected}
+						variant="secondary"
+						size="sm"
 					>
 						Move
-					</button>
+					</Button>
 				{/if}
 				{#if tags.length}
-					<select class="select compact" bind:value={tagChoice} aria-label="Tag to apply">
+					<NativeSelect
+						bind:value={tagChoice}
+						aria-label="Tag to apply"
+						size="sm"
+						class="w-auto max-w-[14rem]"
+					>
 						<option value="">Choose tag…</option>
 						{#each tags as tag (tag.id)}<option value={tag.id}>{tag.name}</option>{/each}
-					</select>
-					<button
-						class="btn btn-sm btn-quiet"
+					</NativeSelect>
+					<Button
 						disabled={!tagChoice || busy}
 						onclick={() => applyTag(true)}
+						variant="secondary"
+						size="sm"
 					>
 						Apply
-					</button>
-					<button
-						class="btn btn-sm btn-quiet"
+					</Button>
+					<Button
 						disabled={!tagChoice || busy}
 						onclick={() => applyTag(false)}
+						variant="secondary"
+						size="sm"
 					>
 						Remove
-					</button>
+					</Button>
 				{/if}
-				<button class="btn btn-sm btn-danger" onclick={deleteSelected} disabled={busy}>
+				<Button onclick={deleteSelected} disabled={busy} variant="destructive" size="sm">
 					<Trash2 size={13} /> Delete
-				</button>
+				</Button>
 			</div>
 		{/if}
 	</div>
@@ -772,9 +800,9 @@
 				</ul>
 				{#if sorted.length > visible}
 					<div class="more" bind:this={sentinel}>
-						<button class="btn btn-sm" onclick={() => (visible += PAGE)}>
+						<Button onclick={() => (visible += PAGE)} size="sm">
 							Show more ({sorted.length - visible} remaining)
-						</button>
+						</Button>
 					</div>
 				{/if}
 			{:else if all.length}
@@ -785,7 +813,7 @@
 							? 'Every photo is in a section.'
 							: 'No photos in this section yet. Select some under All sections and move them in.'}
 					</p>
-					<button class="btn btn-sm" onclick={() => (show = 'all')}>Show All Sections</button>
+					<Button onclick={() => (show = 'all')} size="sm">Show All Sections</Button>
 				</div>
 			{/if}
 		</div>
@@ -816,7 +844,7 @@
 		gap: 0.5rem;
 	}
 
-	.new-tag .input {
+	.new-tag :global(input) {
 		flex: 1;
 		min-width: 0;
 		min-height: 36px;
@@ -928,7 +956,8 @@
 		gap: 0.5rem;
 	}
 
-	.section-edit .input {
+	.section-edit :global(input),
+	.section-edit :global(textarea) {
 		font-size: 0.86rem;
 	}
 
@@ -1025,7 +1054,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.selection .link {
+	.selection :global([data-variant='link']) {
 		font-size: 0.6875rem;
 	}
 
@@ -1045,14 +1074,6 @@
 		gap: 0.4rem;
 		padding-top: 0.75rem;
 		border-top: 1px solid var(--border);
-	}
-
-	.select.compact {
-		min-height: 36px;
-		width: auto;
-		max-width: 14rem;
-		padding-block: 0.3rem;
-		font-size: 0.84rem;
 	}
 
 	.sort {

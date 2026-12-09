@@ -6,9 +6,16 @@
 	import ThemePicker from './ThemePicker.svelte';
 	import SchemePicker from './appearance/SchemePicker.svelte';
 	import Toggle from './Toggle.svelte';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
 	import { feedback } from './feedback.svelte.js';
 	import { slugify } from '#lib/utils.js';
 	import type { AlbumFormInitial, Layout, Scheme, SortOrder, ThemeSummary } from '#lib/types.js';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	interface Props {
 		mode: 'create' | 'edit';
@@ -114,27 +121,27 @@
 >
 	<section class="group">
 		<h3>Album information</h3>
-		<div class="field">
-			<label for="title">Title</label>
-			<input
+		<Field.Field>
+			<Field.Label for="title">Title</Field.Label>
+			<Input
 				id="title"
-				class="input"
 				name="title"
 				bind:value={title}
 				required
-				maxlength="200"
+				maxlength={200}
 				placeholder="e.g. Emma & James — Wedding"
 				aria-invalid={errorField === 'title'}
 			/>
-		</div>
+		</Field.Field>
 
-		<div class="field">
-			<label for="slug">URL slug</label>
-			<div class="slug-input">
-				<span class="prefix">/</span>
-				<input
+		<Field.Field>
+			<Field.Label for="slug">URL slug</Field.Label>
+			<InputGroup.Root>
+				<InputGroup.Addon class="self-stretch border-r bg-surface pr-3 text-subtle">
+					/
+				</InputGroup.Addon>
+				<InputGroup.Input
 					id="slug"
-					class="input"
 					name="slug"
 					value={effectiveSlug}
 					oninput={(event) => {
@@ -144,30 +151,29 @@
 					placeholder="emma-and-james"
 					aria-invalid={errorField === 'slug'}
 				/>
-			</div>
-			<p class="hint">
+			</InputGroup.Root>
+			<Field.Description>
 				Album URL: <span class="url">{origin}/{effectiveSlug || '…'}</span>
-			</p>
-		</div>
+			</Field.Description>
+		</Field.Field>
 
-		<div class="field">
-			<label for="description">Description</label>
-			<textarea
+		<Field.Field>
+			<Field.Label for="description">Description</Field.Label>
+			<Textarea
 				id="description"
-				class="textarea"
 				name="description"
-				rows="5"
+				rows={5}
 				bind:value={description}
 				placeholder="A few words about the session. Markdown is supported: **bold**, *italic*, [links](https://…), lists and quotes."
-			></textarea>
-			<p class="hint">Supports Markdown formatting.</p>
-		</div>
+			/>
+			<Field.Description>Supports Markdown formatting.</Field.Description>
+		</Field.Field>
 
 		{#if mode === 'edit'}
-			<div class="field narrow">
-				<label for="album_date">Album date</label>
-				<input id="album_date" class="input" type="date" name="album_date" bind:value={albumDate} />
-			</div>
+			<Field.Field class="max-w-[420px]">
+				<Field.Label for="album_date">Album date</Field.Label>
+				<Input id="album_date" type="date" name="album_date" bind:value={albumDate} />
+			</Field.Field>
 		{/if}
 	</section>
 
@@ -200,11 +206,10 @@
 			/>
 		</div>
 		{#if passwordEnabled}
-			<div class="field narrow">
-				<label for="password">{hasPassword ? 'Change password' : 'Password'}</label>
-				<input
+			<Field.Field class="max-w-[420px]">
+				<Field.Label for="password">{hasPassword ? 'Change password' : 'Password'}</Field.Label>
+				<Input
 					id="password"
-					class="input"
 					type="text"
 					name="password"
 					bind:value={password}
@@ -214,27 +219,29 @@
 						: 'Choose a password'}
 					aria-invalid={errorField === 'password'}
 				/>
-			</div>
+			</Field.Field>
 		{/if}
 
 		{#if mode === 'edit'}
-			<div class="field narrow">
-				<label for="expires">Expires</label>
+			<Field.Field class="max-w-[420px]">
+				<Field.Label for="expires">Expires</Field.Label>
 				<div class="inline">
-					<input id="expires" class="input" type="datetime-local" bind:value={expiresLocal} />
+					<Input id="expires" type="datetime-local" bind:value={expiresLocal} />
 					{#if expiresLocal}
-						<button type="button" class="link" onclick={() => (expiresLocal = '')}>Clear</button>
+						<Button type="button" onclick={() => (expiresLocal = '')} variant="link">Clear</Button>
 					{/if}
 				</div>
 				<input type="hidden" name="expires_at" value={expiresIso} />
-				<p class="hint">After this date visitors see an “expired” notice. You can still view it.</p>
-			</div>
+				<Field.Description>
+					After this date visitors see an “expired” notice. You can still view it.
+				</Field.Description>
+			</Field.Field>
 		{/if}
 	</section>
 
 	<section class="group">
 		<h3>Appearance</h3>
-		<div class="field">
+		<Field.Field>
 			<span class="label">Theme</span>
 			<ThemePicker
 				{themes}
@@ -244,8 +251,8 @@
 				inherit={{ label: `Site (${site?.name ?? 'default'})`, theme: site }}
 				compact
 			/>
-		</div>
-		<div class="field">
+		</Field.Field>
+		<Field.Field>
 			<span class="label">Colour scheme</span>
 			<SchemePicker
 				name="scheme"
@@ -254,12 +261,12 @@
 				inherit="Site ({schemeNames[siteScheme]})"
 				compact
 			/>
-			<p class="hint">
+			<Field.Description>
 				The album’s pages, photo pages and password screen use these instead of the site’s.
-			</p>
-		</div>
+			</Field.Description>
+		</Field.Field>
 
-		<div class="field">
+		<Field.Field>
 			<span class="label">Gallery layout</span>
 			<div class="options two">
 				{#each layouts as option (option.value)}
@@ -273,19 +280,17 @@
 					</label>
 				{/each}
 			</div>
-		</div>
+		</Field.Field>
 
-		<div class="field">
+		<Field.Field>
 			<span class="label">Default photo order</span>
-			<div class="segmented">
-				{#each sorts as option (option.value)}
-					<label class:checked={sortOrder === option.value}>
-						<input type="radio" name="sort_order" value={option.value} bind:group={sortOrder} />
-						{option.label}
-					</label>
-				{/each}
-			</div>
-		</div>
+			<Segmented
+				options={sorts}
+				bind:value={sortOrder}
+				name="sort_order"
+				label="Default photo order"
+			/>
+		</Field.Field>
 
 		<div class="toggles">
 			<Toggle
@@ -298,14 +303,14 @@
 	</section>
 
 	{#if error}
-		<p class="alert alert-error" role="alert">{error}</p>
+		<Alert.Root role="alert" variant="destructive">{error}</Alert.Root>
 	{/if}
 
 	<div class="submit">
-		<button class="btn btn-solid" disabled={saving}>
+		<Button type="submit" disabled={saving} variant="default">
 			{#if saving}<span class="spinner"></span>{/if}
 			{mode === 'create' ? 'Create Album' : 'Save Changes'}
-		</button>
+		</Button>
 	</div>
 </form>
 
@@ -324,26 +329,6 @@
 		font-size: 1.35rem;
 		padding-bottom: 0.75rem;
 		border-bottom: 1px solid var(--border);
-	}
-
-	.narrow {
-		max-width: 420px;
-	}
-
-	.slug-input {
-		display: flex;
-		align-items: stretch;
-	}
-
-	.prefix {
-		display: grid;
-		place-items: center;
-		padding: 0 0.85rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		border-right: 0;
-		background: var(--surface);
-		color: var(--text-subtle);
 	}
 
 	.url {
@@ -391,8 +376,7 @@
 		border-color: var(--text);
 	}
 
-	.option input,
-	.segmented input {
+	.option input {
 		position: absolute;
 		opacity: 0;
 		pointer-events: none;
@@ -419,9 +403,5 @@
 		justify-content: flex-end;
 		padding-block: 1rem;
 		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-
-	:global(.input[aria-invalid='true']) {
-		border-color: var(--danger);
 	}
 </style>

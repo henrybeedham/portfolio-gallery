@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 
 	let {
 		value = $bindable(''),
@@ -14,7 +15,7 @@
 		placeholder = 'Search'
 	}: { value?: string; label: string; placeholder?: string } = $props();
 
-	let input = $state<HTMLInputElement>();
+	let input = $state<HTMLInputElement | null>(null);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	function sync() {
@@ -41,67 +42,27 @@
 	}
 </script>
 
-<div class="search">
-	<Search size={15} strokeWidth={1.5} aria-hidden="true" />
-	<input
-		bind:this={input}
+<InputGroup.Root class="min-h-9 w-[min(100%,300px)]">
+	<InputGroup.Addon class="text-subtle">
+		<Search size={15} strokeWidth={1.5} aria-hidden="true" />
+	</InputGroup.Addon>
+	<InputGroup.Input
+		bind:ref={input}
 		bind:value
 		oninput={sync}
 		{onkeydown}
 		type="search"
-		class="input"
 		aria-label={label}
 		{placeholder}
 		autocomplete="off"
 		spellcheck="false"
+		class="min-h-0 py-1.5 text-[0.88rem] [&::-webkit-search-cancel-button]:hidden"
 	/>
 	{#if value}
-		<button type="button" class="clear" onclick={clear} aria-label="Clear search">
-			<X size={14} strokeWidth={1.5} />
-		</button>
+		<InputGroup.Addon align="inline-end">
+			<InputGroup.Button size="icon-sm" onclick={clear} aria-label="Clear search">
+				<X size={14} strokeWidth={1.5} />
+			</InputGroup.Button>
+		</InputGroup.Addon>
 	{/if}
-</div>
-
-<style>
-	.search {
-		position: relative;
-		display: flex;
-		align-items: center;
-		width: min(100%, 300px);
-		color: var(--text-subtle);
-	}
-
-	.search :global(svg:first-child) {
-		position: absolute;
-		left: 0.75rem;
-		pointer-events: none;
-	}
-
-	.input {
-		min-height: 36px;
-		padding: 0.4rem 2.2rem;
-		font-size: 0.88rem;
-	}
-
-	/* The browser's own clear button doubles up with ours. */
-	.input::-webkit-search-cancel-button {
-		display: none;
-	}
-
-	.clear {
-		position: absolute;
-		right: 0.35rem;
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border: 0;
-		background: none;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-
-	.clear:hover {
-		color: var(--text);
-	}
-</style>
+</InputGroup.Root>

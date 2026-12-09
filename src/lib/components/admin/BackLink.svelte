@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { listPath, listUrl, type ListName } from './list-memory.js';
 
 	let { list, label }: { list: ListName; label: string } = $props();
@@ -12,4 +13,4 @@
 	});
 </script>
 
-<a class="link" {href}><ArrowLeft size={14} /> {label}</a>
+<Button variant="link" {href}><ArrowLeft size={14} strokeWidth={1.5} /> {label}</Button>

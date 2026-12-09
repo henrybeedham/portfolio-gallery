@@ -6,6 +6,10 @@
 	import BackLink from '#lib/components/admin/BackLink.svelte';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -59,44 +63,45 @@
 	</p>
 </header>
 
-<section class="ui-card card">
-	<div class="field">
-		<label for="feed-url">Your private link</label>
-		<input
+<Card.Root tag="section" class="max-w-[760px]">
+	<Field.Field>
+		<Field.Label for="feed-url">Your private link</Field.Label>
+		<Input
 			id="feed-url"
-			class="input"
 			readonly
 			value={data.feedUrl}
 			onfocus={(event) => event.currentTarget.select()}
 		/>
-		<p class="hint">
+		<Field.Description>
 			Anyone with this link can see your jobs, including their notes, so keep it to yourself.
-		</p>
-	</div>
+		</Field.Description>
+	</Field.Field>
 	<div class="ui-inline">
-		<a class="btn btn-solid" href={subscribeUrl}>
+		<Button href={subscribeUrl} variant="default" class="whitespace-normal">
 			<CalendarPlus size={14} /> Add to Apple Calendar
-		</a>
-		<button class="btn btn-quiet" onclick={copy}><Copy size={14} /> Copy Link</button>
+		</Button>
+		<Button onclick={copy} variant="secondary" class="whitespace-normal">
+			<Copy size={14} /> Copy Link
+		</Button>
 	</div>
 	<p class="hint">
 		On a Mac, the button opens Calendar. If it doesn’t, choose File → New Calendar Subscription and
 		paste the link. In Calendar’s subscription settings, choose how often it refreshes and set the
 		location to iCloud if you want your jobs on your iPhone too.
 	</p>
-</section>
+</Card.Root>
 
-<section class="ui-card card">
-	<div class="ui-card-head">
+<Card.Root tag="section" class="mt-6 max-w-[760px]">
+	<Card.Header>
 		<h2>Reset the link</h2>
 		<p class="hint">If the link has been shared by mistake, replace it with a new one.</p>
-	</div>
+	</Card.Header>
 	<div>
-		<button class="btn btn-danger" onclick={reset} disabled={resetting}>
+		<Button onclick={reset} disabled={resetting} variant="destructive" class="whitespace-normal">
 			{#if resetting}<span class="spinner"></span>{:else}<RotateCcw size={14} />{/if} Reset Link
-		</button>
+		</Button>
 	</div>
-</section>
+</Card.Root>
 
 <style>
 	.head {
@@ -111,17 +116,5 @@
 
 	.intro {
 		line-height: 1.7;
-	}
-
-	.card {
-		max-width: 760px;
-	}
-
-	.card + .card {
-		margin-top: 1.5rem;
-	}
-
-	.btn {
-		white-space: normal;
 	}
 </style>

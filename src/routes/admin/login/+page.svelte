@@ -6,6 +6,10 @@
 	import KeyRound from '@lucide/svelte/icons/key-round';
 	import { getPasskey, isCancelled, passkeysSupported } from '#lib/passkey-client.js';
 	import type { PageProps } from './$types';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data, form }: PageProps = $props();
 	let submitting = $state(false);
@@ -64,53 +68,51 @@
 				};
 			}}
 		>
-			<div class="field">
-				<label for="username">Username</label>
-				<input
+			<Field.Field>
+				<Field.Label for="username">Username</Field.Label>
+				<Input
 					id="username"
-					class="input"
 					name="username"
 					autocomplete="username"
 					value={form?.username ?? ''}
 					required
 				/>
-			</div>
-			<div class="field">
-				<label for="password">Password</label>
-				<input
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="password">Password</Field.Label>
+				<Input
 					id="password"
-					class="input"
 					type="password"
 					name="password"
 					autocomplete="current-password"
 					required
 				/>
-			</div>
+			</Field.Field>
 
 			{#if form?.error}
-				<p class="alert alert-error" role="alert">{form.error}</p>
+				<Alert.Root role="alert" variant="destructive">{form.error}</Alert.Root>
 			{/if}
 
-			<button class="btn btn-solid" disabled={submitting}>
+			<Button type="submit" disabled={submitting} variant="default" class="mt-2">
 				{#if submitting}<span class="spinner"></span> Signing in{:else}Sign in{/if}
-			</button>
+			</Button>
 		</form>
 
 		{#if data.passkeys && supported}
 			<div class="passkey">
 				<span class="or">or</span>
-				<button class="btn" onclick={signInWithPasskey} disabled={passkeyBusy}>
+				<Button onclick={signInWithPasskey} disabled={passkeyBusy}>
 					{#if passkeyBusy}<span class="spinner"></span>{:else}<KeyRound size={14} />{/if}
 					Sign In with Passkey
-				</button>
+				</Button>
 				{#if passkeyError}
-					<p class="alert alert-error" role="alert">{passkeyError}</p>
+					<Alert.Root role="alert" variant="destructive">{passkeyError}</Alert.Root>
 				{/if}
 			</div>
 		{/if}
 	</div>
 
-	<a class="link back" href="/"><ArrowLeft size={14} /> Back to the gallery</a>
+	<Button href="/" variant="link" class="back"><ArrowLeft size={14} /> Back to the gallery</Button>
 </main>
 
 <style>
@@ -147,10 +149,6 @@
 		margin-top: 2rem;
 	}
 
-	.btn {
-		margin-top: 0.5rem;
-	}
-
 	.passkey {
 		display: grid;
 		gap: 1rem;
@@ -172,9 +170,5 @@
 		content: '';
 		flex: 1;
 		border-top: 1px solid var(--border);
-	}
-
-	.passkey .btn {
-		margin-top: 0;
 	}
 </style>

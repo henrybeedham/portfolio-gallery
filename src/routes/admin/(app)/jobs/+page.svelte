@@ -19,6 +19,11 @@
 	import type { Booking } from '#lib/types.js';
 	import { formatJobDate, invoiceLabel, matchesSearch, plural } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -134,8 +139,10 @@
 		<h1>Jobs</h1>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-quiet" href="/admin/jobs/calendar"><CalendarPlus size={14} /> Calendar</a>
-		<a class="btn btn-solid" href="/admin/jobs/new"><Plus size={14} /> New Job</a>
+		<Button href="/admin/jobs/calendar" variant="secondary">
+			<CalendarPlus size={14} /> Calendar
+		</Button>
+		<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
 	</div>
 </header>
 
@@ -148,8 +155,8 @@
 	{/each}
 </section>
 
-<section class="ui-panel">
-	<div class="ui-panel-head">
+<Card.Root tag="section" variant="panel">
+	<Card.Header>
 		<SearchBox
 			bind:value={query}
 			label="Search jobs"
@@ -157,18 +164,17 @@
 		/>
 		<nav class="ui-chips" aria-label="Filter jobs">
 			{#each filters as item (item.id)}
-				<a
-					class="ui-chip"
-					class:active={filter.id === item.id}
+				<Chip
 					href={chipHref('/admin/jobs', item.id === 'active' ? null : item.id, query)}
 					data-sveltekit-noscroll
 					data-sveltekit-replacestate
+					active={filter.id === item.id}
 				>
-					{item.label} <span class="ui-count">{counts[item.id]}</span>
-				</a>
+					{item.label} <span class="tabular-nums opacity-70">{counts[item.id]}</span>
+				</Chip>
 			{/each}
 		</nav>
-	</div>
+	</Card.Header>
 
 	{#if shown.length}
 		{#if shownStages.length > 1}
@@ -180,141 +186,154 @@
 				{/each}
 			</ul>
 		{/if}
-		<div class="ui-table-wrap">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th>Date</th>
-						<th>Job</th>
-						<th class="ui-num">Fee</th>
-						<th>Invoice</th>
-						<th>Paid</th>
-						<th>Delivered</th>
-						<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each shown as booking (booking.id)}
-						{@const when = formatJobDate(booking.startsAt, booking.endsAt)}
-						{@const stage = stageOf(booking)}
-						<tr class:ui-faded={booking.status === 'cancelled'} class="stage-{stage ?? 'none'}">
-							<td class="date" title={stage ? stageLabels[stage] : undefined}>
-								<div class="when">
-									{#if stage}
-										<span class="stage-icon" aria-hidden="true"><StageIcon {stage} /></span>
-										<span class="visually-hidden">{stageLabels[stage]}:</span>
-									{/if}
-									<div>
-										{#if when.day}
-											<span class="day">{when.day}</span>
-											{#if when.time}<span class="ui-sub">{when.time}</span>{/if}
-											{#if clashing.has(booking.id)}
-												<span
-													class="ui-badge warn clash"
-													title="Overlaps {clashing.get(booking.id)}"
-												>
-													Clash
-												</span>
-											{/if}
-										{:else}
-											<span class="ui-sub">Date TBC</span>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Date</Table.Head>
+					<Table.Head>Job</Table.Head>
+					<Table.Head class="text-right whitespace-nowrap tabular-nums">Fee</Table.Head>
+					<Table.Head>Invoice</Table.Head>
+					<Table.Head>Paid</Table.Head>
+					<Table.Head>Delivered</Table.Head>
+					<Table.Head class="w-px whitespace-nowrap">
+						<span class="visually-hidden">Actions</span>
+					</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each shown as booking (booking.id)}
+					{@const when = formatJobDate(booking.startsAt, booking.endsAt)}
+					{@const stage = stageOf(booking)}
+					<Table.Row
+						class={[
+							`job-row stage-${stage ?? 'none'}`,
+							booking.status === 'cancelled' && 'ui-faded'
+						]}
+					>
+						<Table.Cell
+							title={stage ? stageLabels[stage] : undefined}
+							class="job-date w-[1%] whitespace-nowrap"
+						>
+							<div class="when">
+								{#if stage}
+									<span class="stage-icon" aria-hidden="true"><StageIcon {stage} /></span>
+									<span class="visually-hidden">{stageLabels[stage]}:</span>
+								{/if}
+								<div>
+									{#if when.day}
+										<span class="day">{when.day}</span>
+										{#if when.time}<span class="ui-sub">{when.time}</span>{/if}
+										{#if clashing.has(booking.id)}
+											<Badge
+												title="Overlaps {clashing.get(booking.id)}"
+												variant="warning"
+												class="mt-[0.3rem]"
+											>
+												Clash
+											</Badge>
 										{/if}
-									</div>
-								</div>
-							</td>
-							<td class="job">
-								<a class="ui-title" href="/admin/jobs/{booking.id}">{booking.title}</a>
-								<span class="ui-sub">
-									{[booking.client, booking.billingLabel, booking.location]
-										.filter(Boolean)
-										.join(' · ')}
-								</span>
-								{#if booking.status !== 'confirmed'}
-									<div class="status"><StateBadge state={booking.status} /></div>
-								{/if}
-							</td>
-							<td class="ui-num">
-								{#if booking.invoices.length}
-									{formatMoney(booking.total)}
-									{#if booking.payment === 'draft'}<span class="ui-sub">Draft</span>{/if}
-									{#if booking.invoices.some((invoice) => invoice.sharedWith.length)}
-										<span class="ui-sub">Shared invoice</span>
-									{/if}
-								{:else}
-									<span class="none">—</span>
-								{/if}
-							</td>
-							<td>
-								<div class="ui-badges">
-									{#each booking.invoices as invoice (invoice.id)}
-										<a
-											class="ui-badge"
-											class:ok={invoice.state === 'paid'}
-											class:danger={invoice.state === 'overdue'}
-											class:draft={invoice.state === 'draft'}
-											title={invoice.state === 'draft'
-												? 'Draft, not sent yet'
-												: invoice.imported
-													? 'Imported record'
-													: undefined}
-											href="/admin/invoices/{invoice.id}"
-										>
-											{invoiceLabel(invoice.number)}
-										</a>
-									{/each}
-									{#if !booking.invoices.length && booking.status !== 'cancelled'}
-										<a class="create" href="/admin/invoices/new?job={booking.id}">Create</a>
+									{:else}
+										<span class="ui-sub">Date TBC</span>
 									{/if}
 								</div>
-							</td>
-							<td>
-								{#if booking.payment === 'not-invoiced' || booking.payment === 'draft'}
-									<span class="none">—</span>
-								{:else}
-									<StateBadge state={booking.payment} />
+							</div>
+						</Table.Cell>
+						<Table.Cell class="min-w-[220px]">
+							<a class="ui-title" href="/admin/jobs/{booking.id}">{booking.title}</a>
+							<span class="ui-sub">
+								{[booking.client, booking.billingLabel, booking.location]
+									.filter(Boolean)
+									.join(' · ')}
+							</span>
+							{#if booking.status !== 'confirmed'}
+								<div class="status"><StateBadge state={booking.status} /></div>
+							{/if}
+						</Table.Cell>
+						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+							{#if booking.invoices.length}
+								{formatMoney(booking.total)}
+								{#if booking.payment === 'draft'}<span class="ui-sub">Draft</span>{/if}
+								{#if booking.invoices.some((invoice) => invoice.sharedWith.length)}
+									<span class="ui-sub">Shared invoice</span>
 								{/if}
-							</td>
-							<td>
-								<div class="delivered">
-									<FlagCheck
-										on={booking.delivered}
-										label={booking.delivered ? 'Mark as not delivered' : 'Mark as delivered'}
-										busy={pending === `${booking.id}:delivered`}
-										onclick={() => setFlag(booking, 'delivered', !booking.delivered)}
-									/>
-									{#each booking.albums as album (album.id)}
-										<a class="album" href="/admin/albums/{album.id}" title="Open album">
-											<Images size={13} strokeWidth={1.5} />
-											<span>{album.title}</span>
-										</a>
-									{/each}
-								</div>
-							</td>
-							<td class="ui-shrink">
-								<div class="ui-row-actions">
-									<a
-										class="ui-icon-btn"
-										href="/admin/invoices/new?job={booking.id}"
-										title="New invoice"
-										aria-label="New invoice for {booking.title}"
+							{:else}
+								<span class="none">—</span>
+							{/if}
+						</Table.Cell>
+						<Table.Cell>
+							<div class="ui-badges">
+								{#each booking.invoices as invoice (invoice.id)}
+									<Badge
+										title={invoice.state === 'draft'
+											? 'Draft, not sent yet'
+											: invoice.imported
+												? 'Imported record'
+												: undefined}
+										href="/admin/invoices/{invoice.id}"
+										variant={invoice.state === 'paid'
+											? 'success'
+											: invoice.state === 'overdue'
+												? 'destructive'
+												: 'outline'}
+										class={[invoice.state === 'draft' && 'border-dashed text-muted-foreground']}
 									>
-										<FilePlus size={15} strokeWidth={1.5} />
+										{invoiceLabel(invoice.number)}
+									</Badge>
+								{/each}
+								{#if !booking.invoices.length && booking.status !== 'cancelled'}
+									<a class="create" href="/admin/invoices/new?job={booking.id}">Create</a>
+								{/if}
+							</div>
+						</Table.Cell>
+						<Table.Cell>
+							{#if booking.payment === 'not-invoiced' || booking.payment === 'draft'}
+								<span class="none">—</span>
+							{:else}
+								<StateBadge state={booking.payment} />
+							{/if}
+						</Table.Cell>
+						<Table.Cell>
+							<div class="delivered">
+								<FlagCheck
+									on={booking.delivered}
+									label={booking.delivered ? 'Mark as not delivered' : 'Mark as delivered'}
+									busy={pending === `${booking.id}:delivered`}
+									onclick={() => setFlag(booking, 'delivered', !booking.delivered)}
+								/>
+								{#each booking.albums as album (album.id)}
+									<a class="album" href="/admin/albums/{album.id}" title="Open album">
+										<Images size={13} strokeWidth={1.5} />
+										<span>{album.title}</span>
 									</a>
-									<a
-										class="ui-icon-btn"
-										href="/admin/jobs/{booking.id}"
-										title="Edit"
-										aria-label="Edit {booking.title}"
-									>
-										<Pencil size={15} strokeWidth={1.5} />
-									</a>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+								{/each}
+							</div>
+						</Table.Cell>
+						<Table.Cell class="w-px whitespace-nowrap">
+							<div class="ui-row-actions">
+								<Button
+									href="/admin/invoices/new?job={booking.id}"
+									title="New invoice"
+									aria-label="New invoice for {booking.title}"
+									variant="ghost"
+									size="icon"
+								>
+									<FilePlus size={15} strokeWidth={1.5} />
+								</Button>
+								<Button
+									href="/admin/jobs/{booking.id}"
+									title="Edit"
+									aria-label="Edit {booking.title}"
+									variant="ghost"
+									size="icon"
+								>
+									<Pencil size={15} strokeWidth={1.5} />
+								</Button>
+							</div>
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	{:else if data.bookings.length}
 		<div class="ui-empty">
 			<h3>Nothing here</h3>
@@ -330,7 +349,7 @@
 			<h3>No jobs yet</h3>
 			<p>Add your first job to start tracking your work.</p>
 			<div class="ui-inline">
-				<a class="btn btn-solid" href="/admin/jobs/new"><Plus size={14} /> New Job</a>
+				<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
 			</div>
 		</div>
 	{/if}
@@ -340,15 +359,16 @@
 			<a href={chipHref('/admin/jobs', 'all', query)} data-sveltekit-noscroll>Search all jobs</a>
 		</p>
 	{/if}
-</section>
+</Card.Root>
 
 <style>
-	tr:not(.stage-none) .date {
+	/* The stage stripe down each row's date cell. */
+	:global(tr.job-row:not(.stage-none) > td.job-date) {
 		box-shadow: inset 4px 0 0 var(--stage);
 	}
 
 	/* Tentative jobs get a dashed stripe: not settled yet. */
-	tr.stage-tentative .date {
+	:global(tr.job-row.stage-tentative > td.job-date) {
 		box-shadow: none;
 		background: repeating-linear-gradient(to bottom, var(--stage) 0 5px, transparent 5px 9px) left /
 			4px 100% no-repeat;
@@ -385,31 +405,13 @@
 		margin-top: 0;
 	}
 
-	.date {
-		white-space: nowrap;
-		width: 1%;
-	}
-
-	.clash {
-		margin-top: 0.3rem;
-	}
-
 	.day {
 		display: block;
 		font-variant-numeric: tabular-nums;
 	}
 
-	.job {
-		min-width: 220px;
-	}
-
 	.status {
 		margin-top: 0.35rem;
-	}
-
-	.ui-badge.draft {
-		border-style: dashed;
-		color: var(--text-muted);
 	}
 
 	.none {

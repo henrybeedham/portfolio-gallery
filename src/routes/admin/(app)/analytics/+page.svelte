@@ -8,6 +8,10 @@
 	import { formatMoney } from '#lib/money.js';
 	import { formatShortDay, plural } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -72,39 +76,49 @@
 <div class="filters">
 	<nav class="ui-chips" aria-label="Period">
 		{#each data.presets as preset (preset.id)}
-			<a
-				class="ui-chip"
-				class:active={info.range.period === preset.id}
+			<Chip
 				href="?period={preset.id}"
 				data-sveltekit-noscroll
 				data-sveltekit-replacestate
 				onclick={() => (customOpen = false)}
+				active={info.range.period === preset.id}
 			>
 				{preset.id.startsWith('academic') ? `Academic year ${preset.label}` : preset.label}
-			</a>
+			</Chip>
 		{/each}
-		<button
+		<Chip
 			type="button"
-			class="ui-chip"
-			class:active={info.range.period === 'custom' || customOpen}
 			aria-expanded={customOpen}
 			onclick={() => (customOpen = !customOpen)}
+			active={info.range.period === 'custom' || customOpen}
 		>
 			Custom
-		</button>
+		</Chip>
 	</nav>
 
 	{#if customOpen}
 		<form class="custom" method="GET" data-sveltekit-noscroll data-sveltekit-replacestate>
-			<label class="field">
+			<label class="grid gap-[0.45rem]">
 				<span class="label">From</span>
-				<input class="input" type="date" name="from" value={info.range.from} required />
+				<Input
+					type="date"
+					name="from"
+					value={info.range.from}
+					required
+					class="min-h-9 w-auto py-[0.35rem] text-[0.88rem]"
+				/>
 			</label>
-			<label class="field">
+			<label class="grid gap-[0.45rem]">
 				<span class="label">To</span>
-				<input class="input" type="date" name="to" value={info.range.to} required />
+				<Input
+					type="date"
+					name="to"
+					value={info.range.to}
+					required
+					class="min-h-9 w-auto py-[0.35rem] text-[0.88rem]"
+				/>
 			</label>
-			<button class="btn btn-sm btn-solid">Show</button>
+			<Button type="submit" variant="default" size="sm">Show</Button>
 		</form>
 	{:else}
 		<span class="range subtle">
@@ -156,14 +170,14 @@
 		</div>
 	</section>
 
-	<section class="ui-panel">
-		<div class="ui-panel-head">
+	<Card.Root tag="section" variant="panel">
+		<Card.Header>
 			<div>
 				<h2>Income by month</h2>
 				<p class="hint">By shoot date. Invoices without a job count from their invoice date.</p>
 			</div>
-		</div>
-		<div class="ui-panel-body">
+		</Card.Header>
+		<Card.Content>
 			<ColumnChart
 				label="Income by month"
 				{series}
@@ -172,40 +186,40 @@
 				axisFormat={pounds}
 				empty="No jobs or invoices in this period yet."
 			/>
-		</div>
-	</section>
+		</Card.Content>
+	</Card.Root>
 
 	<div class="pair">
-		<section class="ui-panel">
-			<div class="ui-panel-head">
+		<Card.Root tag="section" variant="panel">
+			<Card.Header>
 				<h2>Top clients</h2>
-			</div>
-			<div class="ui-panel-body">
+			</Card.Header>
+			<Card.Content>
 				<BarList
 					label="Income by client"
 					items={info.byClient}
 					format={pounds}
 					empty="No income in this period yet."
 				/>
-			</div>
-		</section>
-		<section class="ui-panel">
-			<div class="ui-panel-head">
+			</Card.Content>
+		</Card.Root>
+		<Card.Root tag="section" variant="panel">
+			<Card.Header>
 				<h2>Billed to</h2>
-			</div>
-			<div class="ui-panel-body">
+			</Card.Header>
+			<Card.Content>
 				<BarList
 					label="Income by billing address"
 					items={info.byBilling}
 					format={pounds}
 					empty="No income in this period yet."
 				/>
-			</div>
-		</section>
+			</Card.Content>
+		</Card.Root>
 	</div>
 
-	<section class="ui-panel">
-		<div class="ui-panel-head">
+	<Card.Root tag="section" variant="panel">
+		<Card.Header>
 			<div>
 				<h2>Galleries</h2>
 				<p class="hint">
@@ -228,8 +242,8 @@
 					<strong>{info.gallery.totals.albums.toLocaleString('en-GB')}</strong> full albums
 				</span>
 			</div>
-		</div>
-		<div class="ui-panel-body">
+		</Card.Header>
+		<Card.Content>
 			<div class="pair inner">
 				<div>
 					<h3 class="chart-title">Views</h3>
@@ -265,8 +279,8 @@
 					empty="No gallery visits in this period yet."
 				/>
 			</div>
-		</div>
-	</section>
+		</Card.Content>
+	</Card.Root>
 </div>
 
 <style>
@@ -289,13 +303,6 @@
 		gap: 0.75rem;
 	}
 
-	.custom .input {
-		min-height: 36px;
-		padding-block: 0.35rem;
-		font-size: 0.88rem;
-		width: auto;
-	}
-
 	.body {
 		display: grid;
 		gap: 1.5rem;
@@ -311,7 +318,7 @@
 		margin-bottom: 0;
 	}
 
-	.body :global(.ui-panel + .ui-panel) {
+	.body :global([data-slot='card'] + [data-slot='card']) {
 		margin-top: 0;
 	}
 

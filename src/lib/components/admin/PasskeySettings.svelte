@@ -10,6 +10,10 @@
 	import { api, feedback } from './feedback.svelte.js';
 	import { createPasskey, isCancelled, passkeysSupported } from '#lib/passkey-client.js';
 	import { formatDateTime } from '#lib/utils.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	interface Passkey {
 		id: string;
@@ -80,13 +84,12 @@
 		</p>
 	{:else if supported}
 		<div class="add">
-			<div class="field">
-				<label for="passkey-name">Name <span class="ui-optional">optional</span></label>
-				<input
+			<Field.Field>
+				<Field.Label for="passkey-name">Name <span class="ui-optional">optional</span></Field.Label>
+				<Input
 					id="passkey-name"
-					class="input"
 					bind:value={name}
-					maxlength="60"
+					maxlength={60}
 					placeholder="e.g. iPhone or MacBook"
 					onkeydown={(event) => {
 						if (event.key === 'Enter') {
@@ -95,48 +98,53 @@
 						}
 					}}
 				/>
-			</div>
-			<button type="button" class="btn btn-sm btn-solid" onclick={add} disabled={busy}>
+			</Field.Field>
+			<Button type="button" onclick={add} disabled={busy} variant="default" size="sm">
 				{#if busy}<span class="spinner"></span>{:else}<KeyRound size={14} strokeWidth={1.5} />{/if}
 				Add Passkey
-			</button>
+			</Button>
 		</div>
 	{/if}
 
 	{#if passkeys.length}
-		<div class="ui-table-wrap list">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th>Passkey</th>
-						<th>Added</th>
-						<th>Last used</th>
-						<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody>
+		<div class="list">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Passkey</Table.Head>
+						<Table.Head>Added</Table.Head>
+						<Table.Head>Last used</Table.Head>
+						<Table.Head class="w-px whitespace-nowrap">
+							<span class="visually-hidden">Actions</span>
+						</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each passkeys as passkey (passkey.id)}
-						<tr>
-							<td>{passkey.name}</td>
-							<td class="when">{formatDateTime(passkey.createdAt)}</td>
-							<td class="when">
+						<Table.Row>
+							<Table.Cell>{passkey.name}</Table.Cell>
+							<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+								{formatDateTime(passkey.createdAt)}
+							</Table.Cell>
+							<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 								{passkey.lastUsedAt ? formatDateTime(passkey.lastUsedAt) : 'Never'}
-							</td>
-							<td class="ui-shrink">
-								<button
+							</Table.Cell>
+							<Table.Cell class="w-px whitespace-nowrap">
+								<Button
 									type="button"
-									class="ui-icon-btn danger"
 									onclick={() => remove(passkey)}
 									title="Remove"
 									aria-label="Remove {passkey.name}"
+									variant="ghostDestructive"
+									size="icon"
 								>
 									<Trash2 size={15} strokeWidth={1.5} />
-								</button>
-							</td>
-						</tr>
+								</Button>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 	{/if}
 </div>
@@ -154,22 +162,16 @@
 		gap: 0.75rem;
 	}
 
-	.add .field {
+	.add :global([data-slot='field']) {
 		flex: 1 1 14rem;
 	}
 
-	.add .btn {
+	.add :global([data-slot='button']) {
 		min-height: 44px;
 	}
 
 	.list {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 </style>

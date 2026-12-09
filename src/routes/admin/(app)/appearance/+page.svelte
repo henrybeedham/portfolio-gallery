@@ -13,6 +13,8 @@
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { DENSITIES, type Density, type Scheme, type ThemeSummary } from '#lib/types.js';
 	import type { PageProps } from './$types';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -315,9 +317,9 @@
 				</p>
 			</div>
 			<div class="head-actions">
-				<a class="btn btn-sm btn-quiet" href="/admin/appearance/themes/new">
+				<Button href="/admin/appearance/themes/new" variant="secondary" size="sm">
 					<Plus size={13} /> Create Theme
-				</a>
+				</Button>
 				<input
 					bind:this={themeInput}
 					type="file"
@@ -328,15 +330,16 @@
 					tabindex="-1"
 					aria-hidden="true"
 				/>
-				<button
+				<Button
 					type="button"
-					class="btn btn-sm btn-quiet"
 					onclick={() => themeInput?.click()}
 					disabled={busy === 'import'}
+					variant="secondary"
+					size="sm"
 				>
 					{#if busy === 'import'}<span class="spinner"></span>{:else}<Upload size={13} />{/if}
 					Import Theme
-				</button>
+				</Button>
 			</div>
 		</div>
 
@@ -362,9 +365,9 @@
 			style under <a href="/admin/invoices/settings">Invoices → Settings</a> and always print on its
 			light side.
 			{#if data.hiddenBuiltIns}
-				<button type="button" class="link" onclick={restoreBuiltIns}>
+				<Button type="button" onclick={restoreBuiltIns} variant="link">
 					Restore Built-in Themes ({data.hiddenBuiltIns})
-				</button>
+				</Button>
 			{/if}
 		</p>
 	</section>
@@ -438,16 +441,15 @@
 					<span class="hint">Everything sized with the text scales with it.</span>
 				</div>
 				<div class="setting-control">
-					<select
+					<NativeSelect
 						id="textSize"
-						class="select"
 						value={String(a.textSize)}
 						onchange={(e) => save({ textSize: Number(e.currentTarget.value) })}
 					>
 						{#each [14, 15, 16, 17, 18] as size (size)}
 							<option value={String(size)}>{size} px{size === 15 ? ' (default)' : ''}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</div>
 			</div>
 			<div class="setting">
@@ -456,16 +458,15 @@
 					<span class="hint">The margins around pages.</span>
 				</div>
 				<div class="setting-control">
-					<select
+					<NativeSelect
 						id="density"
-						class="select"
 						value={a.density}
 						onchange={(e) => save({ density: e.currentTarget.value })}
 					>
 						{#each DENSITIES as density (density)}
 							<option value={density}>{densityLabels[density]}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</div>
 			</div>
 			<div class="setting">
@@ -510,15 +511,16 @@
 					tabindex="-1"
 					aria-hidden="true"
 				/>
-				<button
+				<Button
 					type="button"
-					class="btn btn-sm btn-quiet"
 					onclick={() => fontInput?.click()}
 					disabled={busy === 'fonts'}
+					variant="secondary"
+					size="sm"
 				>
 					{#if busy === 'fonts'}<span class="spinner"></span>{:else}<Upload size={13} />{/if}
 					Upload Font
-				</button>
+				</Button>
 			</div>
 		</div>
 		<div class="rows">
@@ -530,9 +532,8 @@
 						<span class="hint">{role.hint}</span>
 					</div>
 					<div class="setting-control">
-						<select
+						<NativeSelect
 							id={role.key}
-							class="select"
 							{value}
 							onchange={(e) => save({ [role.key]: e.currentTarget.value })}
 						>
@@ -553,7 +554,7 @@
 									{/each}
 								</optgroup>
 							{/if}
-						</select>
+						</NativeSelect>
 					</div>
 				</div>
 			{/each}
@@ -578,24 +579,26 @@
 									.join(' · ')}
 							</span>
 						</div>
-						<select
-							class="select category"
+						<NativeSelect
 							value={font.category}
 							aria-label="Kind of font"
 							onchange={(e) => setCategory(font.id, e.currentTarget.value)}
+							size="sm"
+							class="w-auto min-w-0"
 						>
 							<option value="serif">Serif</option>
 							<option value="sans">Sans serif</option>
-						</select>
-						<button
+						</NativeSelect>
+						<Button
 							type="button"
-							class="ui-icon-btn danger"
 							onclick={() => removeFont(font.id, font.name)}
 							title="Delete"
 							aria-label="Delete {font.name}"
+							variant="ghostDestructive"
+							size="icon"
 						>
 							<Trash2 size={15} strokeWidth={1.5} />
-						</button>
+						</Button>
 					</li>
 				{/each}
 			</ul>
@@ -620,9 +623,8 @@
 					<label class="setting-title" for="adminTheme">Theme</label>
 				</div>
 				<div class="setting-control">
-					<select
+					<NativeSelect
 						id="adminTheme"
-						class="select"
 						value={a.adminTheme}
 						onchange={(e) => save({ adminTheme: e.currentTarget.value })}
 					>
@@ -630,7 +632,7 @@
 						{#each data.themes as theme (theme.id)}
 							<option value={theme.id}>{theme.name}</option>
 						{/each}
-					</select>
+					</NativeSelect>
 				</div>
 			</div>
 			<div class="setting">
@@ -736,10 +738,6 @@
 		justify-content: flex-end;
 	}
 
-	.setting-control .select {
-		width: 100%;
-	}
-
 	.slider {
 		align-items: center;
 		gap: 0.9rem;
@@ -816,11 +814,6 @@
 
 	.font-name {
 		font-size: 0.9rem;
-	}
-
-	.category {
-		width: auto;
-		min-width: 0;
 	}
 
 	@media (max-width: 520px) {

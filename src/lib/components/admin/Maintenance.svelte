@@ -6,6 +6,7 @@
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import { api, feedback } from './feedback.svelte.js';
 	import type { JobStatus } from '#lib/types.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	interface Props {
 		albumId: number;
@@ -106,17 +107,18 @@
 			<h4>Regenerate thumbnails</h4>
 			<p>Rebuild the thumbnail and medium-sized versions of every photo from the originals.</p>
 		</div>
-		<button
-			class="btn btn-sm btn-quiet"
+		<Button
 			disabled={running || !photoCount}
 			onclick={() =>
 				start(
 					'regenerate',
 					`This re-processes all ${photoCount} photos and may take a while for large albums.`
 				)}
+			variant="secondary"
+			size="sm"
 		>
 			Regenerate
-		</button>
+		</Button>
 	</div>
 
 	<div class="task">
@@ -125,13 +127,14 @@
 			<h4>Re-extract metadata</h4>
 			<p>Read dimensions, file size, capture date and keywords again.</p>
 		</div>
-		<button
-			class="btn btn-sm btn-quiet"
+		<Button
 			disabled={running || !photoCount}
 			onclick={() => start('refresh-metadata')}
+			variant="secondary"
+			size="sm"
 		>
 			Re-extract
-		</button>
+		</Button>
 	</div>
 
 	<div class="task">
@@ -153,19 +156,20 @@
 					{:else}
 						<span class="subtle">No images found in this folder.</span>
 					{/if}
-					<button class="link" onclick={rescan} disabled={scanning}>
+					<Button onclick={rescan} disabled={scanning} variant="link">
 						{scanning ? 'Scanning…' : 'Rescan'}
-					</button>
+					</Button>
 				</p>
 			{/if}
 		</div>
-		<button
-			class="btn btn-sm btn-quiet"
+		<Button
 			disabled={running || !scan?.files}
 			onclick={() => start('import', `Import ${scan?.files} image(s) into this album?`)}
+			variant="secondary"
+			size="sm"
 		>
 			Import
-		</button>
+		</Button>
 	</div>
 </div>
 
@@ -263,7 +267,7 @@
 		gap: 0.5rem;
 	}
 
-	.scan .link {
+	.scan :global([data-variant='link']) {
 		font-size: 0.6875rem;
 	}
 

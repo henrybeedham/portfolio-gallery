@@ -22,6 +22,8 @@
 	import { nativeDownload } from '#lib/download.js';
 	import { expiryNotice, formatDay, mediaUrl, plural, viewQuery } from '#lib/utils.js';
 	import type { AlbumViewData, PhotoItem, SortOrder, ViewQuery, ViewSection } from '#lib/types.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 
 	let { data }: { data: AlbumViewData } = $props();
 
@@ -315,10 +317,10 @@
 </script>
 
 <header class="topbar">
-	<div class="container inner">
-		<a class="link" href="/" aria-label="Back to {settings.siteTitle}">
+	<div class="inner container">
+		<Button href="/" aria-label="Back to {settings.siteTitle}" variant="link">
 			<ArrowLeft size={14} /> <span class="home-label">{settings.siteTitle}</span>
-		</a>
+		</Button>
 		<span class="top-title">{album.title}</span>
 		<span class="top-count eyebrow">{plural(data.albumCount, 'photo')}</span>
 	</div>
@@ -328,7 +330,7 @@
 	<div class="admin-bar container">
 		{#if data.preview}
 			<span><Eye size={14} /> Previewing as a visitor</span>
-			<a class="link" href="/{album.slug}">Exit preview</a>
+			<Button href="/{album.slug}" variant="link">Exit preview</Button>
 		{:else}
 			<span>
 				You're viewing as the administrator
@@ -336,8 +338,10 @@
 				{#if !album.isPublic}<em class="flag">Private</em>{/if}
 			</span>
 			<span class="admin-links">
-				<a class="link" href="/{album.slug}?preview=1"><Eye size={14} /> Preview</a>
-				<a class="link" href="/admin/albums/{album.id}"><Pencil size={14} /> Edit album</a>
+				<Button href="/{album.slug}?preview=1" variant="link"><Eye size={14} /> Preview</Button>
+				<Button href="/admin/albums/{album.id}" variant="link">
+					<Pencil size={14} /> Edit album
+				</Button>
 			</span>
 		{/if}
 	</div>
@@ -369,12 +373,14 @@
 			<div class="prose fade-up" style:animation-delay="0.1s">{@html data.descriptionHtml}</div>
 		{/if}
 		{#if sectioned && data.tags.length}
-			<nav class="contents fade-up" style:animation-delay="0.3s" aria-label="Sections">
+			<nav class="fade-up section-contents" style:animation-delay="0.3s" aria-label="Sections">
 				<span class="eyebrow">In this gallery</span>
 				<ul>
 					{#each data.sections as section (section.id)}
 						<li>
-							<button class="link" onclick={() => jumpTo(section)}>{section.title}</button>
+							<Button onclick={() => jumpTo(section)} variant="link">
+								{section.title}
+							</Button>
 						</li>
 					{/each}
 				</ul>
@@ -402,9 +408,9 @@
 							{/each}
 						</div>
 						{#if data.view.tag}
-							<button class="link clear" onclick={() => setView({ tag: null })}>
+							<Button onclick={() => setView({ tag: null })} variant="link" class="clear">
 								Clear <X size={13} strokeWidth={1.5} />
-							</button>
+							</Button>
 						{/if}
 					</div>
 				{:else if sectioned}
@@ -416,38 +422,38 @@
 					</nav>
 				{/if}
 				<div class="tools capsule">
-					<button
-						class="btn btn-sm btn-accent"
+					<Button
 						onclick={() => startDownload('all')}
 						disabled={!!started}
 						aria-label={started === 'all' ? 'Download started' : 'Download all photos'}
+						variant="accent"
+						size="sm"
 					>
 						{#if started === 'all'}<Check size={14} />{:else}<Download size={14} />{/if}
 						<span class="tool-label">
 							{started === 'all' ? 'Download Started' : 'Download All'}
 						</span>
-					</button>
-					<button
-						class="btn btn-sm btn-quiet"
-						class:active={selecting}
+					</Button>
+					<Button
 						aria-pressed={selecting}
 						aria-label={selecting ? 'Cancel selection' : 'Select photos to download'}
 						onclick={() => (selecting ? exitSelection() : (selecting = true))}
+						variant="secondary"
+						size="sm"
 					>
 						<SquareCheck size={14} />
 						<span class="tool-label">{selecting ? 'Cancel Selection' : 'Select Photos'}</span>
-					</button>
+					</Button>
 					<label class="sort">
 						<span class="visually-hidden">Sort</span>
-						<select
-							class="select"
+						<NativeSelect
 							value={data.view.sort}
 							onchange={(event) => setView({ sort: event.currentTarget.value as SortOrder })}
 						>
 							{#each Object.entries(SORT_LABELS) as [value, label] (value)}
 								<option {value}>{label}</option>
 							{/each}
-						</select>
+						</NativeSelect>
 					</label>
 				</div>
 			</div>
@@ -473,14 +479,16 @@
 								<span class="chevron" class:closed={!open}><ChevronDown size={18} /></span>
 							</span>
 						</button>
-						<button
-							class="btn btn-sm btn-quiet section-download"
+						<Button
 							onclick={() => startDownload(section.id, `?section=${section.id}`)}
 							disabled={!!started}
+							variant="secondary"
+							size="sm"
+							class="section-download"
 						>
 							{#if started === section.id}<Check size={13} />{:else}<Download size={13} />{/if}
 							{started === section.id ? 'Download Started' : 'Download Section'}
-						</button>
+						</Button>
 						{#if section.description}
 							<p class="section-description">{section.description}</p>
 						{/if}
@@ -544,7 +552,7 @@
 				<ImageIcon size={28} strokeWidth={1} />
 				{#if data.view.tag}
 					<p>No photos have this tag yet.</p>
-					<button class="btn btn-sm" onclick={() => setView({ tag: null })}>Show all photos</button>
+					<Button onclick={() => setView({ tag: null })} size="sm">Show all photos</Button>
 				{:else}
 					<p>There are no photos in this gallery yet.</p>
 				{/if}
@@ -561,9 +569,7 @@
 	{#if hasMore}
 		{#if loadError}
 			<p class="error-text">{loadError}</p>
-			<button class="btn" onclick={() => loadMore(loadLimit)} disabled={loadingMore}>
-				Try again
-			</button>
+			<Button onclick={() => loadMore(loadLimit)} disabled={loadingMore}>Try again</Button>
 		{:else}
 			<p class="subtle loading" aria-live="polite">
 				<span class="spinner"></span> Loading more photos…
@@ -586,20 +592,21 @@
 				<strong>{selected.size.toLocaleString()}</strong> selected
 			</span>
 			<div class="selection-actions">
-				<button class="link" onclick={selectAll} disabled={selectingAll}>
+				<Button onclick={selectAll} disabled={selectingAll} variant="link">
 					{selectingAll ? 'Selecting…' : 'Select all'}
-				</button>
-				<button class="link" onclick={() => selected.clear()} disabled={!selected.size}>
+				</Button>
+				<Button onclick={() => selected.clear()} disabled={!selected.size} variant="link">
 					Clear
-				</button>
-				<button
-					class="btn btn-sm btn-accent"
+				</Button>
+				<Button
 					onclick={downloadSelected}
 					disabled={!selected.size || !!started}
+					variant="accent"
+					size="sm"
 				>
 					{#if started === 'selection'}<Check size={13} />{:else}<Download size={13} />{/if}
 					{started === 'selection' ? 'Download Started' : 'Download selected'}
-				</button>
+				</Button>
 				<button class="close" onclick={exitSelection} aria-label="Exit selection mode">
 					<X size={18} strokeWidth={1.5} />
 				</button>
@@ -774,11 +781,6 @@
 		max-width: 18ch;
 	}
 
-	.btn.active {
-		--btn-bg: var(--surface);
-		--btn-border: var(--text);
-	}
-
 	.toolbar {
 		position: sticky;
 		top: 64px;
@@ -826,28 +828,26 @@
 		margin-left: auto;
 	}
 
-	.tools .btn {
+	.tools :global([data-slot='button']) {
 		min-height: 40px;
 		padding-inline: 1rem;
 	}
 
-	.tools .btn-quiet,
-	.tools .sort .select {
-		--btn-border: transparent;
+	.tools :global([data-slot='button'][data-variant='secondary']),
+	.tools .sort :global(select) {
 		border-color: transparent;
 		background-color: transparent;
 	}
 
-	.tools .btn-quiet:hover:not(:disabled),
-	.tools .sort .select:hover {
-		--btn-bg: color-mix(in srgb, var(--text) 8%, transparent);
-		--btn-fg: var(--text);
+	.tools :global([data-slot='button'][data-variant='secondary']:hover:not(:disabled)),
+	.tools .sort :global(select:hover) {
+		color: var(--text);
 		background-color: color-mix(in srgb, var(--text) 8%, transparent);
 	}
 
-	.tools .btn-quiet.active {
-		--btn-bg: color-mix(in srgb, var(--text) 12%, transparent);
-		--btn-border: transparent;
+	.tools :global([data-slot='button'][aria-pressed='true']) {
+		background-color: color-mix(in srgb, var(--text) 12%, transparent);
+		border-color: transparent;
 	}
 
 	/*
@@ -889,7 +889,7 @@
 			display: none;
 		}
 
-		.tools .btn {
+		.tools :global([data-slot='button']) {
 			min-width: 44px;
 			min-height: 44px;
 			padding-inline: 0.75rem;
@@ -976,14 +976,14 @@
 		);
 	}
 
-	.clear {
+	.filters :global(.clear) {
 		flex: none;
 		gap: 0.35rem;
 		font-size: 0.6875rem;
 		letter-spacing: 0.14em;
 	}
 
-	.capsule .clear {
+	.capsule :global(.clear) {
 		padding-right: 0.75rem;
 	}
 
@@ -1026,7 +1026,11 @@
 		flex: none;
 	}
 
-	.sort .select {
+	.sort :global([data-slot='native-select-wrapper']) {
+		width: auto;
+	}
+
+	.sort :global(select) {
 		min-height: 40px;
 		width: auto;
 		padding-block: 0.35rem;
@@ -1034,13 +1038,13 @@
 		background-color: transparent;
 	}
 
-	.contents {
+	.section-contents {
 		display: grid;
 		gap: 0.6rem;
 		margin-top: 0.75rem;
 	}
 
-	.contents ul {
+	.section-contents ul {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
@@ -1188,7 +1192,7 @@
 			align-items: start;
 		}
 
-		.section-download {
+		.section-head :global(.section-download) {
 			justify-self: start;
 			grid-row: 3;
 		}
@@ -1275,7 +1279,7 @@
 		gap: 1.1rem;
 	}
 
-	.selection-actions .link:disabled {
+	.selection-actions :global([data-variant='link']:disabled) {
 		opacity: 0.4;
 		cursor: default;
 	}

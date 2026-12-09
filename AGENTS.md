@@ -18,7 +18,8 @@ bun install
 bun run dev        # Vite dev server on :5173; data goes to ./data
 bun run check      # svelte-kit sync + svelte-check (types and Svelte warnings); this is the main gate
 bun run lint       # prettier --check .
-bun run format     # prettier --write .
+bun run format     # prettier --write . (also sorts Tailwind classes)
+bun run ui:add tabs  # add shadcn-svelte components to src/lib/components/ui (see Components)
 bun run build && bun run start   # production build, served by server.js on :3000
 docker compose up -d --build     # the real deployment
 ```
@@ -39,6 +40,10 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   use `$state`, `$derived`, `$props` and `$effect`, and `$app/state` rather than `$app/stores`.
 - **Imports.** Code imports through Node subpath imports with `.js` extensions, e.g.
   `import { get } from '#lib/server/db.js'`. `$lib` is not used.
+- **Tailwind CSS v4 and shadcn-svelte** (bits-ui underneath). Tailwind runs through
+  `@tailwindcss/vite`; there's no `tailwind.config`. The components live in
+  `src/lib/components/ui`, restyled to `DESIGN.md`, and their colours are the theme's own
+  properties (see Components below). `cn()` is in `src/lib/cn.ts`.
 - **Environment variables.**
   - The app's variables are declared in `src/env.ts` with `defineEnvVars` and imported from
     `$app/env/private`, and only `src/lib/server/config.ts` imports them. Add new app variables
@@ -69,8 +74,10 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   `money.ts`, `sort.ts`, `download.ts`, `color.ts` (OKLab colour maths) and `theme-colors.ts` (how a
   theme's colours are derived; the theme editor uses it too).
 - **`src/lib/components/`**: public components.
-  - `admin/` holds the admin components and `admin-ui.css`, which defines the shared `ui-*`
-    classes used by the jobs, invoices and analytics pages. `admin/appearance/` holds the theme
+  - `ui/` holds the shadcn-svelte components (see Components).
+  - `admin/` holds the admin components and `admin-ui.css`, which defines the shared `ui-*` page
+    layouts (headers, stat strips, form grids, chart and job-stage styles) used around the
+    components on the jobs, invoices and analytics pages. `admin/appearance/` holds the theme
     swatches, scheme picker, colour fields and editor preview.
   - `charts/` holds hand-rolled SVG charts.
 - **`src/lib/themes/`**: the built-in theme JSON files, their schema and format docs.
@@ -350,6 +357,21 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
     numbers and spaces, because they end up inside `<style>`.
   - `app.css` keeps the fallbacks for `--font-*`, `--radius*`, `--text-scale` and `--density` in a
     `:where(:root)` rule, so the page's `<style>` always wins.
+  - `app.css` maps Tailwind's colour names onto the theme's properties in `@theme inline`:
+    `background` → `--bg`, `foreground` → `--text`, `card`/`popover`/`elevated` → `--bg-elevated`,
+    `muted`/`surface` → `--surface`, `muted-foreground` → `--text-muted`, `subtle` →
+    `--text-subtle`, `border`/`input` → `--border`, `border-strong`, `primary`/`highlight`/`ring` →
+    `--highlight` (or `--text`), `selected` → `--accent` (shadcn's own `accent` is its hover fill,
+    `--surface`), `destructive`/`warning`/`success` (and `-soft`) and `switch` (`--highlight`, or
+    `--success` in monochrome themes). `rounded-sm` is `--radius-sm` and `rounded-md`/`lg` are
+    `--radius`. So `bg-card text-muted-foreground border-border-strong` follows every theme and
+    both of its sides. There is no `dark:` variant (and components must not use one): a theme's dark
+    side is other values for the same properties, and its scheme can be forced either way.
+  - Tailwind's preflight is on, with the old look restored in `@layer base`: serif headings at the
+    browser's sizes, links underlined, lists with their markers and inline icons. Svelte's scoped
+    `<style>` blocks are unlayered, so they outrank utilities; a scoped style can't reach an element
+    a component renders, so target it with `:global([data-slot='button'])` (or similar) under one of
+    the page's own classes, or pass utilities in `class`.
 - **Interface settings** (site settings, Appearance page, `/admin/api/appearance`): `headingFont`,
   `bodyFont`, `radius` (0–16px → `--radius`, `--radius-sm`), `contrast` (50–150, applied to muted
   text and lines by `applyContrast`), `textSize` (14–18px → `--text-scale`, which scales `rem`) and
@@ -362,18 +384,19 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   sets the page margins (`--gutter`).
 - **Liquid Glass** (Apple HIG, `materials.md`): only the functional layer floating over content
   gets it: the site header, the album title bar and toolbar, the selection bar, the admin mobile bar
-  and drawer, dialogs, toasts and the command palette. Use `--glass-fill`, `--glass-blur`,
-  `--glass-edge` and `--glass-shine` from `app.css` (or the `.glass` class), never a blur of your
-  own, so the Glass setting, Reduce Transparency and Increase Contrast reach it. Controls over
+  and drawer, dialogs, menus, toasts and the command palette. Use `--glass-fill` (`--glass-menu`
+  for menus and sheets that carry text), `--glass-blur`, `--glass-edge` and `--glass-shine` from
+  `app.css` (or the `.glass` class or `glass-surface` utility), never a blur of your own, so the Glass setting, Reduce Transparency and Increase Contrast reach it. Controls over
   photos (the viewer, album card locks) use clear glass, `--glass-clear`. Never put glass on cards
   or content.
-- **Controls.** The segmented control is the global `.segmented` class in `app.css` (segments are
-  labels around a radio, or buttons, marked `.checked` or `.active`). Range sliders in the admin use
-  `admin/appearance/RangeSlider.svelte`. Overflow actions go behind a More button with
-  `admin/ActionMenu.svelte` (a native popover), rather than rows of icon buttons. On/off settings use
-  `admin/Toggle.svelte`, an Apple-style capsule switch in the theme's highlight (or its success
-  green in monochrome themes). Text is never below 11px (`0.6875rem`), and on touch
-  screens `.btn-sm` and `.ui-icon-btn` grow to 44px.
+- **Controls.** The segmented control is `Segmented` (`ui/segmented`, a single-choice toggle
+  group; give it a `name` to submit with a form, and map an empty value to a word, since a segment
+  can't be ''). Range sliders in the admin use `admin/appearance/RangeSlider.svelte` (`ui/slider`).
+  Overflow actions go behind a More button with `admin/ActionMenu.svelte` (a dropdown menu), rather
+  than rows of icon buttons. On/off settings use `admin/Toggle.svelte` (`ui/switch`), an
+  Apple-style capsule switch in the theme's highlight (or its success green in monochrome themes).
+  Text is never below 11px (`0.6875rem`), and on touch screens (the `coarse:` variant) small and
+  icon buttons grow to 44px.
 - **Fonts** (`fonts.ts`): a curated list of static `@fontsource` packages (keep them in
   `package.json`), served from node_modules, the device's own `system` font (no files), plus
   uploads stored in `fonts`/`font_files`. Pages get
@@ -390,13 +413,46 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **Widgets** get every theme as `<id>-light`, `<id>-dark` and `<id>` (the site's variant), plus
   `light`/`dark` aliases for scripts copied before themes had two sides.
 - **Colours in components.**
-  - Use CSS variables only, never hex values.
-  - For emphasis, use `var(--highlight, var(--text))`, so themes with a highlight pick it up.
+  - Use the theme's colours only (Tailwind's mapped names or the CSS variables), never hex values.
+  - For emphasis, use `text-highlight` / `var(--highlight, var(--text))`, so themes with a
+    highlight pick it up.
   - Chart series use `--viz-1` to `--viz-4`.
+
+## Components
+
+The shadcn-svelte components in `src/lib/components/ui` are owned here and restyled to
+`DESIGN.md`; use them rather than hand-rolled controls.
+
+- **Button**: `variant` is `outline` (the default: ink outline, filled on hover), `default` (solid
+  highlight, the primary action), `accent` (the theme's selected fill), `secondary` (a softer
+  outline), `destructive`, `ghost` and `ghostDestructive` (toolbar and table icon buttons, with
+  `size="icon"`) and `link` (small caps text). `size` is `default`, `sm`, `lg` or `icon`. It renders
+  an `<a>` when given `href`, and defaults to `type="button"`, so form buttons need
+  `type="submit"`. It sets `data-variant` and `data-size` for styling from a parent.
+- **Forms**: `Field.Field` with `Field.Label`, `Field.Description` (the hint) and `Field.Error`
+  around `Input`, `Textarea` or `NativeSelect` (native `<option>`s; the native select works with
+  form actions and on phones). `InputGroup` adds an icon or prefix inside a field. `aria-invalid`
+  turns the border red. The `.label`, `.hint` and `.error-text` classes in `app.css` are the same
+  text styles for places that aren't a field.
+- **Card**: `variant="form"` (the default; a padded section of fields with `Card.Header`) or
+  `"panel"` (a header strip over flush content, usually a `Table` or `Card.Content`). `tag` sets
+  the element, e.g. `tag="section"`.
+- **Table**, **Badge** (`outline`, `default`, `success`, `warning`, `destructive`), **Chip** (filter
+  chips: a link or button with `active` and `count`; `chipVariants()` styles a `<label>` around a
+  radio), **Tabs** (`variant="line"` for page tabs; inactive panels stay mounted, only hidden),
+  **Alert**, **Separator**.
+- **Overlays**: `AlertDialog` (behind `feedback.confirm()`), `Dialog`, `Command` (the command
+  palette), `DropdownMenu`, `Sheet` (the admin drawer) and `Sonner` (behind `feedback.toast()`);
+  all are Liquid Glass.
+- **Adding one**: `bun run ui:add <name>`. It arrives in shadcn's stock look: before using it,
+  restyle it like the others (theme colour names only, no `dark:` classes, the radius tokens,
+  small caps labels, Lucide icons at `strokeWidth={1.5}`), and check it in a light and a dark theme
+  and with rounding on. Remove components that end up unused.
 
 ## UI and copy conventions
 
-- **Design rules.** Follow `DESIGN.md`:
+- **Design rules.** Follow `DESIGN.md` (its starter CSS shows the look; here it's built from the
+  components above):
   - square corners by default (the rounding setting) and 1px hairlines
   - serif headings at weight 400
   - small uppercase tracked labels
