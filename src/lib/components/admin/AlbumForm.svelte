@@ -5,7 +5,6 @@
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ThemePicker from './ThemePicker.svelte';
 	import SchemePicker from './appearance/SchemePicker.svelte';
-	import RangeSlider from './appearance/RangeSlider.svelte';
 	import Toggle from './Toggle.svelte';
 	import { feedback } from './feedback.svelte.js';
 	import { slugify } from '#lib/utils.js';
@@ -57,9 +56,6 @@
 	let layout = $state<Layout>(start.layout);
 	let sortOrder = $state<SortOrder>(start.sortOrder);
 	let sectionsCollapsed = $state(start.sectionsCollapsed);
-	// Photo spacing: the site's (from Appearance → Spacing) or the album's own, in pixels.
-	let customGap = $state(start.photoGap !== null);
-	let gap = $state(start.photoGap ?? 6);
 	let saving = $state(false);
 
 	const effectiveSlug = $derived(slugTouched ? slugify(slug) : slugify(title));
@@ -280,52 +276,6 @@
 		</div>
 
 		<div class="field">
-			<span class="label">Space between photos</span>
-			<div class="segmented">
-				<label class:checked={!customGap}>
-					<input
-						type="radio"
-						name="gap_mode"
-						checked={!customGap}
-						onchange={() => (customGap = false)}
-					/>
-					Site Spacing
-				</label>
-				<label class:checked={customGap}>
-					<input
-						type="radio"
-						name="gap_mode"
-						checked={customGap}
-						onchange={() => (customGap = true)}
-					/>
-					Custom
-				</label>
-			</div>
-			<input type="hidden" name="photo_gap" value={customGap ? gap : ''} />
-			{#if customGap}
-				<div class="gap-control">
-					<RangeSlider
-						min={0}
-						max={40}
-						step={1}
-						value={gap}
-						label="Space between photos"
-						oninput={(v) => (gap = v)}
-						onchange={(v) => (gap = v)}
-					/>
-					<output>{gap} px</output>
-				</div>
-				<div class="gap-preview" style:gap="{gap}px" aria-hidden="true">
-					{#each [0, 1, 2, 3, 4, 5, 6, 7] as i (i)}<span></span>{/each}
-				</div>
-			{:else}
-				<p class="hint">
-					Follows the Spacing setting under <a href="/admin/appearance">Appearance</a>.
-				</p>
-			{/if}
-		</div>
-
-		<div class="field">
 			<span class="label">Default photo order</span>
 			<div class="segmented">
 				{#each sorts as option (option.value)}
@@ -460,37 +410,6 @@
 	.option small {
 		font-size: 0.78rem;
 		color: var(--text-subtle);
-	}
-
-	.gap-control {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-		max-width: 420px;
-	}
-
-	.gap-control output {
-		min-width: 3.4rem;
-		padding: 0.3rem 0.5rem;
-		text-align: center;
-		font-size: 0.82rem;
-		font-variant-numeric: tabular-nums;
-		background: var(--surface);
-		border-radius: var(--radius-sm);
-	}
-
-	/* A strip of photo-shaped tiles, to see the spacing before saving. */
-	.gap-preview {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		max-width: 420px;
-	}
-
-	.gap-preview span {
-		aspect-ratio: 3 / 2;
-		background: var(--placeholder);
-		border: 1px solid var(--border);
-		border-radius: var(--photo-radius);
 	}
 
 	.submit {

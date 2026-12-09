@@ -274,7 +274,10 @@ const MIGRATIONS: Migration[] = [
 	// uploaded (fonts.ts). See `pairThemes` below.
 	pairThemes,
 	// 26: an album's own spacing between photos, in pixels. NULL follows the site's Spacing setting.
-	`ALTER TABLE albums ADD COLUMN photo_gap INTEGER;`
+	`ALTER TABLE albums ADD COLUMN photo_gap INTEGER;`,
+	// 27: photo spacing became one site-wide setting (Appearance → Space between photos), so the
+	// per-album column from 26 goes.
+	`ALTER TABLE albums DROP COLUMN photo_gap;`
 ];
 
 /**

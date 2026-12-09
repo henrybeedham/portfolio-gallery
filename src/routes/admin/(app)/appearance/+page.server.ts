@@ -43,7 +43,8 @@ export const load: PageServerLoad = ({ locals, depends }) => {
 			contrast: settings.contrast,
 			textSize: settings.textSize,
 			density: settings.density,
-			glass: settings.glass
+			glass: settings.glass,
+			photoGap: settings.photoGap
 		},
 		hiddenBuiltIns: hiddenBuiltIns().length,
 		themes: themeSummaries(),

@@ -59,8 +59,7 @@ export const load: PageServerLoad = ({ params, locals, url, depends }) => {
 			scheme: album.scheme ?? ('' as const),
 			layout: album.layout,
 			sortOrder: album.sortOrder,
-			sectionsCollapsed: album.sectionsCollapsed,
-			photoGap: album.photoGap
+			sectionsCollapsed: album.sectionsCollapsed
 		},
 		themes: themeSummaries(),
 		siteTheme: getTheme(getSettings().theme).id,

@@ -40,6 +40,8 @@ function appearancePatch(raw: Record<string, unknown>): Partial<SiteSettings> {
 	const textSize = 'textSize' in raw ? clamp(raw.textSize, 14, 18) : null;
 	if (textSize !== null) patch.textSize = textSize;
 	if (DENSITIES.includes(raw.density as Density)) patch.density = raw.density as Density;
+	const photoGap = 'photoGap' in raw ? clamp(raw.photoGap, 0, 40) : null;
+	if (photoGap !== null) patch.photoGap = photoGap;
 	const glass = 'glass' in raw ? clamp(raw.glass, 0, 100) : null;
 	if (glass !== null) patch.glass = glass;
 	return patch;

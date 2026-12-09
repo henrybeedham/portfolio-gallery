@@ -312,8 +312,9 @@ export function isScheme(value: unknown): value is Scheme {
 
 /** The settings that change how pages look, besides each page's theme. */
 function appearanceSettings(settings: SiteSettings) {
-	const { headingFont, bodyFont, radius, contrast, textSize, density, glass, siteTitle } = settings;
-	return { headingFont, bodyFont, radius, contrast, textSize, density, glass, siteTitle };
+	const { headingFont, bodyFont, radius, contrast, textSize, density, glass, photoGap, siteTitle } =
+		settings;
+	return { headingFont, bodyFont, radius, contrast, textSize, density, glass, photoGap, siteTitle };
 }
 
 interface Appearance {
@@ -349,7 +350,8 @@ function currentAppearance(): Appearance {
 		`\n:root{--radius:${radius}px;--radius-sm:${Math.round(radius * 0.6 * 10) / 10}px;` +
 		`--text-scale:${Math.round((settings.textSize / 15) * 1000) / 1000};` +
 		`--density:${DENSITY[settings.density] ?? 1};` +
-		`--glass:${Math.max(0, Math.min(100, settings.glass)) / 100}}`;
+		`--glass:${Math.max(0, Math.min(100, settings.glass)) / 100};` +
+		`--photo-gap:${Math.max(0, Math.min(40, settings.photoGap))}px}`;
 	appearance = { settings, version, interfaceCss, pages: new Map() };
 	return appearance;
 }

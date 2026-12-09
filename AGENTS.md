@@ -353,12 +353,13 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **Interface settings** (site settings, Appearance page, `/admin/api/appearance`): `headingFont`,
   `bodyFont`, `radius` (0–16px → `--radius`, `--radius-sm`), `contrast` (50–150, applied to muted
   text and lines by `applyContrast`), `textSize` (14–18px → `--text-scale`, which scales `rem`) and
-  `density` (→ `--density`, used by `--gutter` and `--photo-gap`) and `glass` (0–100 → `--glass`).
+  `density` (→ `--density`, used by `--gutter`), `photoGap` (→ `--photo-gap`) and `glass` (0–100 →
+  `--glass`).
   Give new bordered boxes `border-radius: var(--radius)` (`--radius-sm` for chips and badges) and
   photo tiles `var(--photo-radius)`.
-- **Photo spacing.** The gap between photos is `--photo-gap` (from `density` in `app.css`). An album
-  can set its own in pixels (`albums.photo_gap`, NULL follows the site), which the album page puts
-  on its photos section.
+- **Photo spacing** is one site-wide setting, `photoGap` (0–40px → `--photo-gap`), used by every
+  photo grid. Albums don't have their own (migration 26 added one, 27 removed it). `density` only
+  sets the page margins (`--gutter`).
 - **Liquid Glass** (Apple HIG, `materials.md`): only the functional layer floating over content
   gets it: the site header, the album title bar and toolbar, the selection bar, the admin mobile bar
   and drawer, dialogs, toasts and the command palette. Use `--glass-fill`, `--glass-blur`,

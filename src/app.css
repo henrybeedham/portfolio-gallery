@@ -7,6 +7,8 @@
 	--density: 1;
 	/* Liquid Glass opacity (Appearance → Glass): 0 is clear, 1 is solid. */
 	--glass: 0.72;
+	/* Space between photos in galleries (Appearance → Space between photos). */
+	--photo-gap: 6px;
 }
 
 :root {
@@ -16,8 +18,6 @@
 	   The fallbacks are in the :where(:root) rule above, which never outranks them. */
 
 	--gutter: calc(clamp(1rem, 4vw, 3rem) * var(--density));
-	/* Between photos in galleries; the spacing setting matters most here. */
-	--photo-gap: calc(clamp(0.25rem, 0.5vw, 0.4rem) * var(--density) * var(--density));
 	/* Photos follow the corner rounding too, a little softer than controls. */
 	--photo-radius: var(--radius);
 

@@ -102,8 +102,10 @@ export interface SiteSettings {
 	contrast: number;
 	/** Body text size in pixels (14–18); everything measured in rem scales with it. */
 	textSize: number;
-	/** Spacing around the page and between photos. */
+	/** Spacing around the page. */
 	density: Density;
+	/** Space between photos in every gallery, in pixels (0–40). */
+	photoGap: number;
 	/** 0–100: how solid the Liquid Glass bars, menus and dialogs are. 100 is opaque. */
 	glass: number;
 	defaultDescription: string;
@@ -216,8 +218,6 @@ interface PublicAlbum {
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
-	/** Pixels between photos, or null to follow the site's spacing. */
-	photoGap: number | null;
 	hasPassword: boolean;
 	isPublic: boolean;
 }
@@ -254,7 +254,6 @@ export interface AlbumFormInitial {
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
-	photoGap: number | null;
 }
 
 /* ------------------------------------------------------------ jobs & invoices */

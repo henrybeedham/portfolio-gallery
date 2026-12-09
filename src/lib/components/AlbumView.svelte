@@ -433,12 +433,7 @@
 		</div>
 	{/if}
 
-	<!-- An album with its own photo spacing overrides the site's (--photo-gap in app.css). -->
-	<section
-		class="photos container"
-		aria-live="polite"
-		style:--photo-gap={album.photoGap === null ? undefined : `${album.photoGap}px`}
-	>
+	<section class="photos container" aria-live="polite">
 		{#if sectioned}
 			{#each groups as group (group.section?.id ?? 'none')}
 				{@const section = group.section}

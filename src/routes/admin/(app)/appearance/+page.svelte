@@ -23,6 +23,7 @@
 	let radius = $state<number | null>(null);
 	let contrast = $state<number | null>(null);
 	let glass = $state<number | null>(null);
+	let photoGap = $state<number | null>(null);
 
 	let busy = $state<string | null>(null);
 	let themeInput = $state<HTMLInputElement>();
@@ -59,6 +60,18 @@
 	function previewGlass(value: number) {
 		glass = value;
 		document.documentElement.style.setProperty('--glass', String(value / 100));
+	}
+
+	/** Shows a photo spacing while it's dragged, before it's saved. */
+	function previewPhotoGap(value: number) {
+		photoGap = value;
+		document.documentElement.style.setProperty('--photo-gap', `${value}px`);
+	}
+
+	async function savePhotoGap(value: number) {
+		await save({ photoGap: value });
+		document.documentElement.style.removeProperty('--photo-gap');
+		photoGap = null;
 	}
 
 	async function saveGlass(value: number) {
@@ -439,8 +452,8 @@
 			</div>
 			<div class="setting">
 				<div class="setting-text">
-					<label class="setting-title" for="density">Spacing</label>
-					<span class="hint">Space around pages and between photos in galleries.</span>
+					<label class="setting-title" for="density">Page spacing</label>
+					<span class="hint">The margins around pages.</span>
 				</div>
 				<div class="setting-control">
 					<select
@@ -453,6 +466,28 @@
 							<option value={density}>{densityLabels[density]}</option>
 						{/each}
 					</select>
+				</div>
+			</div>
+			<div class="setting">
+				<div class="setting-text">
+					<span class="setting-title">Space between photos</span>
+					<span class="hint">The gap between photos in every gallery and on the homepage.</span>
+					<!-- A strip of photo-shaped tiles, to see the spacing as it changes. -->
+					<span class="gap-preview" aria-hidden="true">
+						{#each [0, 1, 2, 3, 4, 5] as i (i)}<span></span>{/each}
+					</span>
+				</div>
+				<div class="setting-control slider">
+					<output>{photoGap ?? a.photoGap} px</output>
+					<RangeSlider
+						min={0}
+						max={40}
+						step={1}
+						value={a.photoGap}
+						label="Space between photos"
+						oninput={(v) => previewPhotoGap(v)}
+						onchange={(v) => savePhotoGap(v)}
+					/>
 				</div>
 			</div>
 		</div>
@@ -718,6 +753,21 @@
 		font-variant-numeric: tabular-nums;
 		background: var(--surface);
 		border-radius: var(--radius-sm);
+	}
+
+	.gap-preview {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--photo-gap);
+		max-width: 300px;
+		margin-top: 0.6rem;
+	}
+
+	.gap-preview span {
+		aspect-ratio: 3 / 2;
+		background: var(--placeholder);
+		border: 1px solid var(--border);
+		border-radius: var(--photo-radius);
 	}
 
 	.specimen {
