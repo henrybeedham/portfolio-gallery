@@ -101,7 +101,7 @@
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: clamp(0.25rem, 0.5vw, 0.4rem);
+		gap: var(--photo-gap);
 	}
 
 	@media (min-width: 720px) {

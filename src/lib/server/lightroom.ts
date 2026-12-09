@@ -101,6 +101,7 @@ export function createAlbumFor(input: {
 		passwordHash: null,
 		expiresAt: defaultExpiresAt(),
 		theme: hasTheme(settings.defaultAlbumTheme) ? settings.defaultAlbumTheme : null,
+		scheme: settings.defaultAlbumScheme || null,
 		layout: settings.defaultLayout,
 		sortOrder: settings.defaultSort,
 		sectionsCollapsed: false

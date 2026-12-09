@@ -5,11 +5,12 @@ declare global {
 		// interface Error {}
 		interface Locals {
 			isAdmin: boolean;
-			/** Theme id for `<html data-theme>`, when a page shows something other than the site theme. */
-			theme?: string;
 		}
 		interface PageData {
-			/** The site theme from the root layout, replaced by an album's own theme on album pages. */
+			/**
+			 * The site's appearance from the root layout, replaced by the admin's in the admin area and
+			 * by an album's own theme on its pages.
+			 */
 			theme: import('#lib/types.js').PageTheme;
 		}
 		interface PageState {

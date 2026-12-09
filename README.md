@@ -30,7 +30,8 @@ A self-hosted photography portfolio and client-delivery platform. It combines a 
 - **Widgets** (`/admin/widgets`): iPhone Home Screen and Lock Screen widgets for jobs, money, gallery activity and what needs doing, through the free Scriptable app, with live previews of each option and a read-only token.
 - Album editor with batched multi-file uploads and progress (sent in 8 MB pieces, so large videos get through proxies and a dropped connection only repeats one piece), shift-click range selection, bulk delete and tagging (keywords from Lightroom and similar tools become tags automatically), cover and background images, analytics, and sharing links.
 - Maintenance jobs: regenerate thumbnails, re-extract metadata, and import from a server folder.
-- Settings for branding, the hero image, homepage copy, contact details, Discord and phone notifications, the theme, and defaults for new albums.
+- Settings for branding, the hero image, homepage copy, contact details, Discord and phone notifications, and defaults for new albums.
+- An Appearance page: themes with a light and a dark side (shown as System, Light or Dark), a theme editor that works from three colours, imported and exported theme files, self-hosted fonts (sixteen built in, or upload your own), corner rounding, contrast, text size and spacing, and a separate look for the admin.
 - **Backups** (`/admin/backups`): the database is backed up automatically before every update (the last ten are kept), and you can back up, download, restore or delete from the page. **Download Everything** streams the database with every original photo and video as one ZIP, to keep somewhere else.
 
 **Jobs, invoices and analytics**
@@ -58,7 +59,8 @@ A self-hosted photography portfolio and client-delivery platform. It combines a 
 - **Imported records**: money that jobs used to hold (hours × rate, a paid tick and earlier invoice
   numbers) became invoices marked “Imported”, which keep the earlier numbers and have no PDF.
 - **Invoice styles** use the same themes as the site but are chosen separately: a default under
-  **Invoices → Settings**, and per invoice.
+  **Invoices → Settings**, and per invoice. Invoices always print on a theme's light side, in the
+  site's fonts.
 - **Analytics** (`/admin/analytics`): earnings, money awaiting payment, booked work, average job and
   time to get paid, income by month (paid → invoiced → drafts → tentative), top clients, who you billed (by saved address),
   and weekly gallery views and downloads. Filter by this or last academic year, the last 12 months, the calendar year, all time, or
@@ -66,10 +68,17 @@ A self-hosted photography portfolio and client-delivery platform. It combines a 
 
 **Themes**
 
-Themes are JSON files: the built-in light, dark and green themes are in `src/lib/themes/`, and you
-can upload your own under **Settings → Appearance** (they're saved in `data/themes/`) without rebuilding. See [`src/lib/themes/README.md`](src/lib/themes/README.md)
-for the format. Any album can use a different theme from the rest of the site (album → **Details →
-Appearance**); its album page, photo pages and password screen are shown in that theme.
+Every theme has a light and a dark side, and the site shows one of them or follows each visitor's
+device (**Admin → Appearance**). Six are built in (Paper, Green, Linen, Harbour, Midnight Ink and
+Aubergine). **Create Theme** makes your own from three colours per side, with a live preview; a
+side you don't design is generated from the other. Themes can be exported as JSON and imported on
+another site; see [`src/lib/themes/README.md`](src/lib/themes/README.md) for the format. They're
+kept in the database, so backups include them.
+
+The same page sets the fonts (sixteen self-hosted families, or upload your own), corner rounding,
+contrast, text size and spacing, and can give the admin area a look of its own. Any album can use
+a different theme or scheme from the rest of the site (album → **Details → Appearance**); its album
+page, photo pages and password screen are shown in it.
 
 ## Deployment
 
@@ -144,7 +153,6 @@ Everything lives in the `/data` volume (`./data` with the compose file):
 | `photos/originals/`                  | Original uploads, untouched                                |
 | `photos/thumbs/`, `photos/medium/`   | Generated WebP derivatives                                 |
 | `site/`                              | Hero image                                                 |
-| `themes/`                            | Your own theme files (optional)                            |
 | `.session-secret`, `.admin-password` | Generated secrets (if not set via env)                     |
 
 To back up, copy the `data` folder; stop the container first, or use `sqlite3 gallery.db .backup` for a live copy. Thumbnails can always be rebuilt from the originals with **Maintenance → Regenerate thumbnails**.
@@ -213,4 +221,4 @@ In development, set `ADMIN_PASSWORD` in `.env` or use the generated one in `data
 - SQLite via `node:sqlite` (WAL mode)
 - `sharp` for thumbnails (WebP), `exifr` for capture dates and keywords, `yazl` for streaming uncompressed ZIPs with an exact `Content-Length`
 - `marked` for album descriptions (raw HTML is escaped, and only safe link protocols are allowed)
-- `pdfkit` for invoices, with the site's typefaces embedded from `@fontsource/inter` and `@fontsource/playfair-display`
+- Fonts from `@fontsource` packages, served by the app itself; `pdfkit` embeds the same fonts in invoices

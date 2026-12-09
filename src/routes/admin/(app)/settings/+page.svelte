@@ -3,19 +3,19 @@
 	import { enhance } from '$app/forms';
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
-	import ThemeManager from '#lib/components/admin/ThemeManager.svelte';
+	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
 	import Toggle from '#lib/components/admin/Toggle.svelte';
 	import PushSettings from '#lib/components/admin/PushSettings.svelte';
 	import PasskeySettings from '#lib/components/admin/PasskeySettings.svelte';
 	import { feedback } from '#lib/components/admin/feedback.svelte.js';
-	import type { Layout, SortOrder } from '#lib/types.js';
+	import type { Layout, Scheme, SortOrder } from '#lib/types.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	const initial = untrack(() => data.current);
-	let theme = $state(initial.theme);
 	let albumTheme = $state(initial.defaultAlbumTheme);
+	let albumScheme = $state<Scheme | ''>(initial.defaultAlbumScheme);
 	let layout = $state<Layout>(initial.defaultLayout);
 	let sort = $state<SortOrder>(initial.defaultSort);
 	let showContactOnHome = $state(initial.showContactOnHome);
@@ -27,8 +27,8 @@
 	let fileInput = $state<HTMLInputElement>();
 	let saving = $state(false);
 
-	// Follows the picker above, so the “Site” choice previews the theme you're about to save.
-	const siteTheme = $derived(data.themes.find((t) => t.id === theme));
+	const siteTheme = $derived(data.themes.find((t) => t.id === data.current.theme));
+	const schemeNames = { system: 'System', light: 'Light', dark: 'Dark' };
 
 	const heroSrc = $derived(
 		preview ?? (data.current.heroImage ? `/site/hero/small?v=${data.current.heroImage}` : null)
@@ -46,7 +46,6 @@
 		{ id: 'contact', label: 'Contact' },
 		{ id: 'notifications', label: 'Notifications' },
 		{ id: 'sign-in', label: 'Sign-in' },
-		{ id: 'appearance', label: 'Appearance' },
 		{ id: 'defaults', label: 'Album defaults' }
 	];
 </script>
@@ -62,6 +61,7 @@
 		{#each sections as section (section.id)}
 			<a href="#{section.id}">{section.label}</a>
 		{/each}
+		<a href="/admin/appearance">Appearance →</a>
 	</nav>
 </header>
 
@@ -289,19 +289,6 @@
 		<PasskeySettings passkeys={data.passkeys} />
 	</section>
 
-	<section class="card" id="appearance">
-		<div class="card-head">
-			<h2>Appearance</h2>
-			<p class="hint">Applies to the public site and this dashboard.</p>
-		</div>
-		<ThemePicker themes={data.themes} name="theme" bind:value={theme} />
-		<p class="hint">
-			Invoices have their own style setting under
-			<a href="/admin/invoices/settings">Invoices → Settings</a>.
-		</p>
-		<ThemeManager themes={data.themes} inUse={data.themesInUse} />
-	</section>
-
 	<section class="card" id="defaults">
 		<div class="card-head">
 			<h2>Album defaults</h2>
@@ -323,10 +310,24 @@
 				themes={data.themes}
 				name="defaultAlbumTheme"
 				bind:value={albumTheme}
+				scheme={albumScheme || data.current.scheme}
 				inherit={{ label: `Site (${siteTheme?.name ?? 'default'})`, theme: siteTheme }}
 				compact
 			/>
-			<p class="hint">Albums following the site change with it. Each album can pick its own.</p>
+		</div>
+		<div class="field">
+			<span class="label">Colour scheme</span>
+			<SchemePicker
+				name="defaultAlbumScheme"
+				bind:value={albumScheme}
+				theme={siteTheme}
+				inherit="Site ({schemeNames[data.current.scheme]})"
+				compact
+			/>
+			<p class="hint">
+				Albums following the site change with it. Each album can pick its own. The site’s theme is
+				set under <a href="/admin/appearance">Appearance</a>.
+			</p>
 		</div>
 		<div class="grid-2">
 			<div class="field">
@@ -420,6 +421,7 @@
 		gap: 1.4rem;
 		padding: clamp(1.25rem, 3vw, 2rem);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 		scroll-margin-top: 1.5rem;
 	}
@@ -522,6 +524,7 @@
 		margin-right: 0.85rem;
 		padding: 0.55rem 1rem;
 		border: 1px solid var(--text);
+		border-radius: var(--radius-sm);
 		background: transparent;
 		color: var(--text);
 		font: inherit;

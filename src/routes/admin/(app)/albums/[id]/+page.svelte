@@ -299,6 +299,7 @@
 			initial={data.form}
 			themes={data.themes}
 			siteTheme={data.siteTheme}
+			siteScheme={data.siteScheme}
 			origin={data.origin}
 			hasPassword={album.hasPassword}
 			error={form?.error ?? null}
@@ -489,6 +490,7 @@
 		gap: 0.3rem;
 		padding: 0.18rem 0.5rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		font-size: 0.68rem;
 		color: var(--text-muted);
 	}
@@ -577,6 +579,7 @@
 		margin: 0 0 1.5rem;
 		padding: 0;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		border-left: 0;
 		background: var(--bg-elevated);
 	}
@@ -672,6 +675,7 @@
 		padding: 1.5rem;
 		margin-bottom: 1.25rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 	}
 
@@ -706,6 +710,7 @@
 		gap: 1px;
 		background: var(--border);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.metrics div {

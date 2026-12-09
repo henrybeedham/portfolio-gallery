@@ -19,7 +19,7 @@ import {
 	SCHEMA_VERSION
 } from './db.js';
 import { resetSettings } from './settings.js';
-import { customThemesDir } from './themes.js';
+import { resetThemes } from './themes.js';
 import { zipResponse, type ZipFile } from './zip.js';
 import { todayIso } from '#lib/utils.js';
 
@@ -111,6 +111,7 @@ export function restoreBackup(name: string): string | null {
 	});
 	resetSettings();
 	resetInvoiceSettings();
+	resetThemes();
 	return null;
 }
 
@@ -128,7 +129,7 @@ async function filesUnder(dir: string, prefix: string): Promise<ZipFile[]> {
 
 /**
  * Everything needed to rebuild the site, as one ZIP: the database, every original photo and video,
- * the hero image and uploaded themes. Thumbnails are left out; they're made again when needed.
+ * and the hero image. Themes and uploaded fonts are in the database. Thumbnails are left out; they're made again when needed.
  */
 export async function everythingResponse(request: Request): Promise<Response> {
 	fs.mkdirSync(paths.tmp, { recursive: true });
@@ -139,8 +140,7 @@ export async function everythingResponse(request: Request): Promise<Response> {
 		const files: ZipFile[] = [
 			{ name: 'gallery.db', file: snapshot },
 			...(await filesUnder(paths.originals, 'photos/originals')),
-			...(await filesUnder(paths.site, 'site')),
-			...(await filesUnder(customThemesDir, 'themes'))
+			...(await filesUnder(paths.site, 'site'))
 		];
 		// The database copy is new each time, so this archive can't be resumed.
 		return await zipResponse(request, files, `Gallery backup ${todayIso()}.zip`, {

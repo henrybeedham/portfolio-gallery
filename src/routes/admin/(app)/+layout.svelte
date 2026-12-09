@@ -13,6 +13,7 @@
 	import DatabaseBackup from '@lucide/svelte/icons/database-backup';
 	import Aperture from '@lucide/svelte/icons/aperture';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
+	import Palette from '@lucide/svelte/icons/palette';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
 	import X from '@lucide/svelte/icons/x';
@@ -48,6 +49,7 @@
 		{ href: '/admin/lightroom', label: 'Lightroom', icon: Aperture, exact: false },
 		{ href: '/admin/widgets', label: 'Widgets', icon: Smartphone, exact: false },
 		{ href: '/admin/backups', label: 'Backups', icon: DatabaseBackup, exact: false },
+		{ href: '/admin/appearance', label: 'Appearance', icon: Palette, exact: false },
 		{ href: '/admin/settings', label: 'Settings', icon: Settings, exact: false }
 	];
 
@@ -264,6 +266,7 @@
 		min-width: 1.4rem;
 		padding: 0.05rem 0.4rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		color: var(--highlight, var(--text));
 		font-size: 0.72rem;
 		text-align: center;
@@ -279,6 +282,7 @@
 		margin-left: auto;
 		padding: 0.1rem 0.35rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		font-family: var(--font-sans);
 		font-size: 0.64rem;
 		letter-spacing: 0.06em;

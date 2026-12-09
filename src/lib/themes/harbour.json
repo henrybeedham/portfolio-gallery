@@ -1,0 +1,32 @@
+{
+	"$schema": "./theme.schema.json",
+	"name": "Harbour",
+	"description": "Cool sea-mist blue with navy type and teal accents.",
+	"order": 4,
+	"light": {
+		"colors": {
+			"bg": "#e9eff4",
+			"bg-elevated": "#f3f6f9",
+			"surface": "#dde6ed",
+			"surface-strong": "#cfdbe5",
+			"text": "#14243a",
+			"text-muted": "#3a4d63",
+			"text-subtle": "#5b6d81",
+			"border": "#ccd8e2",
+			"border-strong": "#93a6b8",
+			"overlay": "rgba(233, 239, 244, 0.84)",
+			"header-bg": "rgba(233, 239, 244, 0.78)",
+			"lightbox-bg": "rgba(243, 246, 249, 0.96)",
+			"danger": "#a8342f",
+			"danger-soft": "rgba(168, 52, 47, 0.1)",
+			"success": "#226b4a",
+			"success-soft": "rgba(34, 107, 74, 0.1)",
+			"warning": "#7f5a0a",
+			"warning-soft": "rgba(127, 90, 10, 0.1)",
+			"highlight": "#0f6e78",
+			"accent": "#164a73",
+			"accent-text": "#f3f6f9",
+			"placeholder": "#d6e0e8"
+		}
+	}
+}

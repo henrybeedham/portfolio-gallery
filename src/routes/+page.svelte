@@ -353,6 +353,7 @@
 		text-align: center;
 		color: var(--text-subtle);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.locked-feature {

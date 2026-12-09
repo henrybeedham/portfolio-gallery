@@ -61,7 +61,8 @@ const XFF_DEPTH = Math.max(1, Number(process.env.XFF_DEPTH) || 1);
 const LARGE_BODY_PATHS = [
 	/^\/admin\/api\/albums\/\d+\/upload\/?$/,
 	/^\/api\/lightroom\/albums\/\d+\/photos\/?$/,
-	/^\/admin\/settings\/?$/
+	/^\/admin\/settings\/?$/,
+	/^\/admin\/api\/fonts\/?$/
 ];
 /** Every other request body (forms, JSON) must fit in this many bytes. */
 const SMALL_BODY_LIMIT = 1024 * 1024;

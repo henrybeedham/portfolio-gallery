@@ -7,10 +7,17 @@ import { all } from './db.js';
 import { dashboard } from './dashboard.js';
 import { listBookings } from './bookings.js';
 import { getSettings } from './settings.js';
-import { getTheme, listThemes } from './themes.js';
+import { defaultVariant, getTheme, listThemes, type Theme } from './themes.js';
 import { formatMoney } from '#lib/money.js';
 import { addDays, formatJobDate, todayIso } from '#lib/utils.js';
-import type { WidgetColor, WidgetColors, WidgetData, WidgetJob, WidgetTask } from '#lib/types.js';
+import type {
+	Variant,
+	WidgetColor,
+	WidgetColors,
+	WidgetData,
+	WidgetJob,
+	WidgetTask
+} from '#lib/types.js';
 
 function parseColor(value: string | undefined, fallback: WidgetColor): WidgetColor {
 	if (!value) return fallback;
@@ -52,6 +59,26 @@ function widgetColors(colors: Record<string, string>): WidgetColors {
 	};
 }
 
+/**
+ * Every theme's colours for the widget script: `<id>-light` and `<id>-dark`, and `<id>` on its own
+ * in the site's variant. Scripts copied before themes had two sides look up `<id>`, and “auto” uses
+ * `light` and `dark`, which are the site theme's two sides.
+ */
+function widgetThemes(siteId: string, variant: Variant): WidgetData['themes'] {
+	const themes: WidgetData['themes'] = {};
+	const add = (key: string, t: Theme, v: Variant) =>
+		(themes[key] = { name: t.name, scheme: v, colors: widgetColors(t.colors[v]) });
+	for (const t of listThemes()) {
+		add(`${t.id}-light`, t, 'light');
+		add(`${t.id}-dark`, t, 'dark');
+		add(t.id, t, variant);
+	}
+	const site = getTheme(siteId);
+	if (!themes.light) add('light', site, 'light');
+	if (!themes.dark) add('dark', site, 'dark');
+	return themes;
+}
+
 function daysBetween(from: string, to: string) {
 	return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 }
@@ -67,6 +94,7 @@ export function widgetData(origin: string): WidgetData {
 	const today = todayIso();
 	const board = dashboard();
 	const theme = getTheme(settings.theme);
+	const variant = defaultVariant(settings.scheme);
 
 	// Today's jobs stay on the widget all day, not just until they start.
 	const jobs = listBookings()
@@ -138,13 +166,10 @@ export function widgetData(origin: string): WidgetData {
 		site: { title: settings.siteTitle, url: `${origin}/admin` },
 		generatedAt: new Date().toISOString(),
 		theme: theme.id,
-		scheme: theme.scheme,
-		themes: Object.fromEntries(
-			listThemes().map((t) => [
-				t.id,
-				{ name: t.name, scheme: t.scheme, colors: widgetColors(t.colors) }
-			])
-		),
+		scheme: variant,
+		siteScheme: settings.scheme,
+		themes: widgetThemes(theme.id, variant),
+		themeChoices: listThemes().map((t) => ({ id: t.id, name: t.name })),
 		jobs,
 		money: {
 			outstanding: formatMoney(money.outstanding),

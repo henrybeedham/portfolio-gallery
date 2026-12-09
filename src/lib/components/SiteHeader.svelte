@@ -146,6 +146,7 @@
 	.links a.dashboard {
 		padding: 0.55rem 0.9rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius);
 		transition: border-color 0.35s var(--ease);
 	}
 

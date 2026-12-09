@@ -2,8 +2,6 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { isAdminSession } from '#lib/server/auth.js';
 import { adminCredentials } from '#lib/server/config.js';
 import { getDb } from '#lib/server/db.js';
-import { getSettings } from '#lib/server/settings.js';
-import { getTheme, themeCss, themeVersion } from '#lib/server/themes.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
@@ -60,14 +58,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	event.locals.isAdmin = isAdminSession(event.cookies);
 
-	const response = await resolve(event, {
-		// Runs after the page's load functions, so an album page's theme (see albumPageTheme) is set.
-		transformPageChunk: ({ html }) =>
-			html
-				.replace('%gallery.theme%', () => event.locals.theme ?? getTheme(getSettings().theme).id)
-				.replace('%gallery.themesVersion%', themeVersion)
-				.replace('%gallery.themes%', themeCss)
-	});
+	const response = await resolve(event);
 
 	response.headers.set('x-frame-options', 'SAMEORIGIN');
 	response.headers.set('x-content-type-options', 'nosniff');

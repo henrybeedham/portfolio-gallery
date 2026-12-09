@@ -1,0 +1,32 @@
+{
+	"$schema": "./theme.schema.json",
+	"name": "Linen",
+	"description": "Warm linen paper with espresso type and terracotta accents.",
+	"order": 3,
+	"light": {
+		"colors": {
+			"bg": "#f6f1e9",
+			"bg-elevated": "#fbf8f3",
+			"surface": "#efe8dc",
+			"surface-strong": "#e5dccc",
+			"text": "#2b211a",
+			"text-muted": "#5a4b3f",
+			"text-subtle": "#7a6b5d",
+			"border": "#e0d6c6",
+			"border-strong": "#bfb09b",
+			"overlay": "rgba(246, 241, 233, 0.84)",
+			"header-bg": "rgba(246, 241, 233, 0.78)",
+			"lightbox-bg": "rgba(251, 248, 243, 0.96)",
+			"danger": "#a83a2c",
+			"danger-soft": "rgba(168, 58, 44, 0.1)",
+			"success": "#3d6b3a",
+			"success-soft": "rgba(61, 107, 58, 0.1)",
+			"warning": "#865c0d",
+			"warning-soft": "rgba(134, 92, 13, 0.1)",
+			"highlight": "#b4532f",
+			"accent": "#a84d2b",
+			"accent-text": "#fbf8f3",
+			"placeholder": "#ebe3d5"
+		}
+	}
+}

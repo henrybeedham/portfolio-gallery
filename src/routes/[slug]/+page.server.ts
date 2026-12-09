@@ -88,7 +88,7 @@ export const load: PageServerLoad = (event) => {
 	const base = {
 		indexable,
 		summary: access === 'ok' ? markdownSummary(album.description) : '',
-		theme: albumPageTheme(locals, album),
+		theme: albumPageTheme(album),
 		album: publicAlbum(album),
 		preview,
 		expired: albumIsExpired(album),

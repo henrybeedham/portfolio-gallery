@@ -1,7 +1,9 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { DatabaseSync, type StatementSync, type SQLInputValue } from 'node:sqlite';
 import { version } from '$app/env';
 import { writeBackup, type BackupReason } from './backup-files.js';
-import { ensureDirs, paths } from './config.js';
+import { dataDir, ensureDirs, paths } from './config.js';
 
 /** SQL, or a function for migrations that convert data. Each runs inside its own transaction. */
 type Migration = string | ((db: DatabaseSync) => void);
@@ -267,8 +269,126 @@ const MIGRATIONS: Migration[] = [
 	`ALTER TABLE invoices ADD COLUMN discount TEXT;`,
 	// 24: what the Lightroom plugin rendered a photo from (its develop and export settings, hashed),
 	// so a republish that only changes metadata can skip rendering and uploading it.
-	`ALTER TABLE photos ADD COLUMN render_fingerprint TEXT;`
+	`ALTER TABLE photos ADD COLUMN render_fingerprint TEXT;`,
+	// 25: themes become light-and-dark pairs kept in the database (themes.ts), with fonts that can be
+	// uploaded (fonts.ts). See `pairThemes` below.
+	pairThemes
 ];
+
+/**
+ * Migration 25. Themes used to be one-scheme JSON files: built-in `light`, `dark` and `green`, plus
+ * uploads in DATA_DIR/themes. Now each theme has both variants and the site, the admin and each
+ * album choose a theme and a scheme (system, light or dark).
+ *
+ * Uploaded files are copied into the `themes` table as they are (themes.ts still reads the old
+ * format), and every stored theme choice becomes a theme and a scheme: `light` and `dark` are now
+ * the two sides of `paper`, and `green` is the dark side of the new `green`.
+ */
+function pairThemes(db: DatabaseSync) {
+	db.exec(`
+		CREATE TABLE themes (
+			id TEXT PRIMARY KEY,
+			-- The theme file's JSON (src/lib/themes/README.md).
+			data TEXT NOT NULL,
+			created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+			updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+		);
+		-- Typefaces uploaded under Settings → Appearance; the bundled ones aren't stored.
+		CREATE TABLE fonts (
+			id TEXT PRIMARY KEY,
+			family TEXT NOT NULL,
+			-- 'serif' or 'sans', for the fallback fonts.
+			category TEXT NOT NULL,
+			created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+		);
+		CREATE TABLE font_files (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			font_id TEXT NOT NULL REFERENCES fonts(id) ON DELETE CASCADE,
+			-- A variable font covers a range of weights; a static one has min = max.
+			weight_min INTEGER NOT NULL,
+			weight_max INTEGER NOT NULL,
+			style TEXT NOT NULL,
+			-- 'woff2', 'woff', 'truetype' or 'opentype'.
+			format TEXT NOT NULL,
+			data BLOB NOT NULL
+		);
+		CREATE INDEX font_files_font ON font_files(font_id);
+		-- NULL follows the site's scheme.
+		ALTER TABLE albums ADD COLUMN scheme TEXT;
+	`);
+
+	// Uploaded theme files, and the scheme each was drawn in.
+	const uploaded = new Map<string, 'light' | 'dark'>();
+	const dir = path.join(dataDir, 'themes');
+	let names: string[] = [];
+	try {
+		names = fs.readdirSync(dir).filter((name) => name.endsWith('.json'));
+	} catch {
+		names = [];
+	}
+	const insert = db.prepare('INSERT OR REPLACE INTO themes (id, data) VALUES (?, ?)');
+	for (const name of names) {
+		const id = name.slice(0, -5).toLowerCase();
+		if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(id)) continue;
+		try {
+			const text = fs.readFileSync(path.join(dir, name), 'utf8');
+			const parsed = JSON.parse(text) as { scheme?: unknown };
+			insert.run(id, text);
+			uploaded.set(id, parsed.scheme === 'dark' ? 'dark' : 'light');
+		} catch {
+			// An unreadable file was already being ignored.
+		}
+	}
+
+	/** An old theme id as a new theme and scheme, or null when it should follow the site. */
+	const convert = (id: unknown): { theme: string; scheme: 'light' | 'dark' } | null => {
+		if (typeof id !== 'string' || !id) return null;
+		const scheme = uploaded.get(id);
+		if (scheme) return { theme: id, scheme };
+		if (id === 'light') return { theme: 'paper', scheme: 'light' };
+		if (id === 'dark') return { theme: 'paper', scheme: 'dark' };
+		if (id === 'green') return { theme: 'green', scheme: 'dark' };
+		return null;
+	};
+
+	const row = db.prepare(`SELECT value FROM settings WHERE key = 'site'`).get() as
+		{ value: string } | undefined;
+	if (row) {
+		const site = JSON.parse(row.value) as Record<string, unknown>;
+		const theme = convert(site.theme) ?? { theme: 'paper', scheme: 'light' };
+		site.theme = theme.theme;
+		site.scheme = theme.scheme;
+		const albums = convert(site.defaultAlbumTheme);
+		site.defaultAlbumTheme = albums?.theme ?? '';
+		site.defaultAlbumScheme = albums?.scheme ?? '';
+		db.prepare(`UPDATE settings SET value = ? WHERE key = 'site'`).run(JSON.stringify(site));
+	}
+
+	const albums = db.prepare('SELECT id, theme FROM albums WHERE theme IS NOT NULL').all() as {
+		id: number;
+		theme: string;
+	}[];
+	const setAlbum = db.prepare('UPDATE albums SET theme = ?, scheme = ? WHERE id = ?');
+	for (const album of albums) {
+		const theme = convert(album.theme);
+		setAlbum.run(theme?.theme ?? null, theme?.scheme ?? null, album.id);
+	}
+
+	// Invoices always use a theme's light side now, so only the id changes.
+	const invoiceStyle = (id: string) => convert(id)?.theme ?? 'paper';
+	for (const style of ['light', 'dark', 'green']) {
+		if (!uploaded.has(style)) {
+			db.prepare('UPDATE invoices SET style = ? WHERE style = ?').run(invoiceStyle(style), style);
+		}
+	}
+	const invoicing = db.prepare(`SELECT value FROM settings WHERE key = 'invoicing'`).get() as
+		{ value: string } | undefined;
+	if (invoicing) {
+		const value = JSON.parse(invoicing.value) as Record<string, unknown>;
+		if (typeof value.style === 'string') value.style = invoiceStyle(value.style);
+		db.prepare(`UPDATE settings SET value = ? WHERE key = 'invoicing'`).run(JSON.stringify(value));
+	}
+}
 
 /** The schema version this build of the app expects. */
 export const SCHEMA_VERSION = BASELINE_VERSION + MIGRATIONS.length;

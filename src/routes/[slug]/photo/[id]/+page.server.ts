@@ -34,7 +34,7 @@ export const load: PageServerLoad = ({ params, url, cookies, locals, setHeaders 
 	const offset = Math.max(0, index - 1);
 
 	return {
-		theme: albumPageTheme(locals, album),
+		theme: albumPageTheme(album),
 		indexable,
 		album: {
 			id: album.id,

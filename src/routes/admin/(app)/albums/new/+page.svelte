@@ -28,6 +28,7 @@
 		initial={data.defaults}
 		themes={data.themes}
 		siteTheme={data.siteTheme}
+		siteScheme={data.siteScheme}
 		origin={data.origin}
 		error={form?.error ?? null}
 		errorField={form?.field ?? null}

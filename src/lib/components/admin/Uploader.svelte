@@ -309,6 +309,7 @@
 		margin-bottom: 1.25rem;
 		padding: 0.75rem 1rem;
 		border: 1px solid var(--danger);
+		border-radius: var(--radius);
 		background: var(--danger-soft);
 		color: var(--danger);
 		font-size: 0.85rem;

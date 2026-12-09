@@ -1,10 +1,10 @@
 /**
- * Draws invoices as PDFs with PDFKit, in the colours of the invoice's theme (see themes.ts) and the
- * site's typefaces: Playfair Display for headings and Inter for everything else.
+ * Draws invoices as PDFs with PDFKit, in the colours of the light side of the invoice's theme (see
+ * themes.ts) and the site's heading and body fonts (fonts.ts).
  */
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import PDFDocument from 'pdfkit';
+import { defaultFontForPdf, fontForPdf, fontsStamp } from './fonts.js';
+import { getSettings } from './settings.js';
 import { getTheme } from './themes.js';
 import {
 	discountAmount,
@@ -17,30 +17,33 @@ import {
 import type { InvoiceDocument } from '#lib/types.js';
 import { formatShortDay } from '#lib/utils.js';
 
-const require = createRequire(import.meta.url);
-
-// PDFKit can't read WOFF2, so the static WOFF files are used.
-const FONT_FILES = {
-	serif: '@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff',
-	sans: '@fontsource/inter/files/inter-latin-400-normal.woff',
-	medium: '@fontsource/inter/files/inter-latin-500-normal.woff',
-	semibold: '@fontsource/inter/files/inter-latin-600-normal.woff'
+// PDFKit can't read WOFF2, so the static WOFF files are used (or an upload's TTF, OTF or WOFF).
+const FONT_ROLES = {
+	serif: { role: 'heading', weight: 400 },
+	sans: { role: 'body', weight: 400 },
+	medium: { role: 'body', weight: 500 },
+	semibold: { role: 'body', weight: 600 }
 } as const;
 
-type FontName = keyof typeof FONT_FILES;
+type FontName = keyof typeof FONT_ROLES;
 
-let fonts: Record<FontName, Buffer> | undefined;
+let fonts: { key: string; files: Record<FontName, Buffer> } | undefined;
 
+/** The site's fonts, or the defaults where an uploaded font has no file PDFKit can read. */
 function loadFonts() {
-	if (!fonts) {
-		fonts = Object.fromEntries(
-			Object.entries(FONT_FILES).map(([name, file]) => [
-				name,
-				fs.readFileSync(require.resolve(file))
-			])
+	const { headingFont, bodyFont } = getSettings();
+	const key = `${headingFont}|${bodyFont}|${fontsStamp()}`;
+	if (fonts?.key !== key) {
+		const files = Object.fromEntries(
+			Object.entries(FONT_ROLES).map(([name, { role, weight }]) => {
+				const id = role === 'heading' ? headingFont : bodyFont;
+				const fallback = role === 'heading' ? 'playfair-display' : 'inter';
+				return [name, fontForPdf(id, weight, fallback) ?? defaultFontForPdf(role, weight)];
+			})
 		) as Record<FontName, Buffer>;
+		fonts = { key, files };
 	}
-	return fonts;
+	return fonts.files;
 }
 
 /* ---------------------------------------------------------------- colours */

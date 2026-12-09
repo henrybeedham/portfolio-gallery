@@ -1,23 +1,34 @@
 /**
- * The site's icons (browser tab, Home Screen, notifications): the site title's initials in
- * Playfair Display, drawn in a theme's colours so they follow the site theme, or an album's own
- * theme on its pages. PNGs are rendered from the same SVG with sharp and kept in memory; the
- * version in the URL (`iconUrl` in themes.ts) changes when the colours or the initials do.
+ * The site's icons (browser tab, Home Screen, notifications): the site title's initials in the
+ * heading font, drawn in a theme's colours so they follow the site theme, or an album's own theme on
+ * its pages. PNGs are rendered from the same SVG with sharp and kept in memory; the version in the
+ * URL (`iconUrl` in themes.ts) changes when the colours, the font or the initials do.
  */
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import * as fontkit from 'fontkit';
 import sharp from 'sharp';
 import { getSettings } from './settings.js';
-import { themeVersion, type Theme } from './themes.js';
+import { DEFAULT_HEADING_FONT, defaultFontForPdf, fontForPdf, fontsStamp } from './fonts.js';
+import { appearanceVersion, type Theme } from './themes.js';
+import type { Scheme, Variant } from '#lib/types.js';
 import { siteInitials } from '#lib/utils.js';
 
-const require = createRequire(import.meta.url);
+/** The heading font as fontkit can read it (not WOFF2), or the default when an upload is only WOFF2. */
+const fonts = new Map<string, fontkit.Font>();
 
-/** The same static file the invoices use (fontkit, like PDFKit, can't read WOFF2). */
-const FONT_FILE = '@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff';
-
-let font: fontkit.Font | undefined;
+function headingFont(): { id: string; font: fontkit.Font } {
+	// Uploaded fonts can be replaced under the same id, so the stamp is part of the key.
+	const id = `${getSettings().headingFont}:${fontsStamp()}`;
+	let font = fonts.get(id);
+	if (!font) {
+		if (fonts.size > 20) fonts.clear();
+		const data =
+			fontForPdf(getSettings().headingFont, 400, DEFAULT_HEADING_FONT) ??
+			defaultFontForPdf('heading', 400);
+		font = fontkit.create(data) as fontkit.Font;
+		fonts.set(id, font);
+	}
+	return { id, font };
+}
 
 /** Capital letters stand this tall on the 64-unit square, and the monogram at most this wide. */
 const CAP_HEIGHT = 21.94;
@@ -29,9 +40,10 @@ const monograms = new Map<string, string>();
 
 /** The initials as one SVG path on the 64-unit square, centred on their capital height. */
 function monogramPath(initials: string): string {
-	let d = monograms.get(initials);
+	const { id, font } = headingFont();
+	const key = `${id}:${initials}`;
+	let d = monograms.get(key);
 	if (d === undefined) {
-		font ??= fontkit.create(fs.readFileSync(require.resolve(FONT_FILE)));
 		const run = font.layout(initials);
 		const width = run.bbox.maxX - run.bbox.minX + TRACKING * (run.glyphs.length - 1);
 		const scale = Math.min(CAP_HEIGHT / font.capHeight, width > 0 ? MAX_WIDTH / width : Infinity);
@@ -56,7 +68,7 @@ function monogramPath(initials: string): string {
 			})
 			.join('')
 			.replace(/-?\d+\.\d+/g, (n) => String(Math.round(Number(n) * 100) / 100));
-		monograms.set(initials, d);
+		monograms.set(key, d);
 	}
 	return d;
 }
@@ -70,35 +82,48 @@ export function iconInitials() {
  * The favicon has rounded corners of its own. The PNGs fill the square, because iOS and Android
  * round or mask Home Screen icons themselves.
  */
-export function iconSvg(theme: Theme, rounded: boolean): string {
-	const { colors } = theme;
+function iconColors(colors: Record<string, string>) {
 	// Theme colours are checked against a strict pattern when themes load (no quotes or brackets).
-	const bg = colors['bg-elevated'] ?? colors.bg ?? '#ffffff';
-	const text = colors.text ?? '#000000';
-	const frame = colors.highlight
-		? `stroke="${colors.highlight}" stroke-opacity="0.7"`
-		: `stroke="${text}" stroke-opacity="0.3"`;
+	return {
+		bg: colors['bg-elevated'] ?? colors.bg ?? '#ffffff',
+		text: colors.text ?? '#000000',
+		frame: colors.highlight ?? colors.text ?? '#000000',
+		frameOpacity: colors.highlight ? 0.7 : 0.3
+	};
+}
+
+/** The icon as SVG. A `system` icon carries both variants and follows the device's appearance. */
+export function iconSvg(theme: Theme, scheme: Scheme, rounded: boolean): string {
+	const light = iconColors(theme.colors[scheme === 'dark' ? 'dark' : 'light']);
+	const dark = iconColors(theme.colors.dark);
+	const rules = (c: ReturnType<typeof iconColors>) =>
+		`.b{fill:${c.bg}}.t{fill:${c.text}}.f{stroke:${c.frame};stroke-opacity:${c.frameOpacity}}`;
+	const style =
+		scheme === 'system'
+			? `${rules(light)}@media (prefers-color-scheme: dark){${rules(dark)}}`
+			: rules(light);
 	const inset = rounded ? 4 : 5;
 	return (
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-		`<rect width="64" height="64" rx="${rounded ? 12 : 0}" fill="${bg}"/>` +
-		`<rect x="${inset}" y="${inset}" width="${64 - inset * 2}" height="${64 - inset * 2}" rx="${rounded ? 9 : 8}" fill="none" ${frame} stroke-width="1"/>` +
-		`<path fill="${text}" d="${monogramPath(iconInitials())}"/>` +
+		`<style>${style}</style>` +
+		`<rect class="b" width="64" height="64" rx="${rounded ? 12 : 0}"/>` +
+		`<rect class="f" x="${inset}" y="${inset}" width="${64 - inset * 2}" height="${64 - inset * 2}" rx="${rounded ? 9 : 8}" fill="none" stroke-width="1"/>` +
+		`<path class="t" d="${monogramPath(iconInitials())}"/>` +
 		`</svg>`
 	);
 }
 
 const pngs = new Map<string, Promise<Buffer>>();
 
-export function iconPng(theme: Theme, size: number): Promise<Buffer> {
-	const key = `${theme.id}:${themeVersion()}:${iconInitials()}:${size}`;
+export function iconPng(theme: Theme, variant: Variant, size: number): Promise<Buffer> {
+	const key = `${theme.id}:${variant}:${appearanceVersion()}:${iconInitials()}:${size}`;
 	let png = pngs.get(key);
 	if (!png) {
 		// Old versions of a theme are never asked for again once pages reload, so start afresh.
 		if (pngs.size > 60) pngs.clear();
-		png = sharp(Buffer.from(iconSvg(theme, false)), { density: (72 * size) / 64 })
+		png = sharp(Buffer.from(iconSvg(theme, variant, false)), { density: (72 * size) / 64 })
 			.resize(size, size)
-			.flatten({ background: theme.colors.bg ?? '#ffffff' })
+			.flatten({ background: theme.colors[variant].bg ?? '#ffffff' })
 			.png()
 			.toBuffer();
 		png.catch(() => pngs.delete(key));

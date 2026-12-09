@@ -194,10 +194,10 @@
 			</div>
 			<div class="field">
 				<span class="label">Style</span>
-				<ThemePicker themes={data.themes} name="style" bind:value={style} compact />
+				<ThemePicker themes={data.themes} name="style" bind:value={style} scheme="light" compact />
 				<p class="hint">
-					Independent of the site theme, and can be changed on each invoice. New styles come from
-					the same theme files as the site.
+					Independent of the site theme, and can be changed on each invoice. Invoices use the
+					theme’s light side, in the site’s fonts; themes are made under Appearance.
 				</p>
 			</div>
 		</section>

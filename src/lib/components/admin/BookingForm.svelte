@@ -340,6 +340,7 @@
 		gap: 0.5rem;
 		padding: 0.7rem 0.85rem;
 		border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
+		border-radius: var(--radius);
 		background: var(--warning-soft);
 		color: var(--warning);
 		font-size: 0.88rem;

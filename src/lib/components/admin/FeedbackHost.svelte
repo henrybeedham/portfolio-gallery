@@ -115,6 +115,7 @@
 		padding: 1.75rem;
 		background: var(--bg-elevated);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
 	}
 

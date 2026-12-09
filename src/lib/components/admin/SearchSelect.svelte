@@ -158,6 +158,7 @@
 		overflow-y: auto;
 		list-style: none;
 		border: 1px solid var(--text);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 		color: var(--text);
 	}

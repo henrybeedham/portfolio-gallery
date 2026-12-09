@@ -127,6 +127,7 @@
 		width: min(100vw - 2rem, 420px);
 		padding: clamp(2rem, 6vw, 3rem);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 	}
 

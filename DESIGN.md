@@ -11,7 +11,7 @@ A portable design system extracted from my photography gallery. Hand this file t
 Quiet, editorial and print-inspired, like a well-made photo book or a gallery wall label. The content (photos, words, data) is the hero; the interface stays out of the way.
 
 - **Warm, not white.** Backgrounds are paper and ink, never pure `#fff` on `#000`.
-- **Square and hairline.** `border-radius: 0` everywhere (spinners and avatars are the only circles). Structure comes from 1px borders and space, not shadows or fills.
+- **Square and hairline.** Square corners by default (spinners and avatars are the only circles). Structure comes from 1px borders and space, not shadows or fills. The owner can round corners under Appearance, so boxes use `border-radius: var(--radius)` (`--radius-sm` for chips and badges), which is `0` unless they do; photos always stay square.
 - **Serif for voice, sans for function.** Headings are a high-contrast serif at weight 400. UI labels are small, uppercase sans with wide letter-spacing.
 - **Generous space.** Big fluid section padding, narrow text measures and a lot of air.
 - **Slow and soft motion.** Long eased fades and gentle scales. Nothing bounces.
@@ -21,7 +21,7 @@ Quiet, editorial and print-inspired, like a well-made photo book or a gallery wa
 
 ## 2. Colour tokens
 
-Always reference colours through CSS custom properties. Never hard-code a hex value in a component (the lightbox's fixed dark chrome is the one exception). Three themes are switched by `data-theme` on `<html>`.
+Always reference colours through CSS custom properties. Never hard-code a hex value in a component (the lightbox's fixed dark chrome is the one exception). Each theme has a light and a dark side; a page gets its theme's colours as a `<style>` in `<head>`, with a `prefers-color-scheme` block when it follows the device. The table shows Paper's light and dark sides and Green's dark side.
 
 | Token             | Light (default) | Dark                      | Green                     | Use                                        |
 | ----------------- | --------------- | ------------------------- | ------------------------- | ------------------------------------------ |
@@ -47,7 +47,7 @@ Always reference colours through CSS custom properties. Never hard-code a hex va
 
 **The highlight rule.** Some themes define `--highlight`. Wherever the design would use "ink" as an emphasis colour (solid buttons, button hover fills, eyebrows, focus rings, text selection), write `var(--highlight, var(--text))` (or `var(--highlight, var(--text-muted))` for eyebrows). Light and dark stay monochrome, and green picks up gold automatically.
 
-**Per-album themes.** An album can use a whole theme of its own rather than the site's. Its pages swap `data-theme` on `<html>`, so every token above changes together; don't override single tokens inline.
+**Per-album themes.** An album can use a whole theme of its own rather than the site's. Its pages get that theme's tokens on `:root`, so every token above changes together; don't override single tokens inline.
 
 **Soft tints.** Mix colours with `color-mix(in srgb, var(--x) N%, transparent)` instead of inventing new rgba values.
 
@@ -60,7 +60,7 @@ Always reference colours through CSS custom properties. Never hard-code a hex va
 --font-sans: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 ```
 
-Self-host both fonts (e.g. `@fontsource-variable/inter`, `@fontsource-variable/playfair-display`) and don't load them from Google at runtime.
+These are the defaults; the owner can choose other self-hosted fonts under Appearance, so always use `var(--font-serif)` and `var(--font-sans)`. Never load fonts from Google at runtime.
 
 **Base:** `body` is 15px, line-height 1.65, sans, antialiased, `text-rendering: optimizeLegibility`.
 
@@ -416,4 +416,4 @@ button { font: inherit; color: inherit; }
 .fade-up { animation: fade-up 0.8s var(--ease) both; }
 ```
 
-Set the theme on `<html data-theme="light|dark|green">`. Render it on the server so the page doesn't flash on load.
+Render the theme's tokens on the server (a `<style>` on `:root` in `<head>`) so the page doesn't flash on load.

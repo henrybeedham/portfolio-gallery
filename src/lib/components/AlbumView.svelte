@@ -675,6 +675,7 @@
 		text-transform: uppercase;
 		padding: 0.2rem 0.5rem;
 		border: 1px solid var(--warning);
+		border-radius: var(--radius-sm);
 		color: var(--warning);
 	}
 
@@ -700,6 +701,7 @@
 		gap: 0.6rem;
 		padding: 0.4rem 0.75rem;
 		border: 1px solid var(--expiry-border);
+		border-radius: var(--radius-sm);
 		color: var(--expiry-color);
 		transition:
 			color 0.6s ease,
@@ -803,6 +805,7 @@
 		height: 32px;
 		padding: 0 0.95rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		background: transparent;
 		font-size: 0.66rem;
 		font-weight: 500;
@@ -1016,6 +1019,7 @@
 		gap: 1rem;
 		padding: 5rem 1rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		color: var(--text-muted);
 		text-align: center;
 	}
