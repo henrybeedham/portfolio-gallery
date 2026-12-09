@@ -1,10 +1,6 @@
-type ToastKind = 'success' | 'error' | 'info';
+import { toast } from 'svelte-sonner';
 
-interface Toast {
-	id: number;
-	message: string;
-	kind: ToastKind;
-}
+type ToastKind = 'success' | 'error' | 'info';
 
 interface ConfirmRequest {
 	title: string;
@@ -14,22 +10,18 @@ interface ConfirmRequest {
 	resolve: (value: boolean) => void;
 }
 
-let nextId = 1;
-
 class Feedback {
-	toasts = $state<Toast[]>([]);
 	confirmation = $state<ConfirmRequest | null>(null);
 
+	/** A toast (svelte-sonner, shown by FeedbackHost). */
 	toast(message: string, kind: ToastKind = 'success') {
-		const id = nextId++;
-		this.toasts.push({ id, message, kind });
-		setTimeout(() => this.dismiss(id), kind === 'error' ? 6000 : 3500);
+		const options = { duration: kind === 'error' ? 6000 : 3500, closeButton: true };
+		if (kind === 'error') toast.error(message, options);
+		else if (kind === 'info') toast.info(message, options);
+		else toast.success(message, options);
 	}
 
-	dismiss(id: number) {
-		this.toasts = this.toasts.filter((toast) => toast.id !== id);
-	}
-
+	/** A confirmation dialog (an alert dialog in FeedbackHost); resolves true when confirmed. */
 	confirm(options: {
 		title: string;
 		message: string;

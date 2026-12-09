@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge, type BadgeVariant } from '#lib/components/ui/badge/index.js';
 	import type { BookingStatus, InvoiceState, PaymentState } from '#lib/types.js';
 
 	type State = PaymentState | InvoiceState | BookingStatus;
@@ -17,16 +18,14 @@
 		cancelled: 'Cancelled'
 	};
 
-	const tone: Partial<Record<State, string>> = {
-		paid: 'ok',
-		confirmed: 'ok',
-		'part-paid': 'warn',
-		tentative: 'warn',
-		overdue: 'danger',
-		cancelled: 'danger'
+	const tone: Partial<Record<State, BadgeVariant>> = {
+		paid: 'success',
+		confirmed: 'success',
+		'part-paid': 'warning',
+		tentative: 'warning',
+		overdue: 'destructive',
+		cancelled: 'destructive'
 	};
 </script>
 
-<svelte:element this={href ? 'a' : 'span'} {href} class="ui-badge {tone[state] ?? ''}">
-	{labels[state]}
-</svelte:element>
+<Badge {href} variant={tone[state] ?? 'outline'}>{labels[state]}</Badge>
