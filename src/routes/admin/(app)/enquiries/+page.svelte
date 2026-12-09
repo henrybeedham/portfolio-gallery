@@ -278,7 +278,7 @@
 	}
 
 	dt {
-		font-size: 0.68rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;

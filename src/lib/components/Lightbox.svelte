@@ -247,21 +247,33 @@
 		--btn-border: #f3eee6;
 	}
 
+	/* Controls over the photo are clear Liquid Glass with a dimming layer (materials.md). */
+	.icon,
+	.nav {
+		border: 1px solid rgba(255, 255, 255, 0.18);
+		border-radius: 50%;
+		background: var(--glass-clear);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+	}
+
 	.icon {
 		display: grid;
 		place-items: center;
 		width: 44px;
 		height: 44px;
-		border: 0;
-		background: none;
 		color: inherit;
 		cursor: pointer;
-		opacity: 0.8;
-		transition: opacity 0.2s;
+		opacity: 0.9;
+		transition:
+			opacity 0.2s,
+			background-color 0.2s;
 	}
 
 	.icon:hover {
 		opacity: 1;
+		background: rgba(0, 0, 0, 0.5);
 	}
 
 	.stage {
@@ -292,13 +304,11 @@
 		translate: 0 -50%;
 		display: grid;
 		place-items: center;
-		width: 56px;
-		height: 96px;
-		border: 0;
-		background: none;
+		width: 52px;
+		height: 52px;
 		color: inherit;
 		cursor: pointer;
-		opacity: 0.65;
+		opacity: 0.8;
 		transition:
 			opacity 0.2s,
 			transform 0.25s var(--ease);

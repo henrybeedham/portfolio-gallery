@@ -13,6 +13,7 @@ Quiet, editorial and print-inspired, like a well-made photo book or a gallery wa
 - **Warm, not white.** Backgrounds are paper and ink, never pure `#fff` on `#000`.
 - **Square and hairline.** Square corners by default (spinners and avatars are the only circles). Structure comes from 1px borders and space, not shadows or fills. The owner can round corners under Appearance, so boxes use `border-radius: var(--radius)` (`--radius-sm` for chips and badges), which is `0` unless they do; photos always stay square.
 - **Serif for voice, sans for function.** Headings are a high-contrast serif at weight 400. UI labels are small, uppercase sans with wide letter-spacing.
+- **Glass for controls, never for content.** The bars, menus and dialogs that float over the page are Liquid Glass (a blurred, translucent fill with a hairline of light along the top), using the `--glass-*` properties in `app.css`. Cards, photos and panels stay solid.
 - **Generous space.** Big fluid section padding, narrow text measures and a lot of air.
 - **Slow and soft motion.** Long eased fades and gentle scales. Nothing bounces.
 - **Monochrome first.** The "accent" is the text colour itself, except in themes that define a highlight (see the green theme).
@@ -85,9 +86,9 @@ These are the defaults; the owner can choose other self-hosted fonts under Appea
 | `.eyebrow`          | `0.7rem`  | `0.2em`  — colour `var(--highlight, var(--text-muted))` |
 | Nav links           | `0.7rem`  | `0.22em` |
 | Buttons             | `0.72rem` | `0.18em` |
-| Small buttons/chips | `0.66rem` | `0.14–0.15em` |
-| Form labels         | `0.68rem` | `0.16em` — `--text-muted` |
-| Table headers       | `0.64rem` | `0.16em` — `--text-subtle` |
+| Small buttons/chips | `0.6875rem` (11px, the minimum) | `0.14–0.15em` |
+| Form labels         | `0.6875rem` | `0.16em` — `--text-muted` |
+| Table headers       | `0.6875rem` | `0.16em` — `--text-subtle` |
 
 Every section heading follows the same pattern: **eyebrow above, serif title below** (≈0.75rem gap).
 

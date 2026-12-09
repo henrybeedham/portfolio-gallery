@@ -33,6 +33,6 @@
 	}
 
 	.link {
-		font-size: 0.65rem;
+		font-size: 0.6875rem;
 	}
 </style>

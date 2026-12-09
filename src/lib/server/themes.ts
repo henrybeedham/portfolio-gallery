@@ -203,7 +203,10 @@ function storedRows() {
 
 function build(): Cache {
 	const raw = new Map<string, { file: ThemeFile; source: Theme['source'] }>();
-	for (const [id, file] of builtIns) if (ID.test(id)) raw.set(id, { file, source: 'built-in' });
+	const hidden = new Set(hiddenBuiltIns());
+	for (const [id, file] of builtIns) {
+		if (ID.test(id) && !hidden.has(id)) raw.set(id, { file, source: 'built-in' });
+	}
 	for (const row of storedRows()) {
 		try {
 			raw.set(row.id, {
@@ -309,8 +312,8 @@ export function isScheme(value: unknown): value is Scheme {
 
 /** The settings that change how pages look, besides each page's theme. */
 function appearanceSettings(settings: SiteSettings) {
-	const { headingFont, bodyFont, radius, contrast, textSize, density, siteTitle } = settings;
-	return { headingFont, bodyFont, radius, contrast, textSize, density, siteTitle };
+	const { headingFont, bodyFont, radius, contrast, textSize, density, glass, siteTitle } = settings;
+	return { headingFont, bodyFont, radius, contrast, textSize, density, glass, siteTitle };
 }
 
 interface Appearance {
@@ -345,7 +348,8 @@ function currentAppearance(): Appearance {
 		fontCss(settings.headingFont, settings.bodyFont, version) +
 		`\n:root{--radius:${radius}px;--radius-sm:${Math.round(radius * 0.6 * 10) / 10}px;` +
 		`--text-scale:${Math.round((settings.textSize / 15) * 1000) / 1000};` +
-		`--density:${DENSITY[settings.density] ?? 1}}`;
+		`--density:${DENSITY[settings.density] ?? 1};` +
+		`--glass:${Math.max(0, Math.min(100, settings.glass)) / 100}}`;
 	appearance = { settings, version, interfaceCss, pages: new Map() };
 	return appearance;
 }
@@ -601,10 +605,48 @@ export function importTheme(id: string, text: string) {
 }
 
 /** Deletes a theme made or imported here. A built-in theme it replaced comes back. */
-export function deleteTheme(id: string): boolean {
-	const changed = run('DELETE FROM themes WHERE id = ?', id).changes > 0;
-	if (changed) resetThemes();
-	return changed;
+/** Built-in themes the owner has deleted. They stay in the app and can be restored. */
+export function hiddenBuiltIns(): string[] {
+	const row = get<{ value: string }>(`SELECT value FROM settings WHERE key = 'hidden-themes'`);
+	try {
+		const ids = row ? JSON.parse(row.value) : [];
+		return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string' && builtIns.has(id)) : [];
+	} catch {
+		return [];
+	}
+}
+
+function setHiddenBuiltIns(ids: string[]) {
+	run(
+		`INSERT INTO settings (key, value) VALUES ('hidden-themes', ?)
+		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		JSON.stringify([...new Set(ids)])
+	);
+	resetThemes();
+}
+
+/** Brings back every deleted built-in theme. */
+export function restoreBuiltIns() {
+	setHiddenBuiltIns([]);
+}
+
+type DeleteResult = 'deleted' | 'not-found' | 'last';
+
+/**
+ * Deletes a theme. One made or imported here is removed (a built-in theme it replaced comes back);
+ * a built-in theme is hidden until restored. The last remaining theme can't be deleted.
+ */
+export function deleteTheme(id: string): DeleteResult {
+	const theme = current().byId.get(id);
+	if (!theme) return 'not-found';
+	if (current().themes.length <= 1 && theme.source !== 'replaced') return 'last';
+	if (theme.source === 'built-in') {
+		setHiddenBuiltIns([...hiddenBuiltIns(), id]);
+		return 'deleted';
+	}
+	run('DELETE FROM themes WHERE id = ?', id);
+	resetThemes();
+	return 'deleted';
 }
 
 export function isThemeId(id: string) {

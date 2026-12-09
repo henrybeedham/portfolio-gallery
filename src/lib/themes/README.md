@@ -20,7 +20,8 @@ editor asks for three colours per side (background, text and accent) and works o
 live preview and contrast checks. **Advanced** sets any single colour by hand. A side you don't
 design is generated from the other one and follows it.
 
-Built-in themes are read-only; duplicate one to change it. Themes made or imported in the app are
+Built-in themes can't be edited; duplicate one to change it. Deleting a built-in theme hides it
+until **Restore Built-in Themes** brings it back. Themes made or imported in the app are
 kept in the database, so backups include them.
 
 ## Theme files

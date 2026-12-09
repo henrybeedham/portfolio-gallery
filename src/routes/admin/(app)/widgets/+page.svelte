@@ -303,7 +303,7 @@
 					</button>
 				{/each}
 			</div>
-			<div class="segmented" role="radiogroup" aria-label="Colours">
+			<div class="segmented wrap" role="radiogroup" aria-label="Colours">
 				{#each themeChoices as choice (choice.id)}
 					<button
 						role="radio"
@@ -517,45 +517,6 @@
 	.controls {
 		display: grid;
 		gap: 0.75rem;
-	}
-
-	.segmented {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		width: fit-content;
-		max-width: 100%;
-	}
-
-	.segmented button {
-		padding: 0.55rem 0.9rem;
-		border: 0;
-		border-right: 1px solid var(--border);
-		background: none;
-		color: var(--text-muted);
-		font: inherit;
-		font-size: 0.66rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		cursor: pointer;
-		transition:
-			background-color 0.2s var(--ease),
-			color 0.2s var(--ease);
-	}
-
-	.segmented button:last-child {
-		border-right: 0;
-	}
-
-	.segmented button:hover {
-		color: var(--text);
-	}
-
-	.segmented button.active {
-		background: var(--surface);
-		color: var(--text);
 	}
 
 	.options {

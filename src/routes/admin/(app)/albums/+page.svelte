@@ -318,6 +318,7 @@
 		width: 56px;
 		height: 56px;
 		overflow: hidden;
+		border-radius: var(--radius-sm);
 		background: var(--placeholder);
 		color: var(--text-subtle);
 	}
@@ -357,6 +358,7 @@
 		place-items: center;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
+		border-radius: var(--photo-radius);
 		background: var(--placeholder);
 		color: var(--text-subtle);
 	}

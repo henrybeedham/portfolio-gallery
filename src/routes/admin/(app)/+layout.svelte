@@ -150,8 +150,6 @@
 
 		.sidebar {
 			position: fixed !important;
-			left: 0;
-			bottom: 0;
 			z-index: 90;
 			width: min(280px, 85vw);
 			transform: translateX(-100%);
@@ -161,10 +159,25 @@
 				visibility 0s linear 0.3s;
 		}
 
+		/* The drawer floats over the page, so it's Liquid Glass (regular: it's full of text). */
+		.admin .sidebar {
+			top: 0.5rem;
+			bottom: 0.5rem;
+			left: 0.5rem;
+			height: auto;
+			border: 1px solid var(--glass-edge);
+			border-radius: calc(var(--radius) * 1.5);
+			background: var(--glass-fill);
+			-webkit-backdrop-filter: var(--glass-blur);
+			backdrop-filter: var(--glass-blur);
+		}
+
 		.sidebar.open {
 			transform: none;
 			visibility: visible;
-			box-shadow: 20px 0 60px rgba(0, 0, 0, 0.15);
+			box-shadow:
+				var(--glass-shine),
+				20px 0 60px rgba(0, 0, 0, 0.15);
 			transition: transform 0.3s var(--ease);
 		}
 	}
@@ -214,9 +227,10 @@
 		right: 1rem;
 		display: grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 		border: 0;
+		border-radius: var(--radius);
 		background: none;
 		cursor: pointer;
 	}
@@ -238,14 +252,16 @@
 		gap: 0.15rem;
 	}
 
+	/* Sidebar rows (sidebars.md): rounded with the corner setting, the current one filled. */
 	.nav-link {
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
 		width: 100%;
-		padding: 0.7rem 0.75rem;
+		min-height: 40px;
+		padding: 0.55rem 0.75rem;
 		border: 0;
-		border-left: 2px solid transparent;
+		border-radius: var(--radius);
 		background: none;
 		color: var(--text-muted);
 		font-size: 0.88rem;
@@ -273,9 +289,13 @@
 	}
 
 	.nav-link.active {
-		background: var(--surface);
+		background: color-mix(in srgb, var(--highlight, var(--text)) 13%, transparent);
 		color: var(--text);
-		border-left-color: var(--text);
+		font-weight: 500;
+	}
+
+	.nav-link.active :global(svg) {
+		color: var(--highlight, var(--text));
 	}
 
 	.search kbd {
@@ -284,7 +304,7 @@
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-sm);
 		font-family: var(--font-sans);
-		font-size: 0.64rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.06em;
 		color: var(--text-subtle);
 	}
@@ -314,18 +334,19 @@
 		gap: 0.75rem;
 		height: 60px;
 		padding: 0 0.75rem;
-		border-bottom: 1px solid var(--border);
-		background: var(--header-bg);
-		backdrop-filter: blur(14px);
-		-webkit-backdrop-filter: blur(14px);
+		border-bottom: 1px solid var(--glass-edge);
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
 	}
 
 	.menu-button {
 		display: grid;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: 44px;
+		height: 44px;
 		border: 0;
+		border-radius: var(--radius);
 		background: none;
 		cursor: pointer;
 	}

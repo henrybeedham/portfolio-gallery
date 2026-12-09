@@ -114,8 +114,7 @@
 		outline: 1px solid var(--highlight, var(--text));
 	}
 
-	.card:has(input:focus-visible),
-	.segmented label:has(input:focus-visible) {
+	.card:has(input:focus-visible) {
 		outline: 1px solid var(--highlight, var(--text));
 		outline-offset: 3px;
 	}
@@ -123,40 +122,5 @@
 	.card-label {
 		text-align: center;
 		font-size: 0.82rem;
-	}
-
-	.segmented {
-		display: inline-flex;
-		flex-wrap: wrap;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		overflow: hidden;
-	}
-
-	.segmented label {
-		position: relative;
-		padding: 0.5rem 0.9rem;
-		font-size: 0.66rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-		cursor: pointer;
-		transition:
-			background 0.2s var(--ease),
-			color 0.2s var(--ease);
-	}
-
-	.segmented label + label {
-		border-left: 1px solid var(--border-strong);
-	}
-
-	.segmented label:hover {
-		color: var(--text);
-	}
-
-	.segmented label.checked {
-		background: var(--accent);
-		color: var(--accent-text);
 	}
 </style>

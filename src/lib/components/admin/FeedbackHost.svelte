@@ -72,16 +72,23 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
-		padding: 0.8rem 0.9rem;
-		background: var(--text);
-		color: var(--bg);
+		padding: 0.7rem 0.7rem 0.7rem 1rem;
+		border: 1px solid var(--glass-edge);
+		border-radius: calc(var(--radius) * 1.5);
+		/* Toasts float over everything, so they're Liquid Glass. */
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		color: var(--text);
 		font-size: 0.86rem;
-		box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+		box-shadow:
+			var(--glass-shine),
+			0 14px 40px rgba(0, 0, 0, 0.18);
 	}
 
 	.toast.error {
-		background: var(--danger);
-		color: #fff;
+		color: var(--danger);
+		border-color: color-mix(in srgb, var(--danger) 45%, transparent);
 	}
 
 	.toast span {
@@ -91,7 +98,10 @@
 	.toast button {
 		display: grid;
 		place-items: center;
+		min-width: 32px;
+		min-height: 32px;
 		border: 0;
+		border-radius: var(--radius-sm);
 		background: none;
 		color: inherit;
 		opacity: 0.7;
@@ -105,18 +115,21 @@
 		display: grid;
 		place-items: center;
 		padding: 1rem;
-		background: rgba(20, 18, 15, 0.45);
-		backdrop-filter: blur(4px);
-		-webkit-backdrop-filter: blur(4px);
+		background: rgba(20, 18, 15, 0.35);
 	}
 
 	.dialog {
 		width: min(100%, 420px);
 		padding: 1.75rem;
-		background: var(--bg-elevated);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+		/* An alert is text-heavy, so the regular glass, as solid as the setting allows plus a little. */
+		background: color-mix(in srgb, var(--bg-elevated) 88%, var(--glass-fill));
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		border: 1px solid var(--glass-edge);
+		border-radius: calc(var(--radius) * 1.5);
+		box-shadow:
+			var(--glass-shine),
+			0 30px 80px rgba(0, 0, 0, 0.25);
 	}
 
 	h2 {

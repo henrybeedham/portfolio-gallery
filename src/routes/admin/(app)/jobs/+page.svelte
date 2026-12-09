@@ -368,7 +368,7 @@
 		padding: 0.75rem 1.5rem;
 		list-style: none;
 		border-bottom: 1px solid var(--border);
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -417,7 +417,7 @@
 	}
 
 	.create {
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;

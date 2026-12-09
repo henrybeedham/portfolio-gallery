@@ -431,7 +431,7 @@
 	}
 
 	.tag {
-		font-size: 0.58rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
 		color: var(--text-subtle);

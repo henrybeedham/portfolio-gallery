@@ -60,6 +60,7 @@
 	.cover {
 		position: relative;
 		overflow: hidden;
+		border-radius: var(--photo-radius);
 		background: var(--placeholder);
 	}
 
@@ -99,10 +100,12 @@
 		place-items: center;
 		width: 30px;
 		height: 30px;
-		background: var(--header-bg);
-		backdrop-filter: blur(8px);
-		-webkit-backdrop-filter: blur(8px);
-		color: var(--text);
+		/* Clear glass over the photo, with its dimming layer. */
+		border-radius: 50%;
+		background: var(--glass-clear);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		color: #fff;
 	}
 
 	.info {
@@ -124,6 +127,6 @@
 
 	.eyebrow {
 		flex: none;
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 	}
 </style>

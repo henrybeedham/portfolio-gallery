@@ -445,7 +445,7 @@
 		padding: 0.15rem 0.45rem;
 		background: var(--overlay);
 		color: var(--text-muted);
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
 	}
@@ -491,7 +491,7 @@
 		padding: 0.18rem 0.5rem;
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-sm);
-		font-size: 0.68rem;
+		font-size: 0.6875rem;
 		color: var(--text-muted);
 	}
 
@@ -536,7 +536,7 @@
 	}
 
 	.stats dt {
-		font-size: 0.64rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
@@ -619,7 +619,7 @@
 
 	.notes .link {
 		margin-left: auto;
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 	}
 
 	.tabs {
@@ -661,7 +661,7 @@
 	.count {
 		padding: 0.05rem 0.4rem;
 		background: var(--surface);
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0;
 	}
 

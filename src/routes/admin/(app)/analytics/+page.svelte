@@ -352,7 +352,7 @@
 	.chart-title {
 		margin-bottom: 0.75rem;
 		font-family: var(--font-sans);
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;

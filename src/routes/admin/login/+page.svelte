@@ -161,7 +161,7 @@
 		display: flex;
 		align-items: center;
 		gap: 1rem;
-		font-size: 0.68rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		color: var(--text-subtle);

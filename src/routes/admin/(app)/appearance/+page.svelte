@@ -8,6 +8,7 @@
 	import Upload from '@lucide/svelte/icons/upload';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
 	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
+	import RangeSlider from '#lib/components/admin/appearance/RangeSlider.svelte';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { DENSITIES, type Density, type Scheme, type ThemeSummary } from '#lib/types.js';
 	import type { PageProps } from './$types';
@@ -20,6 +21,7 @@
 	// Sliders show where they're being dragged, then follow the saved value.
 	let radius = $state<number | null>(null);
 	let contrast = $state<number | null>(null);
+	let glass = $state<number | null>(null);
 
 	let busy = $state<string | null>(null);
 	let themeInput = $state<HTMLInputElement>();
@@ -50,6 +52,18 @@
 		root.removeProperty('--radius');
 		root.removeProperty('--radius-sm');
 		radius = null;
+	}
+
+	/** Shows a glass opacity while it's dragged, before it's saved. */
+	function previewGlass(value: number) {
+		glass = value;
+		document.documentElement.style.setProperty('--glass', String(value / 100));
+	}
+
+	async function saveGlass(value: number) {
+		await save({ glass: value });
+		document.documentElement.style.removeProperty('--glass');
+		glass = null;
 	}
 
 	async function saveContrast(value: number) {
@@ -86,8 +100,10 @@
 			title: `Delete “${theme.name}”?`,
 			message:
 				(theme.source === 'replaced'
-					? 'The built-in theme with the same name comes back.'
-					: 'This can’t be undone; export it first to keep a copy.') +
+					? 'Your version is deleted and the built-in theme with the same name comes back.'
+					: theme.source === 'built-in'
+						? 'It’s removed from every picker. Restore Built-in Themes brings it back.'
+						: 'This can’t be undone; export it first to keep a copy.') +
 				(uses && theme.source !== 'replaced'
 					? ` It’s used for ${uses}, which will go back to the default theme.`
 					: ''),
@@ -104,6 +120,16 @@
 			feedback.toast((error as Error).message, 'error');
 		} finally {
 			busy = null;
+		}
+	}
+
+	async function restoreBuiltIns() {
+		try {
+			await api('/admin/api/appearance', { action: 'restore-built-ins' });
+			await invalidateAll();
+			feedback.toast('Built-in themes restored');
+		} catch (error) {
+			feedback.toast((error as Error).message, 'error');
 		}
 	}
 
@@ -314,24 +340,27 @@
 				>
 					<Download size={15} strokeWidth={1.5} />
 				</a>
-				{#if theme.source !== 'built-in'}
-					<button
-						type="button"
-						class="ui-icon-btn danger"
-						onclick={() => remove(theme)}
-						disabled={busy === theme.id}
-						title={theme.source === 'replaced' ? 'Restore built-in' : 'Delete'}
-						aria-label="Delete {theme.name}"
-					>
-						<Trash2 size={15} strokeWidth={1.5} />
-					</button>
-				{/if}
+				<button
+					type="button"
+					class="ui-icon-btn danger"
+					onclick={() => remove(theme)}
+					disabled={busy === theme.id || (data.themes.length === 1 && theme.source !== 'replaced')}
+					title={theme.source === 'replaced' ? 'Delete your version' : 'Delete'}
+					aria-label="Delete {theme.name}"
+				>
+					<Trash2 size={15} strokeWidth={1.5} />
+				</button>
 			{/snippet}
 		</ThemePicker>
 		<p class="hint">
-			Built-in themes can’t be changed; duplicate one to make it your own. Invoices choose their
-			style under <a href="/admin/invoices/settings">Invoices → Settings</a> and always print on its light
-			side.
+			Built-in themes can’t be edited; duplicate one to make it your own. Invoices choose their
+			style under <a href="/admin/invoices/settings">Invoices → Settings</a> and always print on its
+			light side.
+			{#if data.hiddenBuiltIns}
+				<button type="button" class="link" onclick={restoreBuiltIns}>
+					Restore Built-in Themes ({data.hiddenBuiltIns})
+				</button>
+			{/if}
 		</p>
 	</section>
 
@@ -348,36 +377,53 @@
 				</div>
 				<div class="setting-control slider">
 					<output>{contrast ?? a.contrast}%</output>
-					<input
-						type="range"
-						min="50"
-						max="150"
-						step="5"
+					<RangeSlider
+						min={50}
+						max={150}
+						step={5}
 						value={a.contrast}
-						aria-label="Contrast"
-						oninput={(e) => (contrast = Number(e.currentTarget.value))}
-						onchange={(e) => saveContrast(Number(e.currentTarget.value))}
+						label="Contrast"
+						oninput={(v) => (contrast = v)}
+						onchange={(v) => saveContrast(v)}
 					/>
 				</div>
 			</div>
 			<div class="setting">
 				<div class="setting-text">
 					<span class="setting-title">Corner rounding</span>
-					<span class="hint">
-						For buttons, fields and panels. Photos always keep square corners.
-					</span>
+					<span class="hint"> For buttons, fields, panels, the admin sidebar and photos. </span>
 				</div>
 				<div class="setting-control slider">
 					<output>{radius ?? a.radius} px</output>
-					<input
-						type="range"
-						min="0"
-						max="16"
-						step="1"
+					<RangeSlider
+						min={0}
+						max={16}
+						step={1}
 						value={a.radius}
-						aria-label="Corner rounding"
-						oninput={(e) => previewRadius(Number(e.currentTarget.value))}
-						onchange={(e) => saveRadius(Number(e.currentTarget.value))}
+						label="Corner rounding"
+						oninput={(v) => previewRadius(v)}
+						onchange={(v) => saveRadius(v)}
+					/>
+				</div>
+			</div>
+			<div class="setting">
+				<div class="setting-text">
+					<span class="setting-title">Glass opacity</span>
+					<span class="hint">
+						Higher values make the header, toolbars, menus and dialogs more solid. Devices set to
+						reduce transparency always get solid ones.
+					</span>
+				</div>
+				<div class="setting-control slider">
+					<output>{glass ?? a.glass}%</output>
+					<RangeSlider
+						min={0}
+						max={100}
+						step={5}
+						value={a.glass}
+						label="Glass opacity"
+						oninput={(v) => previewGlass(v)}
+						onchange={(v) => saveGlass(v)}
 					/>
 				</div>
 			</div>
@@ -680,11 +726,6 @@
 		font-variant-numeric: tabular-nums;
 		background: var(--surface);
 		border-radius: var(--radius-sm);
-	}
-
-	.slider input {
-		flex: 1;
-		accent-color: var(--highlight, var(--text));
 	}
 
 	.specimen {

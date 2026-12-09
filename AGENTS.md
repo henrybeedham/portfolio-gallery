@@ -328,8 +328,10 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   generates a missing variant from the other (`oppositeSeeds`). The server and the theme editor
   share it, so the preview matches the site.
 - **Sources.**
-  - Built-in themes are `src/lib/themes/*.json`, bundled via `import.meta.glob`, and read-only in
-    the UI (duplicate to change).
+  - Built-in themes are `src/lib/themes/*.json`, bundled via `import.meta.glob`. They can't be
+    edited in the UI (duplicate to change) but can be deleted: that hides them (the
+    `'hidden-themes'` settings row, `hiddenBuiltIns`) until Restore Built-in Themes. The last
+    theme can't be deleted.
   - Themes made in the editor or imported are rows in the `themes` table (the same JSON). One with
     a built-in's id replaces it (`source: 'replaced'`).
   - The format is documented in `src/lib/themes/README.md` and `theme.schema.json`. The old
@@ -351,10 +353,23 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **Interface settings** (site settings, Appearance page, `/admin/api/appearance`): `headingFont`,
   `bodyFont`, `radius` (0–16px → `--radius`, `--radius-sm`), `contrast` (50–150, applied to muted
   text and lines by `applyContrast`), `textSize` (14–18px → `--text-scale`, which scales `rem`) and
-  `density` (→ `--density`, used by `--gutter` and `--photo-gap`). Give new bordered boxes
-  `border-radius: var(--radius)` (`--radius-sm` for chips and badges); photos stay square.
+  `density` (→ `--density`, used by `--gutter` and `--photo-gap`) and `glass` (0–100 → `--glass`).
+  Give new bordered boxes `border-radius: var(--radius)` (`--radius-sm` for chips and badges) and
+  photo tiles `var(--photo-radius)`.
+- **Liquid Glass** (Apple HIG, `materials.md`): only the functional layer floating over content
+  gets it: the site header, the album title bar and toolbar, the selection bar, the admin mobile bar
+  and drawer, dialogs, toasts and the command palette. Use `--glass-fill`, `--glass-blur`,
+  `--glass-edge` and `--glass-shine` from `app.css` (or the `.glass` class), never a blur of your
+  own, so the Glass setting, Reduce Transparency and Increase Contrast reach it. Controls over
+  photos (the viewer, album card locks) use clear glass, `--glass-clear`. Never put glass on cards
+  or content.
+- **Controls.** The segmented control is the global `.segmented` class in `app.css` (segments are
+  labels around a radio, or buttons, marked `.checked` or `.active`). Range sliders in the admin use
+  `admin/appearance/RangeSlider.svelte`. Text is never below 11px (`0.6875rem`), and on touch
+  screens `.btn-sm` and `.ui-icon-btn` grow to 44px.
 - **Fonts** (`fonts.ts`): a curated list of static `@fontsource` packages (keep them in
-  `package.json`), served from node_modules, plus uploads stored in `fonts`/`font_files`. Pages get
+  `package.json`), served from node_modules, the device's own `system` font (no files), plus
+  uploads stored in `fonts`/`font_files`. Pages get
   `@font-face` rules only for the two chosen fonts. PDFKit and fontkit can't read WOFF2, so invoices
   and icons use the WOFF (or an upload's TTF/OTF/WOFF) via `fontForPdf`, falling back to the
   defaults.

@@ -80,11 +80,13 @@
 		position: sticky;
 	}
 
+	/* Liquid Glass once the page scrolls under it. */
 	.header.solid {
-		background: var(--header-bg);
-		border-bottom-color: color-mix(in srgb, var(--border) 70%, transparent);
-		backdrop-filter: blur(16px) saturate(1.2);
-		-webkit-backdrop-filter: blur(16px) saturate(1.2);
+		background: var(--glass-fill);
+		border-bottom-color: var(--glass-edge);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		box-shadow: var(--glass-shine);
 	}
 
 	.inner {

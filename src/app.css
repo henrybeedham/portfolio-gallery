@@ -5,6 +5,8 @@
 	--radius-sm: 0px;
 	--text-scale: 1;
 	--density: 1;
+	/* Liquid Glass opacity (Appearance → Glass): 0 is clear, 1 is solid. */
+	--glass: 0.72;
 }
 
 :root {
@@ -16,6 +18,22 @@
 	--gutter: calc(clamp(1rem, 4vw, 3rem) * var(--density));
 	/* Between photos in galleries; the spacing setting matters most here. */
 	--photo-gap: calc(clamp(0.25rem, 0.5vw, 0.4rem) * var(--density) * var(--density));
+	/* Photos follow the corner rounding too, a little softer than controls. */
+	--photo-radius: var(--radius);
+
+	/*
+	 * Liquid Glass: only for the functional layer that floats over content (headers, toolbars, the
+	 * admin drawer, dialogs, menus, toasts), never for cards or content. Components use these
+	 * properties rather than their own blur, so the Glass setting and accessibility states reach
+	 * every surface.
+	 */
+	--glass-fill: color-mix(in srgb, var(--bg-elevated) calc(var(--glass) * 100%), transparent);
+	--glass-blur: blur(24px) saturate(1.5);
+	--glass-edge: color-mix(in srgb, var(--text) 10%, transparent);
+	/* A hairline of light along the top edge, like the rim of a pane of glass. */
+	--glass-shine: inset 0 1px 0 color-mix(in srgb, #fff 16%, transparent);
+	/* Clear glass for controls over photos, with Apple's 35% dimming layer. */
+	--glass-clear: rgba(0, 0, 0, 0.35);
 	--max-width: 1440px;
 	--header-height: 76px;
 	--ease: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -32,6 +50,36 @@ html {
 	font-size: calc(100% * var(--text-scale));
 	-webkit-text-size-adjust: 100%;
 	scroll-behavior: smooth;
+}
+
+/* Reduce Transparency and Increase Contrast get solid surfaces with firmer edges. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+	:root {
+		--glass-fill: var(--bg-elevated);
+		--glass-blur: none;
+		--glass-edge: var(--border-strong);
+		--glass-shine: none;
+		--glass-clear: rgba(0, 0, 0, 0.75);
+	}
+}
+
+/*
+ * Increase Contrast also firms up secondary text and hairlines (accessibility.md › Vision). The
+ * doubled :root outranks the theme's own :root rule, whichever loads first.
+ */
+@media (prefers-contrast: more) {
+	:root:root {
+		--text-subtle: var(--text-muted);
+		--border: var(--border-strong);
+	}
+}
+
+/* Glass surfaces share one recipe; components add their own shape and placement. */
+.glass {
+	background: var(--glass-fill);
+	-webkit-backdrop-filter: var(--glass-blur);
+	backdrop-filter: var(--glass-blur);
+	box-shadow: var(--glass-shine);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -218,8 +266,15 @@ button {
 .btn-sm {
 	min-height: 36px;
 	padding: 0.5rem 1rem;
-	font-size: 0.66rem;
+	font-size: 0.6875rem;
 	letter-spacing: 0.15em;
+}
+
+/* Touch screens get Apple's 44pt minimum target (accessibility.md › Mobility). */
+@media (pointer: coarse) {
+	.btn-sm {
+		min-height: 44px;
+	}
 }
 
 .link {
@@ -252,7 +307,7 @@ button {
 
 .field > label,
 .label {
-	font-size: 0.68rem;
+	font-size: 0.6875rem;
 	font-weight: 500;
 	letter-spacing: 0.16em;
 	text-transform: uppercase;
@@ -331,6 +386,79 @@ button {
 .alert-error {
 	color: var(--danger);
 	background: var(--danger-soft);
+}
+
+/* -------------------------------------------------------- segmented control */
+
+/*
+ * Equal-width segments on a recessed track, with the chosen one raised (segmented-controls.md). As
+ * wide as its labels, never stretched. Segments are labels around a hidden radio, or buttons; the
+ * chosen one has .checked or .active. Add .wrap when there can be many segments.
+ */
+.segmented {
+	display: inline-grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	justify-self: start;
+	width: max-content;
+	max-width: 100%;
+	gap: 2px;
+	padding: 2px;
+	border-radius: calc(var(--radius-sm) + 2px);
+	background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.segmented.wrap {
+	display: inline-flex;
+	flex-wrap: wrap;
+}
+
+.segmented > label,
+.segmented > button {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	min-height: 32px;
+	padding: 0.3rem 0.85rem;
+	border: 0;
+	border-radius: var(--radius-sm);
+	background: none;
+	color: var(--text-muted);
+	font: inherit;
+	font-size: 0.8rem;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color 0.25s var(--ease),
+		color 0.25s var(--ease),
+		box-shadow 0.25s var(--ease);
+}
+
+.segmented > label > input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.segmented > label:hover,
+.segmented > button:hover {
+	color: var(--text);
+}
+
+.segmented > .checked,
+.segmented > .active {
+	background: var(--bg-elevated);
+	color: var(--text);
+	box-shadow:
+		0 0 0 0.5px color-mix(in srgb, var(--text) 14%, transparent),
+		0 1px 3px color-mix(in srgb, #000 14%, transparent);
+}
+
+.segmented > label:has(input:focus-visible) {
+	outline: 1px solid var(--highlight, var(--text));
+	outline-offset: 2px;
 }
 
 /* --------------------------------------------------------------- markdown */

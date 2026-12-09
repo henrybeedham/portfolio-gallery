@@ -429,7 +429,7 @@
 
 	h3 {
 		font-family: var(--font-sans);
-		font-size: 0.68rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
@@ -447,7 +447,7 @@
 		align-items: center;
 		gap: 0.3rem;
 		margin-left: auto;
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -503,7 +503,7 @@
 
 	.action {
 		flex: none;
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -690,6 +690,8 @@
 		place-items: center;
 		aspect-ratio: 4 / 3;
 		margin-bottom: 0.3rem;
+		border-radius: var(--photo-radius);
+		overflow: hidden;
 		overflow: hidden;
 		background: var(--placeholder);
 		color: var(--text-subtle);

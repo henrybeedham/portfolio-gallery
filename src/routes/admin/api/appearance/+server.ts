@@ -8,6 +8,8 @@ import {
 	duplicateTheme,
 	hasTheme,
 	isScheme,
+	listThemes,
+	restoreBuiltIns,
 	saveTheme
 } from '#lib/server/themes.js';
 import { DENSITIES, type Density, type SiteSettings } from '#lib/types.js';
@@ -38,6 +40,8 @@ function appearancePatch(raw: Record<string, unknown>): Partial<SiteSettings> {
 	const textSize = 'textSize' in raw ? clamp(raw.textSize, 14, 18) : null;
 	if (textSize !== null) patch.textSize = textSize;
 	if (DENSITIES.includes(raw.density as Density)) patch.density = raw.density as Density;
+	const glass = 'glass' in raw ? clamp(raw.glass, 0, 100) : null;
+	if (glass !== null) patch.glass = glass;
 	return patch;
 }
 
@@ -64,19 +68,24 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		}
 		case 'delete-theme': {
 			const id = String(body.id ?? '');
-			if (!deleteTheme(id)) error(404, 'Only themes made or imported here can be deleted.');
+			const result = deleteTheme(id);
+			if (result === 'not-found') error(404, 'Theme not found');
+			if (result === 'last') error(400, 'The site needs at least one theme.');
 			// Anything still naming it falls back on its own (getTheme), but the settings shouldn't
 			// keep pointing at a theme that's gone.
 			const settings = getSettings();
 			if (!hasTheme(id)) {
 				const patch: Partial<SiteSettings> = {};
-				if (settings.theme === id) patch.theme = 'paper';
+				if (settings.theme === id) patch.theme = listThemes()[0].id;
 				if (settings.adminTheme === id) patch.adminTheme = '';
 				if (settings.defaultAlbumTheme === id) patch.defaultAlbumTheme = '';
 				if (Object.keys(patch).length) updateSettings(patch);
 			}
 			return Response.json({ ok: true });
 		}
+		case 'restore-built-ins':
+			restoreBuiltIns();
+			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');
 	}

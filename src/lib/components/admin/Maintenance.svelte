@@ -264,7 +264,7 @@
 	}
 
 	.scan .link {
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 	}
 
 	@media (max-width: 640px) {

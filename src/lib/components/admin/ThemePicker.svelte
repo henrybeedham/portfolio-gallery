@@ -50,7 +50,7 @@
 			{/if}
 			<span class="theme-label">
 				{#if !id}<Link size={14} strokeWidth={1.5} />{/if}
-				{title}
+				<span class="name">{title}</span>
 			</span>
 		</label>
 		{#if theme && id && actions}
@@ -80,8 +80,14 @@
 		gap: 0.6rem;
 	}
 
+	/* The label's parts sit in the card's grid, so the name and the actions share a row. */
 	.theme {
 		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.75rem 0.5rem;
+		padding: 0.75rem;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
 		transition: border-color 0.2s var(--ease);
@@ -102,13 +108,11 @@
 	}
 
 	label {
-		display: grid;
-		gap: 0.75rem;
-		padding: 0.75rem;
+		display: contents;
 		cursor: pointer;
 	}
 
-	.compact label {
+	.compact.themes .theme {
 		gap: 0.5rem;
 		padding: 0.5rem;
 	}
@@ -120,6 +124,8 @@
 	}
 
 	.pair {
+		grid-column: 1 / -1;
+		cursor: pointer;
 		display: grid;
 		grid-template-columns: 1fr 1fr;
 		gap: 0.4rem;
@@ -149,21 +155,27 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		min-height: 1.6rem;
-		padding-right: 4.5rem;
+		min-width: 0;
+		min-height: 2.25rem;
 		font-size: 0.86rem;
+		cursor: pointer;
+	}
+
+	.name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.compact .theme-label {
-		padding-right: 0;
+		min-height: 1.6rem;
 		font-size: 0.8rem;
 	}
 
 	.actions {
-		position: absolute;
-		right: 0.5rem;
-		bottom: 0.5rem;
 		display: flex;
 		gap: 0.1rem;
+		margin-right: -0.35rem;
 	}
 </style>

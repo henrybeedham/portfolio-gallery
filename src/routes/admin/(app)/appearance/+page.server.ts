@@ -3,7 +3,7 @@ import { getInvoiceSettings } from '#lib/server/billing.js';
 import { albumThemeCounts } from '#lib/server/albums.js';
 import { listFonts } from '#lib/server/fonts.js';
 import { getSettings } from '#lib/server/settings.js';
-import { getTheme, hasTheme, themeSummaries } from '#lib/server/themes.js';
+import { getTheme, hasTheme, hiddenBuiltIns, themeSummaries } from '#lib/server/themes.js';
 import { plural } from '#lib/utils.js';
 import type { PageServerLoad } from './$types';
 
@@ -42,8 +42,10 @@ export const load: PageServerLoad = ({ locals, depends }) => {
 			radius: settings.radius,
 			contrast: settings.contrast,
 			textSize: settings.textSize,
-			density: settings.density
+			density: settings.density,
+			glass: settings.glass
 		},
+		hiddenBuiltIns: hiddenBuiltIns().length,
 		themes: themeSummaries(),
 		fonts: listFonts(),
 		inUse: themesInUse()

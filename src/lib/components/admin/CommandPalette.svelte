@@ -228,9 +228,7 @@
 		justify-content: center;
 		align-items: flex-start;
 		padding: 12vh 1rem 1rem;
-		background: rgba(20, 18, 15, 0.45);
-		backdrop-filter: blur(4px);
-		-webkit-backdrop-filter: blur(4px);
+		background: rgba(20, 18, 15, 0.3);
 	}
 
 	.scrim {
@@ -247,10 +245,16 @@
 		flex-direction: column;
 		width: min(100%, 600px);
 		max-height: min(560px, 76vh);
-		background: var(--bg-elevated);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+		overflow: hidden;
+		/* A floating search panel: Liquid Glass, kept firm enough for its list of results. */
+		background: color-mix(in srgb, var(--bg-elevated) 70%, var(--glass-fill));
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		border: 1px solid var(--glass-edge);
+		border-radius: calc(var(--radius) * 1.5);
+		box-shadow:
+			var(--glass-shine),
+			0 30px 80px rgba(0, 0, 0, 0.25);
 	}
 
 	.field {
@@ -279,7 +283,7 @@
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-sm);
 		font-family: var(--font-sans);
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.08em;
 		color: var(--text-subtle);
 	}
@@ -292,7 +296,7 @@
 	.group-label {
 		margin: 0;
 		padding: 0.75rem 1.1rem 0.35rem;
-		font-size: 0.64rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.16em;
 		text-transform: uppercase;

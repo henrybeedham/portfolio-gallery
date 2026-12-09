@@ -29,6 +29,7 @@ const defaultSettings: SiteSettings = {
 	contrast: 100,
 	textSize: 15,
 	density: 'comfortable',
+	glass: 72,
 	defaultDescription: '',
 	defaultAlbumTheme: '',
 	defaultAlbumScheme: '',

@@ -399,7 +399,7 @@
 	}
 
 	.jump a {
-		font-size: 0.68rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		text-decoration: none;
@@ -528,7 +528,7 @@
 		background: transparent;
 		color: var(--text);
 		font: inherit;
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		cursor: pointer;

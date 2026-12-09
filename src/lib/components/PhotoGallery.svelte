@@ -120,6 +120,7 @@
 		position: relative;
 		display: block;
 		overflow: hidden;
+		border-radius: var(--photo-radius);
 		background: var(--placeholder);
 		/* The blurred placeholder, if there is one, fills the tile until the thumbnail fades in. */
 		background-size: cover;

@@ -412,32 +412,6 @@
 		color: var(--text-subtle);
 	}
 
-	.segmented {
-		display: inline-flex;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		width: fit-content;
-	}
-
-	.segmented label {
-		padding: 0.6rem 1.1rem;
-		font-size: 0.82rem;
-		cursor: pointer;
-		border-right: 1px solid var(--border);
-		transition:
-			background-color 0.2s,
-			color 0.2s;
-	}
-
-	.segmented label:last-child {
-		border-right: 0;
-	}
-
-	.segmented label.checked {
-		background: var(--text);
-		color: var(--bg);
-	}
-
 	.submit {
 		position: sticky;
 		bottom: 0;

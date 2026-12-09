@@ -139,12 +139,26 @@ function uploadedFiles(fontId: string): FontFileRow[] {
 
 /* ---------------------------------------------------------------- lookup */
 
+/**
+ * The device's own interface font: San Francisco on Apple devices, Segoe UI on Windows, Roboto on
+ * Android. Nothing to download; invoices and icons use the defaults instead.
+ */
+const SYSTEM_FONT: FontSummary = {
+	id: 'system',
+	name: 'System',
+	category: 'sans',
+	source: 'built-in',
+	files: []
+};
+const SYSTEM_STACK = `-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif`;
+
 export function listFonts(): FontSummary[] {
 	const bundled = BUNDLED.filter((font) => bundledDir(font.id)).map((font): FontSummary => ({
 		...font,
 		source: 'built-in',
 		files: []
 	}));
+	bundled.unshift(SYSTEM_FONT);
 	const uploaded = uploadedFonts().map((font): FontSummary => ({
 		id: font.id,
 		name: font.family,
@@ -201,6 +215,7 @@ export function fontCss(headingId: string, bodyId: string, version: string): str
 	for (const [id, set] of faces) {
 		const font = id === heading.id ? heading : body;
 		const family = cssFamily(font.name);
+		if (font.id === SYSTEM_FONT.id) continue;
 		if (font.source === 'built-in') {
 			for (const face of set) {
 				const [weight, style] = face.split('-') as [string, Style];
@@ -224,10 +239,11 @@ export function fontCss(headingId: string, bodyId: string, version: string): str
 			}
 		}
 	}
-	rules.push(
-		`:root{--font-serif:'${cssFamily(heading.name)}',${FALLBACKS[heading.category]};` +
-			`--font-sans:'${cssFamily(body.name)}',${FALLBACKS[body.category]}}`
-	);
+	const stack = (font: FontSummary) =>
+		font.id === SYSTEM_FONT.id
+			? SYSTEM_STACK
+			: `'${cssFamily(font.name)}',${FALLBACKS[font.category]}`;
+	rules.push(`:root{--font-serif:${stack(heading)};--font-sans:${stack(body)}}`);
 	return rules.join('\n');
 }
 
@@ -272,6 +288,7 @@ export function fontFile(id: string, file: string): { body: Buffer; type: string
  */
 export function fontForPdf(id: string, weight: number, fallback: string): Buffer | null {
 	const font = findFont(id, fallback);
+	if (font.id === SYSTEM_FONT.id) return null;
 	if (font.source === 'built-in') {
 		for (const w of [weight, 400, 500, 600, 700]) {
 			const file = bundledFile(font.id, 'latin', w, 'normal', 'woff');

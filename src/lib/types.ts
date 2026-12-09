@@ -104,6 +104,8 @@ export interface SiteSettings {
 	textSize: number;
 	/** Spacing around the page and between photos. */
 	density: Density;
+	/** 0–100: how solid the Liquid Glass bars, menus and dialogs are. 100 is opaque. */
+	glass: number;
 	defaultDescription: string;
 	/** Theme and scheme for new albums, or '' to follow the site's. */
 	defaultAlbumTheme: Theme | '';

@@ -992,10 +992,10 @@
 		gap: 0.75rem 1.25rem;
 		padding: 0.75rem 0;
 		margin-bottom: 1.25rem;
-		background: var(--header-bg);
-		backdrop-filter: blur(14px);
-		-webkit-backdrop-filter: blur(14px);
-		border-bottom: 1px solid var(--border);
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		border-bottom: 1px solid var(--glass-edge);
 		font-size: 0.86rem;
 	}
 
@@ -1026,7 +1026,7 @@
 	}
 
 	.selection .link {
-		font-size: 0.64rem;
+		font-size: 0.6875rem;
 	}
 
 	.filters {
@@ -1170,7 +1170,7 @@
 	.organise .count {
 		padding: 0.05rem 0.4rem;
 		background: var(--surface);
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0;
 	}
 
@@ -1217,6 +1217,7 @@
 		border: 0;
 		background: var(--placeholder);
 		overflow: hidden;
+		border-radius: var(--photo-radius);
 		cursor: pointer;
 		user-select: none;
 	}
@@ -1285,7 +1286,7 @@
 		padding: 0.15rem 0.45rem;
 		background: rgba(20, 18, 15, 0.72);
 		color: #fff;
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
@@ -1371,7 +1372,7 @@
 	.tile-tags span {
 		padding: 0.05rem 0.4rem;
 		background: var(--surface);
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		color: var(--text-muted);
 	}
 

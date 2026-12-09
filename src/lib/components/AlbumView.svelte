@@ -295,7 +295,7 @@
 
 <header class="topbar">
 	<div class="container inner">
-		<a class="link" href="/">
+		<a class="link" href="/" aria-label="Back to {settings.siteTitle}">
 			<ArrowLeft size={14} /> <span class="home-label">{settings.siteTitle}</span>
 		</a>
 		<span class="top-title">{album.title}</span>
@@ -347,22 +347,6 @@
 		{#if data.descriptionHtml}
 			<div class="prose fade-up" style:animation-delay="0.1s">{@html data.descriptionHtml}</div>
 		{/if}
-		{#if data.albumCount}
-			<div class="actions fade-up" style:animation-delay="0.2s">
-				<button class="btn btn-accent" onclick={() => startDownload('all')} disabled={!!started}>
-					{#if started === 'all'}<Check size={14} />{:else}<Download size={14} />{/if}
-					{started === 'all' ? 'Download Started' : 'Download All'}
-				</button>
-				<button
-					class="btn btn-quiet"
-					class:active={selecting}
-					onclick={() => (selecting ? exitSelection() : (selecting = true))}
-				>
-					<SquareCheck size={14} />
-					{selecting ? 'Cancel selection' : 'Select to download'}
-				</button>
-			</div>
-		{/if}
 		{#if sectioned && data.tags.length}
 			<nav class="contents fade-up" style:animation-delay="0.3s" aria-label="Sections">
 				<span class="eyebrow">In this gallery</span>
@@ -378,50 +362,76 @@
 	</section>
 
 	{#if data.albumCount}
+		<!-- The functional layer: filters, downloads and sort stay with you as the photos scroll. -->
 		<div class="toolbar container">
-			{#if data.tags.length}
-				<div class="filters">
-					<div class="tags" role="group" aria-label="Filter by tag">
-						{#each data.tags as tag (tag.id)}
-							{@const active = data.view.tag === tag.id}
-							<button
-								class="chip"
-								class:active
-								aria-pressed={active}
-								onclick={() => setView({ tag: active ? null : tag.id })}
-							>
-								{tag.name}
+			<div class="toolbar-bar">
+				{#if data.tags.length}
+					<div class="filters">
+						<div class="tags" role="group" aria-label="Filter by tag">
+							{#each data.tags as tag (tag.id)}
+								{@const active = data.view.tag === tag.id}
+								<button
+									class="chip"
+									class:active
+									aria-pressed={active}
+									onclick={() => setView({ tag: active ? null : tag.id })}
+								>
+									{tag.name}
+								</button>
+							{/each}
+						</div>
+						{#if data.view.tag}
+							<button class="link clear" onclick={() => setView({ tag: null })}>
+								Clear <X size={13} strokeWidth={1.5} />
 							</button>
-						{/each}
+						{/if}
 					</div>
-					{#if data.view.tag}
-						<button class="link clear" onclick={() => setView({ tag: null })}>
-							Clear <X size={13} strokeWidth={1.5} />
-						</button>
-					{/if}
+				{:else if sectioned}
+					<!-- With no tags to filter by, the section links take their place in the sticky bar. -->
+					<nav class="tags jump" aria-label="Sections">
+						{#each data.sections as section (section.id)}
+							<button class="link" onclick={() => jumpTo(section)}>{section.title}</button>
+						{/each}
+					</nav>
+				{:else}
+					<span class="spacer"></span>
+				{/if}
+				<div class="tools">
+					<button
+						class="btn btn-sm btn-accent"
+						onclick={() => startDownload('all')}
+						disabled={!!started}
+						aria-label={started === 'all' ? 'Download started' : 'Download all photos'}
+					>
+						{#if started === 'all'}<Check size={14} />{:else}<Download size={14} />{/if}
+						<span class="tool-label">
+							{started === 'all' ? 'Download Started' : 'Download All'}
+						</span>
+					</button>
+					<button
+						class="btn btn-sm btn-quiet"
+						class:active={selecting}
+						aria-pressed={selecting}
+						aria-label={selecting ? 'Cancel selection' : 'Select photos to download'}
+						onclick={() => (selecting ? exitSelection() : (selecting = true))}
+					>
+						<SquareCheck size={14} />
+						<span class="tool-label">{selecting ? 'Cancel Selection' : 'Select Photos'}</span>
+					</button>
+					<label class="sort">
+						<span class="visually-hidden">Sort</span>
+						<select
+							class="select"
+							value={data.view.sort}
+							onchange={(event) => setView({ sort: event.currentTarget.value as SortOrder })}
+						>
+							{#each Object.entries(SORT_LABELS) as [value, label] (value)}
+								<option {value}>{label}</option>
+							{/each}
+						</select>
+					</label>
 				</div>
-			{:else if sectioned}
-				<!-- With no tags to filter by, the section links take their place in the sticky bar. -->
-				<nav class="tags jump" aria-label="Sections">
-					{#each data.sections as section (section.id)}
-						<button class="link" onclick={() => jumpTo(section)}>{section.title}</button>
-					{/each}
-				</nav>
-			{:else}
-				<span></span>
-			{/if}
-			<label class="sort">
-				<span class="eyebrow">Sort</span>
-				<select
-					class="select"
-					value={data.view.sort}
-					onchange={(event) => setView({ sort: event.currentTarget.value as SortOrder })}
-				>
-					{#each Object.entries(SORT_LABELS) as [value, label] (value)}
-						<option {value}>{label}</option>
-					{/each}
-				</select>
-			</label>
+			</div>
 		</div>
 	{/if}
 
@@ -594,10 +604,11 @@
 		position: sticky;
 		top: 0;
 		z-index: 40;
-		background: var(--header-bg);
-		backdrop-filter: blur(16px) saturate(1.2);
-		-webkit-backdrop-filter: blur(16px) saturate(1.2);
-		border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		border-bottom: 1px solid var(--glass-edge);
+		box-shadow: var(--glass-shine);
 	}
 
 	.topbar .inner {
@@ -619,7 +630,7 @@
 
 	.top-count {
 		justify-self: end;
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 	}
 
 	.home-label {
@@ -670,7 +681,7 @@
 
 	.flag {
 		font-style: normal;
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		padding: 0.2rem 0.5rem;
@@ -744,13 +755,6 @@
 		max-width: 18ch;
 	}
 
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		margin-top: 0.5rem;
-	}
-
 	.btn.active {
 		--btn-bg: var(--surface);
 		--btn-border: var(--text);
@@ -760,16 +764,67 @@
 		position: sticky;
 		top: 64px;
 		z-index: 30;
+		/* Whole pixels, so the chips' edges land on pixel rows and repaint cleanly. */
+		padding-block: 10px;
+		margin-bottom: 1rem;
+	}
+
+	/* A floating Liquid Glass bar (toolbars.md): photos scroll beneath it. */
+	.toolbar-bar {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
-		/* Whole pixels, so the chips' edges land on pixel rows and repaint cleanly. */
-		padding-block: 14px;
-		margin-bottom: 1.25rem;
-		background: color-mix(in srgb, var(--bg) 86%, transparent);
-		backdrop-filter: blur(10px);
-		-webkit-backdrop-filter: blur(10px);
+		gap: 0.5rem 1rem;
+		padding: 6px 6px 6px 12px;
+		border: 1px solid var(--glass-edge);
+		border-radius: calc(var(--radius) * 1.5);
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		box-shadow: var(--glass-shine);
+	}
+
+	.toolbar-bar > .filters,
+	.toolbar-bar > .jump {
+		flex: 1 1 12rem;
+	}
+
+	.spacer {
+		flex: 1;
+	}
+
+	.tools {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-left: auto;
+	}
+
+	.tools .btn {
+		min-height: 40px;
+	}
+
+	@media (max-width: 640px) {
+		/* Icons only, so the actions and sort fit on one row; each keeps its spoken label. */
+		.tool-label {
+			display: none;
+		}
+
+		.tools .btn {
+			min-width: 44px;
+			min-height: 44px;
+			padding-inline: 0.75rem;
+		}
+
+		.tools {
+			order: -1;
+			width: 100%;
+		}
+
+		.tools .sort {
+			margin-left: auto;
+		}
 	}
 
 	.filters {
@@ -792,7 +847,7 @@
 	.clear {
 		flex: none;
 		gap: 0.35rem;
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.14em;
 	}
 
@@ -807,7 +862,7 @@
 		border: 1px solid var(--border-strong);
 		border-radius: var(--radius-sm);
 		background: transparent;
-		font-size: 0.66rem;
+		font-size: 0.6875rem;
 		font-weight: 500;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -836,17 +891,11 @@
 	}
 
 	.sort .select {
-		min-height: 36px;
+		min-height: 40px;
 		width: auto;
 		padding-block: 0.35rem;
 		font-size: 0.82rem;
 		background-color: transparent;
-	}
-
-	@media (max-width: 560px) {
-		.sort .eyebrow {
-			display: none;
-		}
 	}
 
 	.contents {
@@ -1059,9 +1108,14 @@
 		z-index: 60;
 		translate: -50% 0;
 		width: min(calc(100% - 2rem), 720px);
-		background: var(--bg-elevated);
-		border: 1px solid var(--border-strong);
-		box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14);
+		border: 1px solid var(--glass-edge);
+		border-radius: calc(var(--radius) * 1.5);
+		background: var(--glass-fill);
+		-webkit-backdrop-filter: var(--glass-blur);
+		backdrop-filter: var(--glass-blur);
+		box-shadow:
+			var(--glass-shine),
+			0 18px 50px rgba(0, 0, 0, 0.14);
 	}
 
 	.selection-inner {
@@ -1097,9 +1151,10 @@
 	.close {
 		display: grid;
 		place-items: center;
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 		border: 0;
+		border-radius: var(--radius);
 		background: none;
 		cursor: pointer;
 		color: var(--text-muted);

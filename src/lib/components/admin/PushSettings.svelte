@@ -229,7 +229,7 @@
 
 	.this {
 		margin-left: 0.5rem;
-		font-size: 0.62rem;
+		font-size: 0.6875rem;
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		color: var(--highlight, var(--text));
