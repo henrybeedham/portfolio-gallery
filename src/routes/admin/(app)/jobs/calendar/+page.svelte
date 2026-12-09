@@ -63,7 +63,7 @@
 	</p>
 </header>
 
-<Card.Root tag="section" class="max-w-[760px] [&+&]:mt-6">
+<Card.Root tag="section" class="max-w-[760px]">
 	<Field.Field>
 		<Field.Label for="feed-url">Your private link</Field.Label>
 		<Input
@@ -91,7 +91,7 @@
 	</p>
 </Card.Root>
 
-<Card.Root tag="section" class="max-w-[760px] [&+&]:mt-6">
+<Card.Root tag="section" class="max-w-[760px] mt-6">
 	<Card.Header>
 		<h2>Reset the link</h2>
 		<p class="hint">If the link has been shared by mistake, replace it with a new one.</p>
