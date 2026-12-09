@@ -2,6 +2,7 @@
 	import BackLink from '#lib/components/admin/BackLink.svelte';
 	import InvoiceEditor from '#lib/components/admin/InvoiceEditor.svelte';
 	import type { PageProps } from './$types';
+	import * as Alert from '#lib/components/ui/alert/index.js';
 
 	let { data }: PageProps = $props();
 	const missingDetails = $derived(!data.invoiceSettings.sender.name);
@@ -21,10 +22,10 @@
 </header>
 
 {#if missingDetails}
-	<p class="alert notice">
+	<Alert.Root class="notice">
 		Your name, address and bank details aren’t set yet. Add them once in
 		<a href="/admin/invoices/settings">invoice settings</a> and every new invoice will include them.
-	</p>
+	</Alert.Root>
 {/if}
 
 {#key data.initial.number}

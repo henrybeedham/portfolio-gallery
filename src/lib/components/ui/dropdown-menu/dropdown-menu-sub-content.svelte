@@ -1,13 +1,13 @@
 <script lang="ts">
-	import { DropdownMenu as DropdownMenuPrimitive } from "bits-ui";
-	import { cn, type WithoutChildrenOrChild } from "#lib/cn.js";
-	import DropdownMenuPortal from "./dropdown-menu-portal.svelte";
-	import type { ComponentProps } from "svelte";
+	import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
+	import { cn, type WithoutChildrenOrChild } from '#lib/cn.js';
+	import DropdownMenuPortal from './dropdown-menu-portal.svelte';
+	import type { ComponentProps } from 'svelte';
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		align = "start",
+		align = 'start',
 		alignOffset = -3,
 		portalProps,
 		...restProps
@@ -23,7 +23,7 @@
 		{align}
 		{alignOffset}
 		class={cn(
-			"border border-[var(--glass-edge)] bg-[var(--glass-menu)] text-popover-foreground backdrop-blur-[24px] backdrop-saturate-150 shadow-[var(--glass-shine),var(--float-shadow)] data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-[0.97] data-open:zoom-in-[0.97] duration-200 ease-editorial z-50 min-w-[160px] rounded-[calc(var(--radius)+5px)] p-[5px] origin-(--bits-dropdown-menu-content-transform-origin) overflow-hidden",
+			'z-50 min-w-[160px] origin-(--bits-dropdown-menu-content-transform-origin) overflow-hidden rounded-[calc(var(--radius)+5px)] border border-[var(--glass-edge)] bg-[var(--glass-menu)] p-[5px] text-popover-foreground shadow-[var(--glass-shine),var(--float-shadow)] backdrop-blur-[24px] backdrop-saturate-150 duration-200 ease-editorial data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.97] data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-[0.97]',
 			className
 		)}
 		{...restProps}

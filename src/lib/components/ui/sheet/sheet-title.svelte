@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Dialog as SheetPrimitive } from "bits-ui";
-	import { cn } from "#lib/cn.js";
+	import { Dialog as SheetPrimitive } from 'bits-ui';
+	import { cn } from '#lib/cn.js';
 
 	let {
 		ref = $bindable(null),
@@ -12,6 +12,6 @@
 <SheetPrimitive.Title
 	bind:ref
 	data-slot="sheet-title"
-	class={cn("font-serif text-2xl font-normal text-foreground", className)}
+	class={cn('font-serif text-2xl font-normal text-foreground', className)}
 	{...restProps}
 />

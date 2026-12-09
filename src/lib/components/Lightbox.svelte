@@ -8,6 +8,7 @@
 	import type { PhotoItem } from '#lib/types.js';
 	import { nativeDownload } from '#lib/download.js';
 	import { downloadUrl, mediaUrl } from '#lib/utils.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	interface Props {
 		photos: PhotoItem[];
@@ -119,7 +120,14 @@
 				<span class="name">{photo.name}</span>
 			</div>
 			<div class="actions">
-				<button class="btn btn-sm light" onclick={download} disabled={started} aria-live="polite">
+				<Button
+					type="submit"
+					onclick={download}
+					disabled={started}
+					aria-live="polite"
+					size="sm"
+					class="light"
+				>
 					{#if started}<Check size={14} />{:else}<Download size={14} />{/if}
 					<span>
 						{started
@@ -128,7 +136,7 @@
 								? 'Download Video'
 								: 'Download Photo'}
 					</span>
-				</button>
+				</Button>
 				<button class="icon" onclick={onclose} aria-label="Close viewer">
 					<X size={22} strokeWidth={1.5} />
 				</button>

@@ -9,6 +9,7 @@
 
 <script lang="ts">
 	import { clampTip, niceTicks } from './scale.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 
 	interface Props {
 		label: string;
@@ -146,24 +147,31 @@
 	{#if points.length}
 		<details class="table-view">
 			<summary>Show as table</summary>
-			<div class="ui-table-wrap">
-				<table class="ui-table">
-					<caption class="visually-hidden">{label}</caption>
-					<thead>
-						<tr><th scope="col">Week</th><th scope="col" class="ui-num">{unit}</th></tr>
-					</thead>
-					<tbody>
-						{#each points as point (point.key)}
-							<tr>
-								<th scope="row">
-									{point.label}{#if point.note}<span class="ui-sub">{point.note}</span>{/if}
-								</th>
-								<td class="ui-num">{format(point.value)}</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
+			<Table.Root>
+				<Table.Caption class="visually-hidden">{label}</Table.Caption>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head scope="col">Week</Table.Head><Table.Head
+							scope="col"
+							class="text-right whitespace-nowrap tabular-nums"
+						>
+							{unit}
+						</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
+					{#each points as point (point.key)}
+						<Table.Row>
+							<Table.Head scope="row">
+								{point.label}{#if point.note}<span class="ui-sub">{point.note}</span>{/if}
+							</Table.Head>
+							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+								{format(point.value)}
+							</Table.Cell>
+						</Table.Row>
+					{/each}
+				</Table.Body>
+			</Table.Root>
 		</details>
 	{/if}
 </figure>

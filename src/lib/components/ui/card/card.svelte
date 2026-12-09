@@ -1,22 +1,38 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/cn.js";
-	import type { HTMLAttributes } from "svelte/elements";
+	import { cn, type WithElementRef } from '#lib/cn.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		children,
-		size = "default",
+		variant = 'form',
+		tag = 'div',
 		...restProps
-	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { size?: "default" | "sm" } = $props();
+	}: WithElementRef<HTMLAttributes<HTMLElement>> & {
+		/**
+		 * `form`: a padded section of fields, as on the settings page. `panel`: a header strip over
+		 * flush content such as a table, with its body in Card.Content.
+		 */
+		variant?: 'form' | 'panel';
+		/** The element to render, e.g. `section`. */
+		tag?: string;
+	} = $props();
 </script>
 
-<div
+<!-- Solid panels with a hairline and no shadow (DESIGN.md › Cards). -->
+<svelte:element
+	this={tag}
 	bind:this={ref}
 	data-slot="card"
-	data-size={size}
-	class={cn("group/card flex flex-col gap-(--card-spacing) rounded-md border border-border bg-card py-(--card-spacing) text-card-foreground [--card-spacing:--spacing(6)] has-data-[slot=card-footer]:pb-0 data-[size=sm]:[--card-spacing:--spacing(4)]", className)}
+	data-variant={variant}
+	class={cn(
+		'group/card rounded-md border border-border bg-card text-card-foreground',
+		variant === 'form' && 'grid scroll-mt-6 gap-[1.4rem] p-[clamp(1.25rem,3vw,2rem)]',
+		variant === 'panel' && 'flex flex-col [&+&]:mt-6',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}
-</div>
+</svelte:element>

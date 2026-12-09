@@ -10,6 +10,11 @@
 	import { feedback } from '#lib/components/admin/feedback.svelte.js';
 	import type { Layout, Scheme, SortOrder } from '#lib/types.js';
 	import type { PageProps } from './$types';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -95,7 +100,7 @@
 			<p class="hint">How your site is named across every page.</p>
 		</div>
 
-		<div class="field">
+		<Field.Field>
 			<span class="label">Hero image</span>
 			<div class="hero-picker">
 				<div class="hero-preview">
@@ -114,36 +119,34 @@
 						onchange={onfile}
 						class="file"
 					/>
-					<p class="hint">Recommended around 2400 × 1600 pixels, landscape. Saved with the form.</p>
+					<Field.Description>
+						Recommended around 2400 × 1600 pixels, landscape. Saved with the form.
+					</Field.Description>
 					{#if data.current.heroImage && !preview}
-						<button class="link danger" formaction="?/removeHero" formnovalidate>
+						<Button type="submit" formaction="?/removeHero" formnovalidate variant="link">
 							Remove hero image
-						</button>
+						</Button>
 					{/if}
 				</div>
 			</div>
-		</div>
+		</Field.Field>
 
 		<div class="grid-2">
-			<div class="field">
-				<label for="siteTitle">Site title</label>
-				<input
-					id="siteTitle"
-					class="input"
-					name="siteTitle"
-					value={data.current.siteTitle}
-					required
-				/>
-				<p class="hint">Its initials make the site’s icon, leaving out words like “Photography”.</p>
-			</div>
-			<div class="field">
-				<label for="copyright">Copyright text</label>
-				<input id="copyright" class="input" name="copyright" value={data.current.copyright} />
-				<p class="hint">
+			<Field.Field>
+				<Field.Label for="siteTitle">Site title</Field.Label>
+				<Input id="siteTitle" name="siteTitle" value={data.current.siteTitle} required />
+				<Field.Description>
+					Its initials make the site’s icon, leaving out words like “Photography”.
+				</Field.Description>
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="copyright">Copyright text</Field.Label>
+				<Input id="copyright" name="copyright" value={data.current.copyright} />
+				<Field.Description>
 					<code>{'{year}'}</code> is replaced with the current year, and <code>{'{title}'}</code>
 					with the site title.
-				</p>
-			</div>
+				</Field.Description>
+			</Field.Field>
 		</div>
 	</section>
 
@@ -152,61 +155,66 @@
 			<h2>Homepage content</h2>
 			<p class="hint">Line breaks are kept — use them to shape headings and paragraphs.</p>
 		</div>
-		<div class="field">
-			<label for="heroTitle">Hero title</label>
-			<textarea id="heroTitle" class="textarea short" name="heroTitle" rows="3"
-				>{data.current.heroTitle}</textarea
-			>
-			<p class="hint">
+		<Field.Field>
+			<Field.Label for="heroTitle">Hero title</Field.Label>
+			<Textarea
+				id="heroTitle"
+				name="heroTitle"
+				rows={3}
+				value={data.current.heroTitle}
+				class="short"
+			/>
+			<Field.Description>
 				Each line becomes a line of the headline; alternate lines are set in italics.
-			</p>
-		</div>
-		<div class="field">
-			<label for="heroDescription">Hero description</label>
-			<textarea id="heroDescription" class="textarea short" name="heroDescription" rows="3"
-				>{data.current.heroDescription}</textarea
-			>
-		</div>
-		<div class="field">
-			<label for="featuredAlbumId">Featured album</label>
-			<select
-				id="featuredAlbumId"
-				class="select"
-				name="featuredAlbumId"
-				bind:value={featuredAlbumId}
-			>
+			</Field.Description>
+		</Field.Field>
+		<Field.Field>
+			<Field.Label for="heroDescription">Hero description</Field.Label>
+			<Textarea
+				id="heroDescription"
+				name="heroDescription"
+				rows={3}
+				value={data.current.heroDescription}
+				class="short"
+			/>
+		</Field.Field>
+		<Field.Field>
+			<Field.Label for="featuredAlbumId">Featured album</Field.Label>
+			<NativeSelect id="featuredAlbumId" name="featuredAlbumId" bind:value={featuredAlbumId}>
 				<option value="">None</option>
 				{#each data.featurable as album (album.id)}
 					<option value={String(album.id)}>
 						{album.title}{album.locked ? ' (password)' : ''}{album.expired ? ' (expired)' : ''}
 					</option>
 				{/each}
-			</select>
-			<p class="hint">
+			</NativeSelect>
+			<Field.Description>
 				Its photos are shown in full beneath the hero, above the other homepage galleries. Only
 				public albums can be featured.
-			</p>
-		</div>
-		<div class="field">
-			<label for="galleriesIntro">Galleries introduction</label>
-			<textarea id="galleriesIntro" class="textarea short" name="galleriesIntro" rows="2"
-				>{data.current.galleriesIntro}</textarea
-			>
-			<p class="hint">Shown above the list of galleries on the homepage.</p>
-		</div>
-		<div class="field">
-			<label for="aboutTitle">About section title</label>
-			<input id="aboutTitle" class="input" name="aboutTitle" value={data.current.aboutTitle} />
-		</div>
-		<div class="field">
-			<label for="aboutText">About section text</label>
-			<textarea id="aboutText" class="textarea" name="aboutText" rows="7"
-				>{data.current.aboutText}</textarea
-			>
-			<p class="hint">
+			</Field.Description>
+		</Field.Field>
+		<Field.Field>
+			<Field.Label for="galleriesIntro">Galleries introduction</Field.Label>
+			<Textarea
+				id="galleriesIntro"
+				name="galleriesIntro"
+				rows={2}
+				value={data.current.galleriesIntro}
+				class="short"
+			/>
+			<Field.Description>Shown above the list of galleries on the homepage.</Field.Description>
+		</Field.Field>
+		<Field.Field>
+			<Field.Label for="aboutTitle">About section title</Field.Label>
+			<Input id="aboutTitle" name="aboutTitle" value={data.current.aboutTitle} />
+		</Field.Field>
+		<Field.Field>
+			<Field.Label for="aboutText">About section text</Field.Label>
+			<Textarea id="aboutText" name="aboutText" rows={7} value={data.current.aboutText} />
+			<Field.Description>
 				Separate paragraphs with a blank line. The first paragraph is shown larger.
-			</p>
-		</div>
+			</Field.Description>
+		</Field.Field>
 	</section>
 
 	<section class="card" id="contact">
@@ -215,26 +223,19 @@
 			<p class="hint">Contact details also appear on expired galleries.</p>
 		</div>
 		<div class="grid-2">
-			<div class="field">
-				<label for="contactEmail">Contact email</label>
-				<input
+			<Field.Field>
+				<Field.Label for="contactEmail">Contact email</Field.Label>
+				<Input
 					id="contactEmail"
-					class="input"
 					type="email"
 					name="contactEmail"
 					value={data.current.contactEmail}
 				/>
-			</div>
-			<div class="field">
-				<label for="contactPhone">Contact phone</label>
-				<input
-					id="contactPhone"
-					class="input"
-					type="tel"
-					name="contactPhone"
-					value={data.current.contactPhone}
-				/>
-			</div>
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="contactPhone">Contact phone</Field.Label>
+				<Input id="contactPhone" type="tel" name="contactPhone" value={data.current.contactPhone} />
+			</Field.Field>
 		</div>
 		<Toggle
 			name="showContactOnHome"
@@ -248,23 +249,32 @@
 			description="Visitors can send you an enquiry from the About section. They arrive under Enquiries, and you’re notified the same way as for downloads."
 			bind:checked={enquiryForm}
 		/>
-		<div class="field">
-			<label for="discordWebhook">Discord webhook URL <span class="optional">optional</span></label>
+		<Field.Field>
+			<Field.Label for="discordWebhook">
+				Discord webhook URL <span class="optional">optional</span>
+			</Field.Label>
 			<div class="inline">
-				<input
+				<Input
 					id="discordWebhook"
-					class="input"
 					type="url"
 					name="discordWebhook"
 					value={data.current.discordWebhook}
 					placeholder="https://discord.com/api/webhooks/…"
 				/>
-				<button class="btn btn-sm btn-quiet" formaction="?/testWebhook" formnovalidate>
+				<Button
+					type="submit"
+					formaction="?/testWebhook"
+					formnovalidate
+					variant="secondary"
+					size="sm"
+				>
 					Send test
-				</button>
+				</Button>
 			</div>
-			<p class="hint">Get notified in Discord when clients download photos or full albums.</p>
-		</div>
+			<Field.Description>
+				Get notified in Discord when clients download photos or full albums.
+			</Field.Description>
+		</Field.Field>
 	</section>
 
 	<section class="card" id="notifications">
@@ -294,17 +304,17 @@
 			<h2>Album defaults</h2>
 			<p class="hint">Starting values for newly created albums.</p>
 		</div>
-		<div class="field">
-			<label for="defaultDescription">Default description</label>
-			<textarea
+		<Field.Field>
+			<Field.Label for="defaultDescription">Default description</Field.Label>
+			<Textarea
 				id="defaultDescription"
-				class="textarea"
 				name="defaultDescription"
-				rows="4"
-				placeholder="Markdown supported">{data.current.defaultDescription}</textarea
-			>
-		</div>
-		<div class="field">
+				rows={4}
+				placeholder="Markdown supported"
+				value={data.current.defaultDescription}
+			/>
+		</Field.Field>
+		<Field.Field>
 			<span class="label">Theme</span>
 			<ThemePicker
 				themes={data.themes}
@@ -314,8 +324,8 @@
 				inherit={{ label: `Site (${siteTheme?.name ?? 'default'})`, theme: siteTheme }}
 				compact
 			/>
-		</div>
-		<div class="field">
+		</Field.Field>
+		<Field.Field>
 			<span class="label">Colour scheme</span>
 			<SchemePicker
 				name="defaultAlbumScheme"
@@ -324,33 +334,32 @@
 				inherit="Site ({schemeNames[data.current.scheme]})"
 				compact
 			/>
-			<p class="hint">
+			<Field.Description>
 				Albums following the site change with it. Each album can pick its own. The site’s theme is
 				set under <a href="/admin/appearance">Appearance</a>.
-			</p>
-		</div>
+			</Field.Description>
+		</Field.Field>
 		<div class="grid-2">
-			<div class="field">
-				<label for="defaultLayout">Layout</label>
-				<select id="defaultLayout" class="select" name="defaultLayout" bind:value={layout}>
+			<Field.Field>
+				<Field.Label for="defaultLayout">Layout</Field.Label>
+				<NativeSelect id="defaultLayout" name="defaultLayout" bind:value={layout}>
 					<option value="grid">Grid</option>
 					<option value="masonry">Masonry</option>
-				</select>
-			</div>
-			<div class="field">
-				<label for="defaultSort">Sort order</label>
-				<select id="defaultSort" class="select" name="defaultSort" bind:value={sort}>
+				</NativeSelect>
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="defaultSort">Sort order</Field.Label>
+				<NativeSelect id="defaultSort" name="defaultSort" bind:value={sort}>
 					<option value="oldest">Oldest first</option>
 					<option value="newest">Newest first</option>
 					<option value="random">Random</option>
-				</select>
-			</div>
+				</NativeSelect>
+			</Field.Field>
 		</div>
-		<div class="field narrow">
-			<label for="defaultExpiryDays">Expires after (days)</label>
-			<input
+		<Field.Field class="narrow">
+			<Field.Label for="defaultExpiryDays">Expires after (days)</Field.Label>
+			<Input
 				id="defaultExpiryDays"
-				class="input"
 				type="number"
 				name="defaultExpiryDays"
 				min="0"
@@ -360,11 +369,11 @@
 				value={data.current.defaultExpiryDays || ''}
 				placeholder="Never"
 			/>
-			<p class="hint">
+			<Field.Description>
 				Counted from the day the album is created, not its album date. Leave blank to never expire.
 				Each album’s expiry can be changed afterwards.
-			</p>
-		</div>
+			</Field.Description>
+		</Field.Field>
 		<div class="toggles">
 			<Toggle name="defaultPublic" label="Public by default" bind:checked={defaultPublic} />
 			<Toggle
@@ -376,9 +385,9 @@
 	</section>
 
 	<div class="submit">
-		<button class="btn btn-solid" disabled={saving}>
+		<Button type="submit" disabled={saving} variant="default">
 			{#if saving}<span class="spinner"></span>{/if} Save Settings
-		</button>
+		</Button>
 	</div>
 </form>
 

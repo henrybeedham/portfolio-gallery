@@ -18,6 +18,11 @@
 		type VariantSource
 	} from '#lib/theme-colors.js';
 	import type { PageProps } from './$types';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -170,7 +175,9 @@
 	<title>{data.id ? `Edit ${start.name}` : 'New Theme'} — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<a class="link back" href="/admin/appearance"><ArrowLeft size={14} /> Appearance</a>
+<Button href="/admin/appearance" variant="link" class="back">
+	<ArrowLeft size={14} /> Appearance
+</Button>
 
 <header class="ui-head">
 	<div>
@@ -178,48 +185,48 @@
 		<h1>{name.trim() || (data.id ? start.name : 'New Theme')}</h1>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-sm btn-quiet" href="/admin/appearance">Cancel</a>
-		<button class="btn btn-sm btn-solid" onclick={save} disabled={saving}>
+		<Button href="/admin/appearance" variant="secondary" size="sm">Cancel</Button>
+		<Button type="submit" onclick={save} disabled={saving} variant="default" size="sm">
 			{#if saving}<span class="spinner"></span>{/if} Save Theme
-		</button>
+		</Button>
 	</div>
 </header>
 
 {#if data.builtIn}
-	<p class="alert notice">
+	<Alert.Root class="notice">
 		This is a built-in theme. Saving replaces it here until you delete your version, which brings
 		the original back.
-	</p>
+	</Alert.Root>
 {/if}
 
 <div class="editor">
 	<div class="form">
-		<section class="ui-card">
-			<div class="field">
-				<label for="name">Name</label>
-				<input
+		<Card.Root tag="section">
+			<Field.Field>
+				<Field.Label for="name">Name</Field.Label>
+				<Input
 					id="name"
-					class="input"
-					maxlength="40"
+					maxlength={40}
 					bind:value={name}
 					oninput={() => (dirty = true)}
 					placeholder="e.g. Harbour"
 				/>
-			</div>
-			<div class="field">
-				<label for="description">Description <span class="optional">optional</span></label>
-				<input
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="description">
+					Description <span class="optional">optional</span>
+				</Field.Label>
+				<Input
 					id="description"
-					class="input"
-					maxlength="200"
+					maxlength={200}
 					bind:value={description}
 					oninput={() => (dirty = true)}
 					placeholder="Shown when hovering over the theme"
 				/>
-			</div>
-		</section>
+			</Field.Field>
+		</Card.Root>
 
-		<section class="ui-card">
+		<Card.Root tag="section">
 			<div class="sides" role="tablist">
 				{#each ['light', 'dark'] as const as variant (variant)}
 					<button
@@ -248,7 +255,7 @@
 						This side is generated from the {other} side, so it changes when that side does. Design it
 						yourself to choose its colours.
 					</p>
-					<button type="button" class="btn btn-sm" onclick={designSide}>Design This Side</button>
+					<Button type="button" onclick={designSide} size="sm">Design This Side</Button>
 				</div>
 			{:else}
 				<div class="seeds">
@@ -266,9 +273,9 @@
 					quiet, monochrome theme.
 				</p>
 				{#if sources[other]}
-					<button type="button" class="link" onclick={generateSide}>
+					<Button type="button" onclick={generateSide} variant="link">
 						Generate this side from the {other} side instead
-					</button>
+					</Button>
 				{/if}
 			{/if}
 
@@ -285,10 +292,10 @@
 					</li>
 				{/each}
 			</ul>
-		</section>
+		</Card.Root>
 
 		{#if current}
-			<section class="ui-card">
+			<Card.Root tag="section">
 				<button
 					type="button"
 					class="advanced-toggle"
@@ -307,9 +314,9 @@
 				</button>
 				{#if advanced}
 					{#if handSetCount}
-						<button type="button" class="link reset-all" onclick={resetHandSet}>
+						<Button type="button" onclick={resetHandSet} variant="link" class="reset-all">
 							Reset all to the seeds
-						</button>
+						</Button>
 					{/if}
 					{#each TOKEN_GROUPS as group (group.label)}
 						<div class="group">
@@ -331,7 +338,7 @@
 						solid buttons, labels and focus rings.
 					</p>
 				{/if}
-			</section>
+			</Card.Root>
 		{/if}
 	</div>
 

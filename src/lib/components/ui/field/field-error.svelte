@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/cn.js";
-	import type { Snippet } from "svelte";
-	import type { HTMLAttributes } from "svelte/elements";
+	import { cn, type WithElementRef } from '#lib/cn.js';
+	import type { Snippet } from 'svelte';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		ref = $bindable(null),
@@ -38,7 +38,7 @@
 		bind:this={ref}
 		role="alert"
 		data-slot="field-error"
-		class={cn("text-[0.85rem] font-normal text-destructive", className)}
+		class={cn('text-[0.85rem] font-normal text-destructive', className)}
 		{...restProps}
 	>
 		{#if children}

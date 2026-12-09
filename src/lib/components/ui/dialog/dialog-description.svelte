@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Dialog as DialogPrimitive } from "bits-ui";
-	import { cn } from "#lib/cn.js";
+	import { Dialog as DialogPrimitive } from 'bits-ui';
+	import { cn } from '#lib/cn.js';
 
 	let {
 		ref = $bindable(null),
@@ -12,6 +12,9 @@
 <DialogPrimitive.Description
 	bind:ref
 	data-slot="dialog-description"
-	class={cn("text-[0.92rem] text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground", className)}
+	class={cn(
+		'text-[0.92rem] text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',
+		className
+	)}
 	{...restProps}
 />

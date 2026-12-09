@@ -1,6 +1,8 @@
 <script lang="ts">
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { formatColor, parseColor, toHex } from '#lib/color.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	interface Props {
 		id: string;
@@ -38,26 +40,27 @@
 		<span class="visually-hidden">Pick {label}</span>
 	</label>
 	<label class="name" for={id}>{label}</label>
-	<input
+	<Input
 		{id}
-		class="input code"
 		{value}
 		placeholder={fallback}
 		spellcheck="false"
 		autocomplete="off"
 		onchange={(e) => onchange(e.currentTarget.value.trim())}
+		class="code"
 	/>
 	{#if resettable}
-		<button
+		<Button
 			type="button"
-			class="ui-icon-btn"
-			class:hidden={!value}
 			onclick={() => onchange('')}
 			title="Use the derived colour"
 			aria-label="Reset {label}"
+			variant="ghost"
+			size="icon"
+			class={[{ hidden: !value }]}
 		>
 			<RotateCcw size={14} strokeWidth={1.5} />
-		</button>
+		</Button>
 	{/if}
 </div>
 

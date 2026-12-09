@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/cn.js";
-	import type { HTMLOptionAttributes } from "svelte/elements";
+	import { cn, type WithElementRef } from '#lib/cn.js';
+	import type { HTMLOptionAttributes } from 'svelte/elements';
 
 	let {
 		ref = $bindable(null),
@@ -10,11 +10,6 @@
 	}: WithElementRef<HTMLOptionAttributes> = $props();
 </script>
 
-<option
-	bind:this={ref}
-	data-slot="native-select-option"
-	class={cn("", className)}
-	{...restProps}
->
+<option bind:this={ref} data-slot="native-select-option" class={cn('', className)} {...restProps}>
 	{@render children?.()}
 </option>

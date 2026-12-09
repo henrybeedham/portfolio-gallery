@@ -15,6 +15,11 @@
 	import { formatMoney, moneyInput, parseMoney } from '#lib/money.js';
 	import { formatJobDate, formatShortDay, invoiceLabel, todayIso } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data, form }: PageProps = $props();
 
@@ -133,17 +138,19 @@
 			<div class="ui-badges badges">
 				{#if booking.status !== 'confirmed'}<StateBadge state={booking.status} />{/if}
 				<StateBadge state={booking.payment} />
-				{#if booking.delivered}<span class="ui-badge ok">Delivered</span>{/if}
+				{#if booking.delivered}<Badge variant="success">Delivered</Badge>{/if}
 				{#if booking.invoices.length}
 					<span class="subtle">{formatMoney(booking.total)}</span>
 				{/if}
 			</div>
 		</div>
 		<div class="ui-actions">
-			<a class="btn btn-sm btn-quiet" href="/admin/invoices/new?job={booking.id}">
+			<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
 				<FilePlus size={13} /> New invoice
-			</a>
-			<button class="btn btn-sm btn-danger" onclick={remove}><Trash2 size={13} /> Delete</button>
+			</Button>
+			<Button type="submit" onclick={remove} variant="destructive" size="sm">
+				<Trash2 size={13} /> Delete
+			</Button>
 		</div>
 	</header>
 
@@ -162,13 +169,13 @@
 		</div>
 
 		<aside class="aside">
-			<section class="ui-panel">
-				<div class="ui-panel-head">
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
 					<h2>Invoices</h2>
-					<a class="btn btn-sm btn-quiet" href="/admin/invoices/new?job={booking.id}">
+					<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
 						<Plus size={13} /> New
-					</a>
-				</div>
+					</Button>
+				</Card.Header>
 				{#if booking.invoices.length}
 					<ul class="list">
 						{#each booking.invoices as invoice (invoice.id)}
@@ -203,25 +210,28 @@
 								<div class="ui-row-actions">
 									<StateBadge state={invoice.state} />
 									{#if invoice.state !== 'draft' && !invoice.imported}
-										<a
-											class="ui-icon-btn"
+										<Button
 											href="/admin/api/invoices/{invoice.id}/pdf"
 											download
 											title="Download PDF"
 											aria-label="Download invoice {invoice.number}"
+											variant="ghost"
+											size="icon"
 										>
 											<Download size={15} strokeWidth={1.5} />
-										</a>
+										</Button>
 									{/if}
-									<button
-										class="ui-icon-btn danger"
+									<Button
+										type="submit"
 										onclick={() => linkedInvoice('unlink-invoice', invoice.id)}
 										disabled={busy}
 										title="Unlink invoice"
 										aria-label="Unlink invoice {invoiceLabel(invoice.number)}"
+										variant="ghostDestructive"
+										size="icon"
 									>
 										<X size={15} strokeWidth={1.5} />
-									</button>
+									</Button>
 								</div>
 							</li>
 						{/each}
@@ -254,65 +264,53 @@
 								For an invoice you sent from another platform.
 								{#if draft}This replaces draft {invoiceLabel(draft.number)}.{/if}
 							</p>
-							<div class="field">
-								<label for="external-number">
+							<Field.Field>
+								<Field.Label for="external-number">
 									Invoice number <span class="ui-optional">optional</span>
-								</label>
-								<input
-									id="external-number"
-									class="input"
-									maxlength="40"
-									bind:value={external.number}
-								/>
-							</div>
-							<div class="field">
-								<label for="external-date">Date invoiced</label>
-								<input
-									id="external-date"
-									class="input"
-									type="date"
-									required
-									bind:value={external.date}
-								/>
-							</div>
-							<div class="field">
-								<label for="external-amount">
+								</Field.Label>
+								<Input id="external-number" maxlength={40} bind:value={external.number} />
+							</Field.Field>
+							<Field.Field>
+								<Field.Label for="external-date">Date invoiced</Field.Label>
+								<Input id="external-date" type="date" required bind:value={external.date} />
+							</Field.Field>
+							<Field.Field>
+								<Field.Label for="external-amount">
 									Amount <span class="ui-optional">optional</span>
-								</label>
+								</Field.Label>
 								<div class="ui-money-input">
-									<input
-										id="external-amount"
-										class="input"
-										inputmode="decimal"
-										bind:value={external.amount}
-									/>
+									<Input id="external-amount" inputmode="decimal" bind:value={external.amount} />
 								</div>
-							</div>
-							<div class="field">
-								<label for="external-paid">Paid on <span class="ui-optional">optional</span></label>
-								<input id="external-paid" class="input" type="date" bind:value={external.paidAt} />
-								<p class="hint">Leave this blank if it’s still unpaid.</p>
-							</div>
+							</Field.Field>
+							<Field.Field>
+								<Field.Label for="external-paid">
+									Paid on <span class="ui-optional">optional</span>
+								</Field.Label>
+								<Input id="external-paid" type="date" bind:value={external.paidAt} />
+								<Field.Description>Leave this blank if it’s still unpaid.</Field.Description>
+							</Field.Field>
 							<div class="ui-inline">
-								<button class="btn btn-sm btn-solid" disabled={recording}>
+								<Button type="submit" disabled={recording} variant="default" size="sm">
 									{#if recording}<span class="spinner"></span>{/if} Record Invoice
-								</button>
-								<button class="link" type="button" onclick={() => (external = null)}>Cancel</button>
+								</Button>
+								<Button type="button" onclick={() => (external = null)} variant="link">
+									Cancel
+								</Button>
 							</div>
 						</form>
 					{:else}
-						<button class="link" onclick={startExternal}>Invoiced Elsewhere</button>
+						<Button type="submit" onclick={startExternal} variant="link">Invoiced Elsewhere</Button>
 					{/if}
 				</div>
-			</section>
+			</Card.Root>
 
-			<section class="ui-panel">
-				<div class="ui-panel-head">
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
 					<h2>Albums</h2>
-					<a class="btn btn-sm btn-quiet" href="/admin/albums/new?job={booking.id}">
+					<Button href="/admin/albums/new?job={booking.id}" variant="secondary" size="sm">
 						<Plus size={13} /> New
-					</a>
-				</div>
+					</Button>
+				</Card.Header>
 				{#if booking.albums.length}
 					<ul class="list">
 						{#each booking.albums as linked (linked.id)}
@@ -321,15 +319,17 @@
 									<a class="ui-title" href="/admin/albums/{linked.id}">{linked.title}</a>
 									<span class="ui-sub">/{linked.slug}</span>
 								</div>
-								<button
-									class="ui-icon-btn danger"
+								<Button
+									type="submit"
 									onclick={() => album('unlink-album', linked.id)}
 									disabled={busy}
 									title="Unlink album"
 									aria-label="Unlink {linked.title}"
+									variant="ghostDestructive"
+									size="icon"
 								>
 									<X size={15} strokeWidth={1.5} />
-								</button>
+								</Button>
 							</li>
 						{/each}
 					</ul>
@@ -353,7 +353,7 @@
 						/>
 					</div>
 				{/if}
-			</section>
+			</Card.Root>
 		</aside>
 	</div>
 {/key}

@@ -13,6 +13,8 @@
 		type PushSupport
 	} from '#lib/push-client.js';
 	import { formatDateTime } from '#lib/utils.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	interface Device {
 		id: number;
@@ -131,55 +133,58 @@
 	{:else if support === 'supported'}
 		<div class="actions">
 			{#if thisDevice}
-				<button type="button" class="btn btn-sm btn-quiet" onclick={disable} disabled={busy}>
+				<Button type="button" onclick={disable} disabled={busy} variant="secondary" size="sm">
 					<BellOff size={14} strokeWidth={1.5} /> Turn Off on This Device
-				</button>
+				</Button>
 			{:else}
-				<button type="button" class="btn btn-sm btn-solid" onclick={enable} disabled={busy}>
+				<Button type="button" onclick={enable} disabled={busy} variant="default" size="sm">
 					<Bell size={14} strokeWidth={1.5} /> Turn On for This Device
-				</button>
+				</Button>
 			{/if}
 			{#if devices.length}
-				<button type="button" class="btn btn-sm btn-quiet" onclick={test} disabled={busy}>
+				<Button type="button" onclick={test} disabled={busy} variant="secondary" size="sm">
 					Send Test
-				</button>
+				</Button>
 			{/if}
 		</div>
 	{/if}
 
 	{#if devices.length}
-		<div class="ui-table-wrap devices">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th>Device</th>
-						<th>Added</th>
-						<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody>
+		<div class="devices">
+			<Table.Root>
+				<Table.Header>
+					<Table.Row>
+						<Table.Head>Device</Table.Head>
+						<Table.Head>Added</Table.Head>
+						<Table.Head class="w-px whitespace-nowrap">
+							<span class="visually-hidden">Actions</span>
+						</Table.Head>
+					</Table.Row>
+				</Table.Header>
+				<Table.Body>
 					{#each devices as device (device.id)}
-						<tr>
-							<td>
+						<Table.Row>
+							<Table.Cell>
 								{device.name}
 								{#if device.endpoint === endpoint}<span class="this">This device</span>{/if}
-							</td>
-							<td class="when">{formatDateTime(device.createdAt)}</td>
-							<td class="ui-shrink">
-								<button
+							</Table.Cell>
+							<Table.Cell class="when">{formatDateTime(device.createdAt)}</Table.Cell>
+							<Table.Cell class="w-px whitespace-nowrap">
+								<Button
 									type="button"
-									class="ui-icon-btn danger"
 									onclick={() => remove(device)}
 									title="Remove"
 									aria-label="Remove {device.name}"
+									variant="ghostDestructive"
+									size="icon"
 								>
 									<Trash2 size={15} strokeWidth={1.5} />
-								</button>
-							</td>
-						</tr>
+								</Button>
+							</Table.Cell>
+						</Table.Row>
 					{/each}
-				</tbody>
-			</table>
+				</Table.Body>
+			</Table.Root>
 		</div>
 	{/if}
 </div>

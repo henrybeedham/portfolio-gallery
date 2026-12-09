@@ -16,6 +16,7 @@
 <script lang="ts">
 	import Search from '@lucide/svelte/icons/search';
 	import { matchesSearch } from '#lib/utils.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let {
 		options,
@@ -80,9 +81,8 @@
 
 <div class="picker">
 	<Search size={15} strokeWidth={1.5} aria-hidden="true" />
-	<input
+	<Input
 		{id}
-		class="input"
 		type="text"
 		role="combobox"
 		aria-label={label}

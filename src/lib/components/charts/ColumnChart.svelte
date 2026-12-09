@@ -21,6 +21,7 @@
 
 <script lang="ts">
 	import { clampTip, niceTicks, roundedTop } from './scale.js';
+	import * as Table from '#lib/components/ui/table/index.js';
 
 	interface Props {
 		/** Accessible name, e.g. “Income by month”. */
@@ -208,30 +209,39 @@
 
 	<details class="table-view">
 		<summary>Show as table</summary>
-		<div class="ui-table-wrap">
-			<table class="ui-table">
-				<caption class="visually-hidden">{label}</caption>
-				<thead>
-					<tr>
-						<th scope="col">Month</th>
-						{#each series as s (s.key)}<th scope="col" class="ui-num">{s.label}</th>{/each}
-						<th scope="col" class="ui-num">Total</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each columns as column, i (column.key)}
-						<tr>
-							<th scope="row">
-								{column.long}{#if column.note}<span class="ui-sub">{column.note}</span>{/if}
-							</th>
-							{#each series as s (s.key)}<td class="ui-num">
-									{format(column.values[s.key] ?? 0)}
-								</td>{/each}
-							<td class="ui-num">{format(totals[i])}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<Table.Root>
+			<Table.Caption class="visually-hidden">{label}</Table.Caption>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head scope="col">Month</Table.Head>
+					{#each series as s (s.key)}<Table.Head
+							scope="col"
+							class="text-right whitespace-nowrap tabular-nums"
+						>
+							{s.label}
+						</Table.Head>{/each}
+					<Table.Head scope="col" class="text-right whitespace-nowrap tabular-nums">
+						Total
+					</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each columns as column, i (column.key)}
+					<Table.Row>
+						<Table.Head scope="row">
+							{column.long}{#if column.note}<span class="ui-sub">{column.note}</span>{/if}
+						</Table.Head>
+						{#each series as s (s.key)}<Table.Cell
+								class="text-right whitespace-nowrap tabular-nums"
+							>
+								{format(column.values[s.key] ?? 0)}
+							</Table.Cell>{/each}
+						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+							{format(totals[i])}
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	</details>
 </figure>

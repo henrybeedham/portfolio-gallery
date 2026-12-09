@@ -20,6 +20,8 @@
 		todayIso
 	} from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -117,9 +119,11 @@
 		<h1>Dashboard</h1>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-quiet" href="/admin/albums/new"><ImagePlus size={14} /> New Album</a>
-		<a class="btn btn-quiet" href="/admin/invoices/new"><FilePlus size={14} /> New Invoice</a>
-		<a class="btn btn-solid" href="/admin/jobs/new"><Plus size={14} /> New Job</a>
+		<Button href="/admin/albums/new" variant="secondary"><ImagePlus size={14} /> New Album</Button>
+		<Button href="/admin/invoices/new" variant="secondary">
+			<FilePlus size={14} /> New Invoice
+		</Button>
+		<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
 	</div>
 </header>
 
@@ -150,11 +154,11 @@
 
 <div class="board">
 	<div class="column">
-		<section class="ui-panel">
-			<div class="ui-panel-head">
+		<Card.Root tag="section" variant="panel">
+			<Card.Header>
 				<h2>Needs attention</h2>
 				{#if attentionCount}<span class="ui-sub">{plural(attentionCount, 'thing')}</span>{/if}
-			</div>
+			</Card.Header>
 			{#if attentionCount}
 				<div class="groups">
 					{#if data.attention.overdue.length}
@@ -250,13 +254,13 @@
 					<p>Nothing to deliver, invoice or chase.</p>
 				</div>
 			{/if}
-		</section>
+		</Card.Root>
 
-		<section class="ui-panel">
-			<div class="ui-panel-head">
+		<Card.Root tag="section" variant="panel">
+			<Card.Header>
 				<h2>Coming up</h2>
 				<span class="ui-sub">Next {data.aheadDays} days</span>
-			</div>
+			</Card.Header>
 			{#if data.comingUp.length}
 				<ul class="upcoming">
 					{#each data.comingUp as job (job.id)}
@@ -294,15 +298,15 @@
 					{/if}
 				</div>
 			{/if}
-		</section>
+		</Card.Root>
 	</div>
 
 	<div class="column">
-		<section class="ui-panel">
-			<div class="ui-panel-head">
+		<Card.Root tag="section" variant="panel">
+			<Card.Header>
 				<h2>Gallery activity</h2>
 				<span class="ui-sub">Last 7 days</span>
-			</div>
+			</Card.Header>
 			<div class="week">
 				{#each activity as stat (stat.label)}
 					<div class="week-stat">
@@ -370,7 +374,7 @@
 				)}.
 				<a href="/admin/analytics">Analytics</a>
 			</p>
-		</section>
+		</Card.Root>
 	</div>
 </div>
 

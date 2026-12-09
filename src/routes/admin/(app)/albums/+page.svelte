@@ -17,6 +17,11 @@
 	import { chipHref, rememberList } from '#lib/components/admin/list-memory.js';
 	import { formatDateTime, matchesSearch, mediaUrl, plural } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	type Album = PageProps['data']['albums'][number];
 
@@ -99,94 +104,104 @@
 		<h1>Galleries</h1>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-solid" href="/admin/albums/new"><Plus size={14} /> New Album</a>
+		<Button href="/admin/albums/new" variant="default"><Plus size={14} /> New Album</Button>
 	</div>
 </header>
 
 {#snippet badges(album: Album)}
-	<span class="ui-badge" class:ok={album.isPublic}>{album.isPublic ? 'Public' : 'Private'}</span>
-	{#if album.expired}<span class="ui-badge warn">Expired</span>{/if}
+	<Badge variant={album.isPublic ? 'success' : 'outline'}>
+		{album.isPublic ? 'Public' : 'Private'}
+	</Badge>
+	{#if album.expired}<Badge variant="warning">Expired</Badge>{/if}
 	{#if album.locked}
-		<span class="ui-badge" title="Password protected"><Lock size={11} /> Password</span>
+		<Badge title="Password protected"><Lock size={11} /> Password</Badge>
 	{/if}
 {/snippet}
 
 {#snippet actions(album: Album)}
 	<div class="ui-row-actions">
-		<a
-			class="ui-icon-btn"
+		<Button
 			href="/admin/albums/{album.id}"
 			title="Edit"
 			aria-label="Edit {album.title}"
+			variant="ghost"
+			size="icon"
 		>
 			<Pencil size={15} strokeWidth={1.5} />
-		</a>
-		<a
-			class="ui-icon-btn"
+		</Button>
+		<Button
 			href="/{album.slug}"
 			target="_blank"
 			rel="noopener"
 			title="View"
 			aria-label="View {album.title}"
+			variant="ghost"
+			size="icon"
 		>
 			<Eye size={15} strokeWidth={1.5} />
-		</a>
-		<button
-			class="ui-icon-btn danger"
+		</Button>
+		<Button
+			type="submit"
 			onclick={() => remove(album)}
 			disabled={deleting === album.id}
 			title="Delete"
 			aria-label="Delete {album.title}"
+			variant="ghostDestructive"
+			size="icon"
 		>
 			{#if deleting === album.id}<span class="spinner"></span>{:else}<Trash2
 					size={15}
 					strokeWidth={1.5}
 				/>{/if}
-		</button>
+		</Button>
 	</div>
 {/snippet}
 
-<section class="ui-panel">
-	<div class="ui-panel-head">
+<Card.Root tag="section" variant="panel">
+	<Card.Header>
 		<SearchBox bind:value={query} label="Search galleries" placeholder="Search title or address" />
 		<div class="controls">
 			<nav class="ui-chips" aria-label="Filter galleries">
 				{#each filters as item (item.id)}
-					<a
-						class="ui-chip"
-						class:active={filter.id === item.id}
+					<Chip
 						href={chipHref('/admin/albums', item.id === 'all' ? null : item.id, query)}
 						data-sveltekit-noscroll
 						data-sveltekit-replacestate
+						active={filter.id === item.id}
 					>
-						{item.label} <span class="ui-count">{matching.filter(item.test).length}</span>
-					</a>
+						{item.label}
+						<span class="tabular-nums opacity-70">{matching.filter(item.test).length}</span>
+					</Chip>
 				{/each}
 			</nav>
 			<div class="toggle" role="group" aria-label="Layout">
-				<button
-					class="ui-icon-btn"
-					class:on={view === 'table'}
+				<Button
+					type="submit"
 					aria-pressed={view === 'table'}
 					onclick={() => setView('table')}
 					title="Table"
 					aria-label="Show as a table"
+					variant="ghost"
+					size="icon"
+					class={[{ on: view === 'table' }]}
 				>
 					<Rows3 size={15} strokeWidth={1.5} />
-				</button>
-				<button
-					class="ui-icon-btn"
-					class:on={view === 'grid'}
+				</Button>
+				<Button
+					type="submit"
 					aria-pressed={view === 'grid'}
 					onclick={() => setView('grid')}
 					title="Grid"
 					aria-label="Show as a grid"
+					variant="ghost"
+					size="icon"
+					class={[{ on: view === 'grid' }]}
 				>
 					<LayoutGrid size={15} strokeWidth={1.5} />
-				</button>
+				</Button>
 			</div>
 		</div>
-	</div>
+	</Card.Header>
 
 	{#if shown.length && view === 'grid'}
 		<ul class="grid">
@@ -214,57 +229,59 @@
 			{/each}
 		</ul>
 	{:else if shown.length}
-		<div class="ui-table-wrap">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th class="cover-col"><span class="visually-hidden">Cover</span></th>
-						<th>Title</th>
-						<th class="ui-num">Photos</th>
-						<th>Status</th>
-						<th>Visibility</th>
-						<th>Created</th>
-						<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each shown as album (album.id)}
-						{@const places = placement(album)}
-						<tr class:ui-faded={deleting === album.id}>
-							<td class="cover-col">
-								<a href="/admin/albums/{album.id}" class="thumb" tabindex="-1" aria-hidden="true">
-									{#if album.cover}
-										<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
-									{:else}
-										<ImageIcon size={16} strokeWidth={1.25} />
-									{/if}
-								</a>
-							</td>
-							<td>
-								<a class="ui-title" href="/admin/albums/{album.id}">{album.title}</a>
-								<span class="ui-sub">/{album.slug}</span>
-							</td>
-							<td class="ui-num">{album.count.toLocaleString()}</td>
-							<td><div class="ui-badges">{@render badges(album)}</div></td>
-							<td>
-								<div class="ui-badges">
-									{#each places as place (place)}
-										<span class="ui-badge">
-											{#if place === 'Featured'}<Star size={11} />{/if}
-											{place}
-										</span>
-									{:else}
-										<span class="ui-sub">Link only</span>
-									{/each}
-								</div>
-							</td>
-							<td class="date">{formatDateTime(album.createdAt)}</td>
-							<td class="ui-shrink">{@render actions(album)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head class="cover-col"><span class="visually-hidden">Cover</span></Table.Head>
+					<Table.Head>Title</Table.Head>
+					<Table.Head class="text-right whitespace-nowrap tabular-nums">Photos</Table.Head>
+					<Table.Head>Status</Table.Head>
+					<Table.Head>Visibility</Table.Head>
+					<Table.Head>Created</Table.Head>
+					<Table.Head class="w-px whitespace-nowrap">
+						<span class="visually-hidden">Actions</span>
+					</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each shown as album (album.id)}
+					{@const places = placement(album)}
+					<Table.Row class={[{ 'ui-faded': deleting === album.id }]}>
+						<Table.Cell class="cover-col">
+							<a href="/admin/albums/{album.id}" class="thumb" tabindex="-1" aria-hidden="true">
+								{#if album.cover}
+									<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
+								{:else}
+									<ImageIcon size={16} strokeWidth={1.25} />
+								{/if}
+							</a>
+						</Table.Cell>
+						<Table.Cell>
+							<a class="ui-title" href="/admin/albums/{album.id}">{album.title}</a>
+							<span class="ui-sub">/{album.slug}</span>
+						</Table.Cell>
+						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+							{album.count.toLocaleString()}
+						</Table.Cell>
+						<Table.Cell><div class="ui-badges">{@render badges(album)}</div></Table.Cell>
+						<Table.Cell>
+							<div class="ui-badges">
+								{#each places as place (place)}
+									<Badge>
+										{#if place === 'Featured'}<Star size={11} />{/if}
+										{place}
+									</Badge>
+								{:else}
+									<span class="ui-sub">Link only</span>
+								{/each}
+							</div>
+						</Table.Cell>
+						<Table.Cell class="date">{formatDateTime(album.createdAt)}</Table.Cell>
+						<Table.Cell class="w-px whitespace-nowrap">{@render actions(album)}</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	{:else if data.albums.length}
 		<div class="ui-empty">
 			<h3>Nothing here</h3>
@@ -280,7 +297,7 @@
 			<h3>No albums yet</h3>
 			<p>Create your first album to start uploading photos.</p>
 			<div class="ui-inline">
-				<a class="btn btn-solid" href="/admin/albums/new"><Plus size={14} /> New Album</a>
+				<Button href="/admin/albums/new" variant="default"><Plus size={14} /> New Album</Button>
 			</div>
 		</div>
 	{/if}
@@ -292,7 +309,7 @@
 			</a>
 		</p>
 	{/if}
-</section>
+</Card.Root>
 
 <style>
 	.controls {

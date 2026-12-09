@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/cn.js";
-	import type { HTMLAttributes } from "svelte/elements";
+	import { cn, type WithElementRef } from '#lib/cn.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		ref = $bindable(null),
@@ -14,9 +14,9 @@
 	bind:this={ref}
 	data-slot="field-description"
 	class={cn(
-		"text-left text-[0.8rem] leading-normal font-normal text-subtle",
-		"last:mt-0 nth-last-2:-mt-1",
-		"[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+		'text-left text-[0.8rem] leading-normal font-normal text-subtle',
+		'last:mt-0 nth-last-2:-mt-1',
+		'[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary',
 		className
 	)}
 	{...restProps}

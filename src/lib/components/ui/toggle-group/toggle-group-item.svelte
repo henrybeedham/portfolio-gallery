@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { ToggleGroup as ToggleGroupPrimitive } from "bits-ui";
-	import { type ToggleVariants, toggleVariants } from "#lib/components/ui/toggle/index.js";
-	import { cn } from "#lib/cn.js";
-	import { getToggleGroupCtx } from "./toggle-group.svelte";
+	import { ToggleGroup as ToggleGroupPrimitive } from 'bits-ui';
+	import { type ToggleVariants, toggleVariants } from '#lib/components/ui/toggle/index.js';
+	import { cn } from '#lib/cn.js';
+	import { getToggleGroupCtx } from './toggle-group.svelte';
 
 	let {
 		ref = $bindable(null),
@@ -23,10 +23,10 @@
 	data-size={ctx.size || size}
 	data-spacing={ctx.spacing}
 	class={cn(
-		"shrink-0 focus:z-10 focus-visible:z-10",
+		'shrink-0 focus:z-10 focus-visible:z-10',
 		toggleVariants({
 			variant: ctx.variant || variant,
-			size: ctx.size || size,
+			size: ctx.size || size
 		}),
 		className
 	)}

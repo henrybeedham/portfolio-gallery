@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button/index.js';
 </script>
 
 <svelte:head>
@@ -14,7 +15,7 @@
 			? 'The gallery or photo you were looking for may have moved or is no longer available.'
 			: page.error?.message}
 	</p>
-	<a class="btn" href="/">Return home</a>
+	<Button href="/">Return home</Button>
 </main>
 
 <style>

@@ -12,6 +12,9 @@
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { formatDateTime, formatDay } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
 	let busy = $state<string | null>(null);
@@ -81,23 +84,18 @@
 {#if !data.formOn}
 	<p class="intro muted">
 		The enquiry form is turned off. Turn it on under
-		<a class="link" href="/admin/settings#contact">Settings → Contact</a> to show it in the homepage’s
-		About section.
+		<Button href="/admin/settings#contact" variant="link">Settings → Contact</Button> to show it in the
+		homepage’s About section.
 	</p>
 {/if}
 
 <nav class="ui-chips" aria-label="Filter enquiries">
-	<a class="ui-chip" class:active={!archived} href="/admin/enquiries" data-sveltekit-noscroll>
+	<Chip href="/admin/enquiries" data-sveltekit-noscroll active={!archived}>
 		Inbox <span class="count">{inboxCount}</span>
-	</a>
-	<a
-		class="ui-chip"
-		class:active={archived}
-		href="/admin/enquiries?show=archived"
-		data-sveltekit-noscroll
-	>
+	</Chip>
+	<Chip href="/admin/enquiries?show=archived" data-sveltekit-noscroll active={archived}>
 		Archived <span class="count">{archivedCount}</span>
-	</a>
+	</Chip>
 </nav>
 
 {#if shown.length}
@@ -109,58 +107,64 @@
 						<h2>{enquiry.name}</h2>
 						<p class="ui-sub">
 							{formatDateTime(enquiry.createdAt)}
-							{#if !enquiry.read}<span class="ui-badge new">New</span>{/if}
+							{#if !enquiry.read}<Badge class="new">New</Badge>{/if}
 						</p>
 					</div>
 					<div class="ui-row-actions">
-						<button
-							class="ui-icon-btn"
+						<Button
+							type="submit"
 							onclick={() => send(enquiry, 'set-read', !enquiry.read)}
 							disabled={!!busy}
 							title={enquiry.read ? 'Mark as unread' : 'Mark as read'}
 							aria-label={enquiry.read ? 'Mark as unread' : 'Mark as read'}
+							variant="ghost"
+							size="icon"
 						>
 							{#if enquiry.read}<Mail size={15} strokeWidth={1.5} />{:else}<MailOpen
 									size={15}
 									strokeWidth={1.5}
 								/>{/if}
-						</button>
-						<button
-							class="ui-icon-btn"
+						</Button>
+						<Button
+							type="submit"
 							onclick={() => archive(enquiry, !enquiry.archived)}
 							disabled={!!busy}
 							title={enquiry.archived ? 'Move to inbox' : 'Archive'}
 							aria-label={enquiry.archived ? 'Move to inbox' : 'Archive'}
+							variant="ghost"
+							size="icon"
 						>
 							{#if enquiry.archived}<ArchiveRestore size={15} strokeWidth={1.5} />{:else}<Archive
 									size={15}
 									strokeWidth={1.5}
 								/>{/if}
-						</button>
-						<button
-							class="ui-icon-btn danger"
+						</Button>
+						<Button
+							type="submit"
 							onclick={() => remove(enquiry)}
 							disabled={!!busy}
 							title="Delete"
 							aria-label="Delete the enquiry from {enquiry.name}"
+							variant="ghostDestructive"
+							size="icon"
 						>
 							<Trash2 size={15} strokeWidth={1.5} />
-						</button>
+						</Button>
 					</div>
 				</div>
 
 				<dl class="details">
 					<div>
 						<dt>Email</dt>
-						<dd><a class="link" href="mailto:{enquiry.email}">{enquiry.email}</a></dd>
+						<dd><Button href="mailto:{enquiry.email}" variant="link">{enquiry.email}</Button></dd>
 					</div>
 					{#if enquiry.phone}
 						<div>
 							<dt>Phone</dt>
 							<dd>
-								<a class="link" href="tel:{enquiry.phone.replace(/[^\d+]/g, '')}">
+								<Button href="tel:{enquiry.phone.replace(/[^\d+]/g, '')}" variant="link">
 									{enquiry.phone}
-								</a>
+								</Button>
 							</dd>
 						</div>
 					{/if}
@@ -181,26 +185,32 @@
 				<p class="message">{enquiry.message}</p>
 
 				<div class="actions">
-					<a
-						class="btn btn-sm"
+					<Button
 						href={replyHref(enquiry)}
 						onclick={() => {
 							if (!enquiry.read) send(enquiry, 'set-read', true);
 						}}
+						size="sm"
 					>
 						<MailCheck size={14} /> Reply by Email
-					</a>
+					</Button>
 					{#if enquiry.bookingId}
-						<a class="btn btn-sm btn-quiet" href="/admin/jobs/{enquiry.bookingId}">
+						<Button href="/admin/jobs/{enquiry.bookingId}" variant="secondary" size="sm">
 							<Briefcase size={14} /> View Job
-						</a>
+						</Button>
 					{:else}
-						<button class="btn btn-sm btn-solid" onclick={() => makeJob(enquiry)} disabled={!!busy}>
+						<Button
+							type="submit"
+							onclick={() => makeJob(enquiry)}
+							disabled={!!busy}
+							variant="default"
+							size="sm"
+						>
 							{#if busy === `make-job:${enquiry.id}`}<span class="spinner"></span>{:else}<Briefcase
 									size={14}
 								/>{/if}
 							Make Job
-						</button>
+						</Button>
 					{/if}
 				</div>
 			</li>

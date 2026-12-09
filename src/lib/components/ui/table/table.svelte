@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/cn.js";
-	import type { HTMLTableAttributes } from "svelte/elements";
+	import { cn, type WithElementRef } from '#lib/cn.js';
+	import type { HTMLTableAttributes } from 'svelte/elements';
 
 	let {
 		ref = $bindable(null),
@@ -11,7 +11,12 @@
 </script>
 
 <div data-slot="table-container" class="relative w-full overflow-x-auto">
-	<table bind:this={ref} data-slot="table" class={cn("w-full caption-bottom border-collapse text-[0.88rem]", className)} {...restProps}>
+	<table
+		bind:this={ref}
+		data-slot="table"
+		class={cn('w-full caption-bottom border-collapse text-[0.88rem]', className)}
+		{...restProps}
+	>
 		{@render children?.()}
 	</table>
 </div>

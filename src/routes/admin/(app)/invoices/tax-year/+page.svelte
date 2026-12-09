@@ -5,6 +5,11 @@
 	import { formatMoney } from '#lib/money.js';
 	import { formatShortDay, invoiceLabel } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
+	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -34,7 +39,7 @@
 		</p>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-solid" href={csvHref} download><Download size={14} /> Download CSV</a>
+		<Button href={csvHref} download variant="default"><Download size={14} /> Download CSV</Button>
 	</div>
 </header>
 
@@ -55,23 +60,21 @@
 	{/if}
 </section>
 
-<section class="ui-panel">
-	<div class="ui-panel-head">
+<Card.Root tag="section" variant="panel">
+	<Card.Header>
 		<nav class="ui-chips" aria-label="Count invoices by">
 			{#each bases as basis (basis.id)}
-				<a
-					class="ui-chip"
-					class:active={data.basis === basis.id}
+				<Chip
 					href={query(data.year, basis.id)}
 					data-sveltekit-noscroll
 					data-sveltekit-replacestate
+					active={data.basis === basis.id}
 				>
 					{basis.label}
-				</a>
+				</Chip>
 			{/each}
 		</nav>
-		<select
-			class="select year"
+		<NativeSelect
 			aria-label="Tax year"
 			value={String(data.year)}
 			onchange={(event) =>
@@ -79,50 +82,53 @@
 					replace: true,
 					reset: false
 				})}
+			class="year"
 		>
 			{#each data.years as year (year.value)}
 				<option value={String(year.value)}>{year.label}</option>
 			{/each}
-		</select>
-	</div>
+		</NativeSelect>
+	</Card.Header>
 
 	{#if data.invoices.length}
-		<div class="ui-table-wrap">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th>Invoice</th>
-						<th>Client</th>
-						<th>Issued</th>
-						<th>Paid</th>
-						<th class="ui-num">Amount</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each data.invoices as invoice (invoice.id)}
-						<tr>
-							<td>
-								<a class="ui-title" href="/admin/invoices/{invoice.id}">
-									{invoiceLabel(invoice.number)}
-								</a>
-								{#if invoice.jobs}<span class="ui-sub">{invoice.jobs}</span>{/if}
-							</td>
-							<td>{invoice.client || '—'}</td>
-							<td class="nowrap">{formatShortDay(invoice.issueDate)}</td>
-							<td class="nowrap">{invoice.paidAt ? formatShortDay(invoice.paidAt) : '—'}</td>
-							<td class="ui-num">{formatMoney(invoice.total)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Invoice</Table.Head>
+					<Table.Head>Client</Table.Head>
+					<Table.Head>Issued</Table.Head>
+					<Table.Head>Paid</Table.Head>
+					<Table.Head class="text-right whitespace-nowrap tabular-nums">Amount</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each data.invoices as invoice (invoice.id)}
+					<Table.Row>
+						<Table.Cell>
+							<a class="ui-title" href="/admin/invoices/{invoice.id}">
+								{invoiceLabel(invoice.number)}
+							</a>
+							{#if invoice.jobs}<span class="ui-sub">{invoice.jobs}</span>{/if}
+						</Table.Cell>
+						<Table.Cell>{invoice.client || '—'}</Table.Cell>
+						<Table.Cell class="nowrap">{formatShortDay(invoice.issueDate)}</Table.Cell>
+						<Table.Cell class="nowrap">
+							{invoice.paidAt ? formatShortDay(invoice.paidAt) : '—'}
+						</Table.Cell>
+						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+							{formatMoney(invoice.total)}
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	{:else}
 		<div class="ui-empty">
 			<h3>Nothing in {data.label}</h3>
 			<p>No invoices were {data.basis === 'paid' ? 'paid' : 'issued'} in this tax year.</p>
 		</div>
 	{/if}
-</section>
+</Card.Root>
 
 <style>
 	.head {

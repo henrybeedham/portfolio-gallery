@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { cn, type WithElementRef } from "#lib/cn.js";
-	import type { HTMLAttributes } from "svelte/elements";
+	import { cn, type WithElementRef } from '#lib/cn.js';
+	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
 		ref = $bindable(null),
@@ -13,7 +13,10 @@
 <tr
 	bind:this={ref}
 	data-slot="table-row"
-	class={cn("border-b transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--surface)_55%,transparent)] data-[state=selected]:bg-surface", className)}
+	class={cn(
+		'border-b transition-colors duration-150 hover:bg-[color-mix(in_srgb,var(--surface)_55%,transparent)] data-[state=selected]:bg-surface',
+		className
+	)}
 	{...restProps}
 >
 	{@render children?.()}

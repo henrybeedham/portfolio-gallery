@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { copyrightText } from '#lib/utils.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let {
 		copyright,
@@ -9,9 +10,11 @@
 </script>
 
 <footer class="footer">
-	<div class="container inner">
+	<div class="inner container">
 		<p>{copyrightText(copyright, title)}</p>
-		<a class="link" href={isAdmin ? '/admin' : '/admin/login'}>{isAdmin ? 'Dashboard' : 'Admin'}</a>
+		<Button href={isAdmin ? '/admin' : '/admin/login'} variant="link">
+			{isAdmin ? 'Dashboard' : 'Admin'}
+		</Button>
 	</div>
 </footer>
 

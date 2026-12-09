@@ -1,15 +1,15 @@
 <script lang="ts">
-	import { Tooltip as TooltipPrimitive } from "bits-ui";
-	import { cn } from "#lib/cn.js";
-	import type { WithoutChildrenOrChild } from "#lib/cn.js";
-	import TooltipPortal from "./tooltip-portal.svelte";
-	import type { ComponentProps } from "svelte";
+	import { Tooltip as TooltipPrimitive } from 'bits-ui';
+	import { cn } from '#lib/cn.js';
+	import type { WithoutChildrenOrChild } from '#lib/cn.js';
+	import TooltipPortal from './tooltip-portal.svelte';
+	import type { ComponentProps } from 'svelte';
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		sideOffset = 0,
-		side = "top",
+		side = 'top',
 		children,
 		arrowClasses,
 		portalProps,
@@ -27,7 +27,7 @@
 		{sideOffset}
 		{side}
 		class={cn(
-			"z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-sm bg-foreground px-2.5 py-1.5 text-xs text-background origin-(--bits-tooltip-content-transform-origin) data-open:animate-in data-open:fade-in-0 data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+			'z-50 inline-flex w-fit max-w-xs origin-(--bits-tooltip-content-transform-origin) items-center gap-1.5 rounded-sm bg-foreground px-2.5 py-1.5 text-xs text-background data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
 			className
 		)}
 		{...restProps}
@@ -39,10 +39,10 @@
 				<div {...props}>
 					<div
 						class={cn(
-							"z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[1px] bg-foreground fill-foreground",
+							'z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[1px] bg-foreground fill-foreground',
 							arrowClasses
 						)}
-						data-side={props["data-side"]}
+						data-side={props['data-side']}
 					></div>
 				</div>
 			{/snippet}

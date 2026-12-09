@@ -1,24 +1,26 @@
 <script lang="ts">
-	import { Command as CommandPrimitive } from "bits-ui";
-	import * as InputGroup from "#lib/components/ui/input-group/index.js";
+	import { Command as CommandPrimitive } from 'bits-ui';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import { cn } from "#lib/cn.js";
+	import { cn } from '#lib/cn.js';
 
 	let {
 		ref = $bindable(null),
 		class: className,
-		value = $bindable(""),
+		value = $bindable(''),
 		...restProps
 	}: CommandPrimitive.InputProps = $props();
 </script>
 
 <div data-slot="command-input-wrapper">
-	<InputGroup.Root class="min-h-[52px]! rounded-none! border-0! border-b! border-[var(--glass-edge)]! bg-transparent! shadow-none! *:data-[slot=input-group-addon]:pl-4!">
+	<InputGroup.Root
+		class="min-h-[52px]! rounded-none! border-0! border-b! border-[var(--glass-edge)]! bg-transparent! shadow-none! *:data-[slot=input-group-addon]:pl-4!"
+	>
 		<CommandPrimitive.Input
 			{value}
 			data-slot="command-input"
 			class={cn(
-				"w-full text-base outline-hidden placeholder:text-subtle disabled:cursor-not-allowed disabled:opacity-50",
+				'w-full text-base outline-hidden placeholder:text-subtle disabled:cursor-not-allowed disabled:opacity-50',
 				className
 			)}
 			{...restProps}

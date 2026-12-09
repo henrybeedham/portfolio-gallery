@@ -26,6 +26,8 @@
 		plural
 	} from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data, form }: PageProps = $props();
 
@@ -228,20 +230,21 @@
 			</dl>
 
 			<div class="head-actions">
-				<button class="btn btn-sm btn-quiet" onclick={copyLink}>
+				<Button type="submit" onclick={copyLink} variant="secondary" size="sm">
 					<Copy size={13} /> Copy Link
-				</button>
-				<a class="btn btn-sm btn-quiet" href="/{album.slug}" target="_blank" rel="noopener">
+				</Button>
+				<Button href="/{album.slug}" target="_blank" rel="noopener" variant="secondary" size="sm">
 					<ExternalLink size={13} /> Open
-				</a>
-				<a
-					class="btn btn-sm btn-quiet"
+				</Button>
+				<Button
 					href="/{album.slug}?preview=1"
 					target="_blank"
 					rel="noopener"
+					variant="secondary"
+					size="sm"
 				>
 					<Eye size={13} /> Preview as Visitor
-				</a>
+				</Button>
 			</div>
 		</div>
 	</header>
@@ -257,9 +260,9 @@
 					{/if}
 					<span>{note.text}</span>
 					{#if note.action}
-						<button class="link" onclick={note.action.run} disabled={publishing}>
+						<Button type="submit" onclick={note.action.run} disabled={publishing} variant="link">
 							{note.action.label}
-						</button>
+						</Button>
 					{/if}
 				</li>
 			{/each}
@@ -311,16 +314,18 @@
 		<section class="card">
 			<h3>Share</h3>
 			<div class="share-row">
-				<input class="input" readonly value={publicUrl} onfocus={(e) => e.currentTarget.select()} />
-				<button class="btn btn-sm btn-solid" onclick={copyLink}><Copy size={13} /> Copy</button>
+				<Input readonly value={publicUrl} onfocus={(e) => e.currentTarget.select()} />
+				<Button type="submit" onclick={copyLink} variant="default" size="sm">
+					<Copy size={13} /> Copy
+				</Button>
 			</div>
 			<div class="share-links">
-				<a class="link" href="/{album.slug}" target="_blank" rel="noopener">
+				<Button href="/{album.slug}" target="_blank" rel="noopener" variant="link">
 					<ExternalLink size={13} /> Open in new tab
-				</a>
-				<a class="link" href="/{album.slug}?preview=1" target="_blank" rel="noopener">
+				</Button>
+				<Button href="/{album.slug}?preview=1" target="_blank" rel="noopener" variant="link">
 					<Eye size={13} /> Preview as visitors see it
-				</a>
+				</Button>
 			</div>
 			{#if !album.isPublic}
 				<p class="hint">
@@ -334,7 +339,7 @@
 		<section class="card">
 			<div class="card-head">
 				<h3>Analytics</h3>
-				<button class="link" onclick={clearAnalytics}>Clear Analytics</button>
+				<Button type="submit" onclick={clearAnalytics} variant="link">Clear Analytics</Button>
 			</div>
 			<div class="metrics">
 				<div>
@@ -396,9 +401,9 @@
 				<h3>Delete album</h3>
 				<p class="hint">Permanently removes the album, its photos and all original files.</p>
 			</div>
-			<button class="btn btn-sm btn-danger" onclick={deleteAlbum}>
+			<Button type="submit" onclick={deleteAlbum} variant="destructive" size="sm">
 				<Trash2 size={13} /> Delete album
-			</button>
+			</Button>
 		</section>
 	</div>
 {/key}

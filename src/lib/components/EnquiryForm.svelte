@@ -5,6 +5,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Check from '@lucide/svelte/icons/check';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	interface Result {
 		sent?: boolean;
@@ -40,94 +45,88 @@
 			}}
 		>
 			{#if result?.error}
-				<p class="alert alert-error" role="alert">{result.error}</p>
+				<Alert.Root role="alert" variant="destructive">{result.error}</Alert.Root>
 			{/if}
 			<div class="row">
-				<div class="field">
-					<label for="enquiry-name">Name</label>
-					<input
+				<Field.Field>
+					<Field.Label for="enquiry-name">Name</Field.Label>
+					<Input
 						id="enquiry-name"
-						class="input"
 						name="name"
 						autocomplete="name"
 						required
-						maxlength="120"
+						maxlength={120}
 						value={values.name ?? ''}
 						aria-invalid={invalid('name')}
 					/>
-				</div>
-				<div class="field">
-					<label for="enquiry-email">Email</label>
-					<input
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="enquiry-email">Email</Field.Label>
+					<Input
 						id="enquiry-email"
-						class="input"
 						type="email"
 						name="email"
 						autocomplete="email"
 						required
-						maxlength="200"
+						maxlength={200}
 						value={values.email ?? ''}
 						aria-invalid={invalid('email')}
 					/>
-				</div>
+				</Field.Field>
 			</div>
 			<div class="row">
-				<div class="field">
-					<label for="enquiry-phone">Phone <span class="optional">optional</span></label>
-					<input
+				<Field.Field>
+					<Field.Label for="enquiry-phone">
+						Phone <span class="optional">optional</span>
+					</Field.Label>
+					<Input
 						id="enquiry-phone"
-						class="input"
 						type="tel"
 						name="phone"
 						autocomplete="tel"
-						maxlength="40"
+						maxlength={40}
 						value={values.phone ?? ''}
 					/>
-				</div>
-				<div class="field">
-					<label for="enquiry-date">Date <span class="optional">optional</span></label>
-					<input
-						id="enquiry-date"
-						class="input"
-						type="date"
-						name="eventDate"
-						value={values.eventDate ?? ''}
-					/>
-				</div>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="enquiry-date">Date <span class="optional">optional</span></Field.Label>
+					<Input id="enquiry-date" type="date" name="eventDate" value={values.eventDate ?? ''} />
+				</Field.Field>
 			</div>
-			<div class="field">
-				<label for="enquiry-location">Location <span class="optional">optional</span></label>
-				<input
+			<Field.Field>
+				<Field.Label for="enquiry-location">
+					Location <span class="optional">optional</span>
+				</Field.Label>
+				<Input
 					id="enquiry-location"
-					class="input"
 					name="location"
-					maxlength="200"
+					maxlength={200}
 					value={values.location ?? ''}
 				/>
-			</div>
-			<div class="field">
-				<label for="enquiry-message">Message</label>
-				<textarea
+			</Field.Field>
+			<Field.Field>
+				<Field.Label for="enquiry-message">Message</Field.Label>
+				<Textarea
 					id="enquiry-message"
-					class="textarea"
 					name="message"
-					rows="5"
+					rows={5}
 					required
-					minlength="10"
-					maxlength="5000"
+					minlength={10}
+					maxlength={5000}
 					placeholder="What would you like photographed?"
-					aria-invalid={invalid('message')}>{values.message ?? ''}</textarea
-				>
-			</div>
+					aria-invalid={invalid('message')}
+					value={values.message ?? ''}
+				/>
+			</Field.Field>
 			<!-- Hidden from people; bots that fill in every field give themselves away. -->
 			<div class="trap" aria-hidden="true">
 				<label for="enquiry-website">Website</label>
 				<input id="enquiry-website" name="website" tabindex="-1" autocomplete="off" />
 			</div>
 			<div>
-				<button class="btn btn-solid" disabled={sending}>
+				<Button type="submit" disabled={sending} variant="default">
 					{#if sending}<span class="spinner"></span>{/if} Send Enquiry
-				</button>
+				</Button>
 			</div>
 		</form>
 	{/if}

@@ -7,6 +7,11 @@
 	import Toggle from '#lib/components/admin/Toggle.svelte';
 	import { feedback } from '#lib/components/admin/feedback.svelte.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -80,111 +85,87 @@
 
 <div class="page">
 	<form method="POST" action="?/save" class="stack" use:enhance={submit}>
-		<section class="ui-card" id="details">
-			<div class="ui-card-head">
+		<Card.Root id="details" tag="section">
+			<Card.Header>
 				<h2>Your details</h2>
 				<p class="hint">Printed at the top of every invoice.</p>
+			</Card.Header>
+			<div class="ui-grid-2">
+				<Field.Field>
+					<Field.Label for="senderName">Name</Field.Label>
+					<Input id="senderName" name="senderName" value={initial.sender.name} />
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="senderEmail">Email</Field.Label>
+					<Input id="senderEmail" type="email" name="senderEmail" value={initial.sender.email} />
+				</Field.Field>
 			</div>
 			<div class="ui-grid-2">
-				<div class="field">
-					<label for="senderName">Name</label>
-					<input id="senderName" class="input" name="senderName" value={initial.sender.name} />
-				</div>
-				<div class="field">
-					<label for="senderEmail">Email</label>
-					<input
-						id="senderEmail"
-						class="input"
-						type="email"
-						name="senderEmail"
-						value={initial.sender.email}
-					/>
-				</div>
-			</div>
-			<div class="ui-grid-2">
-				<div class="field">
-					<label for="senderAddress">Address</label>
-					<textarea
+				<Field.Field>
+					<Field.Label for="senderAddress">Address</Field.Label>
+					<Textarea
 						id="senderAddress"
-						class="textarea ui-textarea-short"
 						name="senderAddress"
-						rows="3">{initial.sender.address}</textarea
-					>
-				</div>
-				<div class="field">
-					<label for="senderPhone">Phone</label>
-					<input
-						id="senderPhone"
-						class="input"
-						type="tel"
-						name="senderPhone"
-						value={initial.sender.phone}
+						rows={3}
+						value={initial.sender.address}
+						class="min-h-[84px]"
 					/>
-				</div>
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="senderPhone">Phone</Field.Label>
+					<Input id="senderPhone" type="tel" name="senderPhone" value={initial.sender.phone} />
+				</Field.Field>
 			</div>
-			<div class="field">
-				<label for="paymentDetails">Payment information</label>
-				<textarea
+			<Field.Field>
+				<Field.Label for="paymentDetails">Payment information</Field.Label>
+				<Textarea
 					id="paymentDetails"
-					class="textarea ui-textarea-short"
 					name="paymentDetails"
-					rows="3"
+					rows={3}
 					placeholder="Name: …&#10;Account number: …&#10;Sort code: …"
-					>{initial.paymentDetails}</textarea
-				>
-			</div>
-		</section>
+					value={initial.paymentDetails}
+					class="min-h-[84px]"
+				/>
+			</Field.Field>
+		</Card.Root>
 
-		<section class="ui-card" id="defaults">
-			<div class="ui-card-head">
+		<Card.Root id="defaults" tag="section">
+			<Card.Header>
 				<h2>Defaults</h2>
-			</div>
+			</Card.Header>
 			<div class="ui-grid-2">
-				<div class="field">
-					<label for="itemDescription">Line item</label>
-					<input
-						id="itemDescription"
-						class="input"
-						name="itemDescription"
-						value={initial.itemDescription}
-					/>
-				</div>
-				<div class="field">
-					<label for="hourlyRate">Hourly rate</label>
+				<Field.Field>
+					<Field.Label for="itemDescription">Line item</Field.Label>
+					<Input id="itemDescription" name="itemDescription" value={initial.itemDescription} />
+				</Field.Field>
+				<Field.Field>
+					<Field.Label for="hourlyRate">Hourly rate</Field.Label>
 					<div class="ui-money-input">
-						<input
-							id="hourlyRate"
-							class="input"
-							name="hourlyRate"
-							value={data.rate}
-							inputmode="decimal"
-						/>
+						<Input id="hourlyRate" name="hourlyRate" value={data.rate} inputmode="decimal" />
 					</div>
-					<p class="hint">Also the starting rate for new jobs.</p>
-				</div>
+					<Field.Description>Also the starting rate for new jobs.</Field.Description>
+				</Field.Field>
 			</div>
-			<div class="field">
-				<label for="notes">Notes</label>
-				<textarea id="notes" class="textarea ui-textarea-short" name="notes" rows="2"
-					>{initial.notes}</textarea
-				>
-			</div>
+			<Field.Field>
+				<Field.Label for="notes">Notes</Field.Label>
+				<Textarea id="notes" name="notes" rows={2} value={initial.notes} class="min-h-[84px]" />
+			</Field.Field>
 			<div class="ui-grid-2 terms">
-				<div class="field">
-					<label for="paymentTermsDays">Payment terms</label>
+				<Field.Field>
+					<Field.Label for="paymentTermsDays">Payment terms</Field.Label>
 					<div class="ui-inline">
-						<input
+						<Input
 							id="paymentTermsDays"
-							class="input days"
 							name="paymentTermsDays"
 							type="number"
 							min="0"
 							max="365"
 							value={initial.paymentTermsDays}
+							class="days"
 						/>
 						<span class="muted">days after the invoice date</span>
 					</div>
-				</div>
+				</Field.Field>
 				<Toggle
 					name="dueOnShootDate"
 					label="Due on the shoot date"
@@ -192,71 +173,71 @@
 					bind:checked={dueOnShootDate}
 				/>
 			</div>
-			<div class="field">
+			<Field.Field>
 				<span class="label">Style</span>
 				<ThemePicker themes={data.themes} name="style" bind:value={style} scheme="light" compact />
-				<p class="hint">
+				<Field.Description>
 					Independent of the site theme, and can be changed on each invoice. Invoices use the
 					theme’s light side, in the site’s fonts; themes are made under Appearance.
-				</p>
-			</div>
-		</section>
+				</Field.Description>
+			</Field.Field>
+		</Card.Root>
 
 		<div class="submit">
-			<button class="btn btn-solid" disabled={saving}>
+			<Button type="submit" disabled={saving} variant="default">
 				{#if saving}<span class="spinner"></span>{/if} Save Settings
-			</button>
+			</Button>
 		</div>
 	</form>
 
-	<section class="ui-card" id="addresses">
-		<div class="ui-card-head">
+	<Card.Root id="addresses" tag="section">
+		<Card.Header>
 			<h2>Saved addresses</h2>
 			<p class="hint">
 				Save the addresses of clients you bill often, then pick one when you bill them. The short
 				name is what you click; the organisation and address are printed under the client’s name.
 			</p>
-		</div>
+		</Card.Header>
 
 		{#each data.addresses as address (address.id)}
 			<form method="POST" action="?/updateAddress" class="address" use:enhance={addressSubmit}>
 				<input type="hidden" name="id" value={address.id} />
 				<div class="address-grid">
-					<div class="field">
-						<label for="label-{address.id}">Short name</label>
-						<input
-							id="label-{address.id}"
-							class="input"
-							name="label"
-							value={address.label}
-							required
-						/>
-					</div>
-					<div class="field">
-						<label for="org-{address.id}">Organisation</label>
-						<input
+					<Field.Field>
+						<Field.Label for="label-{address.id}">Short name</Field.Label>
+						<Input id="label-{address.id}" name="label" value={address.label} required />
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="org-{address.id}">Organisation</Field.Label>
+						<Input
 							id="org-{address.id}"
-							class="input"
 							name="organisation"
 							value={address.organisation}
 							required
 						/>
-					</div>
+					</Field.Field>
 				</div>
-				<div class="field">
-					<label for="addr-{address.id}">Address</label>
-					<textarea
+				<Field.Field>
+					<Field.Label for="addr-{address.id}">Address</Field.Label>
+					<Textarea
 						id="addr-{address.id}"
-						class="textarea ui-textarea-short"
 						name="address"
-						rows="4">{address.address}</textarea
-					>
-				</div>
+						rows={4}
+						value={address.address}
+						class="min-h-[84px]"
+					/>
+				</Field.Field>
 				<div class="address-actions">
-					<button class="btn btn-sm btn-danger" formaction="?/deleteAddress" formnovalidate>
+					<Button
+						type="submit"
+						formaction="?/deleteAddress"
+						formnovalidate
+						variant="destructive"
+						size="sm"
+					>
 						Delete
-					</button>
-					<button class="btn btn-sm btn-quiet">Save address</button>
+					</Button>
+					<Button type="submit" variant="secondary" size="sm">Save address</Button>
 				</div>
 			</form>
 		{/each}
@@ -264,35 +245,34 @@
 		{#if adding}
 			<form method="POST" action="?/addAddress" class="address" use:enhance={submit}>
 				<div class="address-grid">
-					<div class="field">
-						<label for="label-new">Short name</label>
-						<input id="label-new" class="input" name="label" placeholder="Acme" required />
-					</div>
-					<div class="field">
-						<label for="org-new">Organisation</label>
-						<input id="org-new" class="input" name="organisation" required />
-					</div>
+					<Field.Field>
+						<Field.Label for="label-new">Short name</Field.Label>
+						<Input id="label-new" name="label" placeholder="Acme" required />
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="org-new">Organisation</Field.Label>
+						<Input id="org-new" name="organisation" required />
+					</Field.Field>
 				</div>
-				<div class="field">
-					<label for="addr-new">Address</label>
-					<textarea id="addr-new" class="textarea ui-textarea-short" name="address" rows="4"
-					></textarea>
-				</div>
+				<Field.Field>
+					<Field.Label for="addr-new">Address</Field.Label>
+					<Textarea id="addr-new" name="address" rows={4} class="min-h-[84px]" />
+				</Field.Field>
 				<div class="address-actions">
-					<button type="button" class="btn btn-sm btn-quiet" onclick={() => (adding = false)}>
+					<Button type="button" onclick={() => (adding = false)} variant="secondary" size="sm">
 						Cancel
-					</button>
-					<button class="btn btn-sm btn-solid">Add address</button>
+					</Button>
+					<Button type="submit" variant="default" size="sm">Add address</Button>
 				</div>
 			</form>
 		{:else}
 			<div>
-				<button class="btn btn-sm btn-quiet" onclick={() => (adding = true)}>
+				<Button type="submit" onclick={() => (adding = true)} variant="secondary" size="sm">
 					<Plus size={13} /> Add address
-				</button>
+				</Button>
 			</div>
 		{/if}
-	</section>
+	</Card.Root>
 </div>
 
 <style>

@@ -1,16 +1,16 @@
 <script lang="ts">
-	import * as Dialog from "#lib/components/ui/dialog/index.js";
-	import { cn, type WithoutChildrenOrChild } from "#lib/cn.js";
-	import Command from "./command.svelte";
-	import type { Command as CommandPrimitive, Dialog as DialogPrimitive } from "bits-ui";
-	import type { Snippet } from "svelte";
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import { cn, type WithoutChildrenOrChild } from '#lib/cn.js';
+	import Command from './command.svelte';
+	import type { Command as CommandPrimitive, Dialog as DialogPrimitive } from 'bits-ui';
+	import type { Snippet } from 'svelte';
 
 	let {
 		open = $bindable(false),
 		ref = $bindable(null),
-		value = $bindable(""),
-		title = "Command Palette",
-		description = "Search for a command to run...",
+		value = $bindable(''),
+		title = 'Command Palette',
+		description = 'Search for a command to run...',
 		showCloseButton = false,
 		portalProps,
 		children,
@@ -33,7 +33,10 @@
 		<Dialog.Description>{description}</Dialog.Description>
 	</Dialog.Header>
 	<Dialog.Content
-		class={cn("top-[12vh] max-h-[min(560px,76vh)] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[600px]", className)}
+		class={cn(
+			'top-[12vh] max-h-[min(560px,76vh)] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[600px]',
+			className
+		)}
 		{showCloseButton}
 		{portalProps}
 	>

@@ -17,6 +17,10 @@
 	import type { InvoiceSummary } from '#lib/types.js';
 	import { formatShortDay, invoiceLabel, matchesSearch, plural } from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import * as Table from '#lib/components/ui/table/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
 
@@ -98,11 +102,13 @@
 		<h1>Invoices</h1>
 	</div>
 	<div class="ui-actions">
-		<a class="btn btn-quiet" href="/admin/invoices/tax-year">
+		<Button href="/admin/invoices/tax-year" variant="secondary">
 			<FileSpreadsheet size={14} /> Tax Year
-		</a>
-		<a class="btn btn-quiet" href="/admin/invoices/settings"><Settings size={14} /> Settings</a>
-		<a class="btn btn-solid" href="/admin/invoices/new"><Plus size={14} /> New Invoice</a>
+		</Button>
+		<Button href="/admin/invoices/settings" variant="secondary">
+			<Settings size={14} /> Settings
+		</Button>
+		<Button href="/admin/invoices/new" variant="default"><Plus size={14} /> New Invoice</Button>
 	</div>
 </header>
 
@@ -129,8 +135,8 @@
 	</a>
 </section>
 
-<section class="ui-panel">
-	<div class="ui-panel-head">
+<Card.Root tag="section" variant="panel">
+	<Card.Header>
 		<SearchBox
 			bind:value={query}
 			label="Search invoices"
@@ -138,106 +144,109 @@
 		/>
 		<nav class="ui-chips" aria-label="Filter invoices">
 			{#each filters as item (item.id)}
-				<a
-					class="ui-chip"
-					class:active={filter.id === item.id}
+				<Chip
 					href={chipHref('/admin/invoices', item.id === 'all' ? null : item.id, query)}
 					data-sveltekit-noscroll
 					data-sveltekit-replacestate
+					active={filter.id === item.id}
 				>
 					{item.label}
-					<span class="ui-count">{matching.filter(item.test).length}</span>
-				</a>
+					<span class="tabular-nums opacity-70">{matching.filter(item.test).length}</span>
+				</Chip>
 			{/each}
 		</nav>
-	</div>
+	</Card.Header>
 
 	{#if shown.length}
-		<div class="ui-table-wrap">
-			<table class="ui-table">
-				<thead>
-					<tr>
-						<th>Number</th>
-						<th>Bill to</th>
-						<th>Issued</th>
-						<th>Due</th>
-						<th class="ui-num">Amount</th>
-						<th>Status</th>
-						<th class="ui-center">Paid</th>
-						<th class="ui-shrink"><span class="visually-hidden">Actions</span></th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each shown as invoice (invoice.id)}
-						<tr>
-							<td>
-								<a class="ui-title num" href="/admin/invoices/{invoice.id}">
-									{invoiceLabel(invoice.number)}
-								</a>
-								{#if invoice.imported}<span class="ui-sub">Imported</span>{/if}
-							</td>
-							<td>
-								{invoice.billToName || '—'}
-								{#each invoice.jobs as job (job.id)}
-									<a class="ui-sub job" href="/admin/jobs/{job.id}">{job.title}</a>
-								{/each}
-							</td>
-							<td class="nowrap">
-								{invoice.state === 'draft' ? '—' : formatShortDay(invoice.issueDate)}
-							</td>
-							<td class="nowrap">
-								{invoice.state !== 'draft' && invoice.dueDate
-									? formatShortDay(invoice.dueDate)
-									: '—'}
-							</td>
-							<td class="ui-num">{formatMoney(invoice.total)}</td>
-							<td><StateBadge state={invoice.state} /></td>
-							<td class="ui-center">
-								{#if invoice.state !== 'draft'}
-									<FlagCheck
-										on={invoice.state === 'paid'}
-										label={invoice.state === 'paid' ? 'Mark as unpaid' : 'Mark as paid today'}
-										busy={pending === invoice.id}
-										onclick={() => togglePaid(invoice)}
-									/>
+		<Table.Root>
+			<Table.Header>
+				<Table.Row>
+					<Table.Head>Number</Table.Head>
+					<Table.Head>Bill to</Table.Head>
+					<Table.Head>Issued</Table.Head>
+					<Table.Head>Due</Table.Head>
+					<Table.Head class="text-right whitespace-nowrap tabular-nums">Amount</Table.Head>
+					<Table.Head>Status</Table.Head>
+					<Table.Head class="text-center">Paid</Table.Head>
+					<Table.Head class="w-px whitespace-nowrap">
+						<span class="visually-hidden">Actions</span>
+					</Table.Head>
+				</Table.Row>
+			</Table.Header>
+			<Table.Body>
+				{#each shown as invoice (invoice.id)}
+					<Table.Row>
+						<Table.Cell>
+							<a class="ui-title num" href="/admin/invoices/{invoice.id}">
+								{invoiceLabel(invoice.number)}
+							</a>
+							{#if invoice.imported}<span class="ui-sub">Imported</span>{/if}
+						</Table.Cell>
+						<Table.Cell>
+							{invoice.billToName || '—'}
+							{#each invoice.jobs as job (job.id)}
+								<a class="ui-sub job" href="/admin/jobs/{job.id}">{job.title}</a>
+							{/each}
+						</Table.Cell>
+						<Table.Cell class="nowrap">
+							{invoice.state === 'draft' ? '—' : formatShortDay(invoice.issueDate)}
+						</Table.Cell>
+						<Table.Cell class="nowrap">
+							{invoice.state !== 'draft' && invoice.dueDate ? formatShortDay(invoice.dueDate) : '—'}
+						</Table.Cell>
+						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+							{formatMoney(invoice.total)}
+						</Table.Cell>
+						<Table.Cell><StateBadge state={invoice.state} /></Table.Cell>
+						<Table.Cell class="text-center">
+							{#if invoice.state !== 'draft'}
+								<FlagCheck
+									on={invoice.state === 'paid'}
+									label={invoice.state === 'paid' ? 'Mark as unpaid' : 'Mark as paid today'}
+									busy={pending === invoice.id}
+									onclick={() => togglePaid(invoice)}
+								/>
+							{/if}
+						</Table.Cell>
+						<Table.Cell class="w-px whitespace-nowrap">
+							<div class="ui-row-actions">
+								{#if invoice.state !== 'draft' && !invoice.imported}
+									<Button
+										href="/admin/api/invoices/{invoice.id}/pdf"
+										download
+										title="Download PDF"
+										aria-label="Download invoice {invoice.number}"
+										variant="ghost"
+										size="icon"
+									>
+										<Download size={15} strokeWidth={1.5} />
+									</Button>
 								{/if}
-							</td>
-							<td class="ui-shrink">
-								<div class="ui-row-actions">
-									{#if invoice.state !== 'draft' && !invoice.imported}
-										<a
-											class="ui-icon-btn"
-											href="/admin/api/invoices/{invoice.id}/pdf"
-											download
-											title="Download PDF"
-											aria-label="Download invoice {invoice.number}"
-										>
-											<Download size={15} strokeWidth={1.5} />
-										</a>
-									{/if}
-									<a
-										class="ui-icon-btn"
-										href="/admin/invoices/{invoice.id}"
-										title="Edit"
-										aria-label="Edit invoice {invoiceLabel(invoice.number)}"
-									>
-										<Pencil size={15} strokeWidth={1.5} />
-									</a>
-									<button
-										class="ui-icon-btn danger"
-										onclick={() => remove(invoice)}
-										title="Delete"
-										aria-label="Delete invoice {invoiceLabel(invoice.number)}"
-									>
-										<Trash2 size={15} strokeWidth={1.5} />
-									</button>
-								</div>
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+								<Button
+									href="/admin/invoices/{invoice.id}"
+									title="Edit"
+									aria-label="Edit invoice {invoiceLabel(invoice.number)}"
+									variant="ghost"
+									size="icon"
+								>
+									<Pencil size={15} strokeWidth={1.5} />
+								</Button>
+								<Button
+									type="submit"
+									onclick={() => remove(invoice)}
+									title="Delete"
+									aria-label="Delete invoice {invoiceLabel(invoice.number)}"
+									variant="ghostDestructive"
+									size="icon"
+								>
+									<Trash2 size={15} strokeWidth={1.5} />
+								</Button>
+							</div>
+						</Table.Cell>
+					</Table.Row>
+				{/each}
+			</Table.Body>
+		</Table.Root>
 	{:else if data.invoices.length}
 		<div class="ui-empty">
 			<h3>Nothing here</h3>
@@ -253,8 +262,8 @@
 			<h3>No invoices yet</h3>
 			<p>Create one from a job, or start a blank invoice.</p>
 			<div class="ui-inline">
-				<a class="btn btn-quiet" href="/admin/jobs">Go to Jobs</a>
-				<a class="btn btn-solid" href="/admin/invoices/new"><Plus size={14} /> New Invoice</a>
+				<Button href="/admin/jobs" variant="secondary">Go to Jobs</Button>
+				<Button href="/admin/invoices/new" variant="default"><Plus size={14} /> New Invoice</Button>
 			</div>
 		</div>
 	{/if}
@@ -266,7 +275,7 @@
 			</a>
 		</p>
 	{/if}
-</section>
+</Card.Root>
 
 <style>
 	.num {

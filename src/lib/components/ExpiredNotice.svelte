@@ -3,6 +3,7 @@
 	import Mail from '@lucide/svelte/icons/mail';
 	import Phone from '@lucide/svelte/icons/phone';
 	import { formatDateTime } from '#lib/utils.js';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	interface Props {
 		title: string;
@@ -41,7 +42,7 @@
 				</ul>
 			</div>
 		{/if}
-		<a class="btn" href="/">Return home</a>
+		<Button href="/">Return home</Button>
 	</div>
 </main>
 
