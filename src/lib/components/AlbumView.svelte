@@ -169,9 +169,23 @@
 		if (at >= 0) openLightbox(at);
 	}
 
-	/** Opens the section and scrolls to its heading; its photos load once it's in view. */
+	let jumping = 0;
+
+	/**
+	 * Opens the section and scrolls to its heading. Photos load in view order, so everything before
+	 * the section (and its first page) is loaded first; otherwise the heading would sit just below
+	 * the photos loaded so far and be pushed down as the loader above it filled in.
+	 */
 	async function jumpTo(section: ViewSection) {
+		const jump = ++jumping;
 		openSection(section.id);
+		const target = section.start + Math.min(section.count, PAGE_SIZE);
+		while (photos.length < target && hasMore) {
+			const before = photos.length;
+			await loadMore(Math.min(200, target - photos.length));
+			if (loadError || jump !== jumping || photos.length === before) break;
+		}
+		if (jump !== jumping) return;
 		await tick();
 		document
 			.getElementById(`section-${section.id}`)
