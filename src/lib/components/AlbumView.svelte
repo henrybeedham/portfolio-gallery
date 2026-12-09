@@ -366,7 +366,7 @@
 		<div class="toolbar container">
 			<div class="toolbar-bar">
 				{#if data.tags.length}
-					<div class="filters">
+					<div class="filters capsule">
 						<div class="tags" role="group" aria-label="Filter by tag">
 							{#each data.tags as tag (tag.id)}
 								{@const active = data.view.tag === tag.id}
@@ -388,15 +388,13 @@
 					</div>
 				{:else if sectioned}
 					<!-- With no tags to filter by, the section links take their place in the sticky bar. -->
-					<nav class="tags jump" aria-label="Sections">
+					<nav class="tags jump capsule" aria-label="Sections">
 						{#each data.sections as section (section.id)}
-							<button class="link" onclick={() => jumpTo(section)}>{section.title}</button>
+							<button class="chip" onclick={() => jumpTo(section)}>{section.title}</button>
 						{/each}
 					</nav>
-				{:else}
-					<span class="spacer"></span>
 				{/if}
-				<div class="tools">
+				<div class="tools capsule">
 					<button
 						class="btn btn-sm btn-accent"
 						onclick={() => startDownload('all')}
@@ -435,7 +433,12 @@
 		</div>
 	{/if}
 
-	<section class="photos container" aria-live="polite">
+	<!-- An album with its own photo spacing overrides the site's (--photo-gap in app.css). -->
+	<section
+		class="photos container"
+		aria-live="polite"
+		style:--photo-gap={album.photoGap === null ? undefined : `${album.photoGap}px`}
+	>
 		{#if sectioned}
 			{#each groups as group (group.section?.id ?? 'none')}
 				{@const section = group.section}
@@ -769,40 +772,95 @@
 		margin-bottom: 1rem;
 	}
 
-	/* A floating Liquid Glass bar (toolbars.md): photos scroll beneath it. */
+	/*
+	 * Floating Liquid Glass capsules (toolbars.md): each group is only as wide as its contents, and
+	 * the photos show between and beneath them. Inside a capsule, controls are borderless, with one
+	 * filled primary action (buttons.md › Style).
+	 */
 	.toolbar-bar {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem 1rem;
-		padding: 6px 6px 6px 12px;
+		gap: 0.5rem;
+	}
+
+	.capsule {
+		display: flex;
+		align-items: center;
+		min-height: 48px;
+		padding: 4px;
 		border: 1px solid var(--glass-edge);
-		border-radius: calc(var(--radius) * 1.5);
+		border-radius: calc(var(--radius) + 4px);
 		background: var(--glass-fill);
 		-webkit-backdrop-filter: var(--glass-blur);
 		backdrop-filter: var(--glass-blur);
-		box-shadow: var(--glass-shine);
+		box-shadow:
+			var(--glass-shine),
+			0 6px 24px rgba(0, 0, 0, 0.08);
 	}
 
-	.toolbar-bar > .filters,
-	.toolbar-bar > .jump {
-		flex: 1 1 12rem;
-	}
-
-	.spacer {
-		flex: 1;
+	.filters.capsule,
+	.jump.capsule {
+		flex: 0 1 auto;
+		min-width: 0;
+		padding-left: 8px;
 	}
 
 	.tools {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
+		gap: 2px;
 		margin-left: auto;
 	}
 
 	.tools .btn {
 		min-height: 40px;
+		padding-inline: 1rem;
+	}
+
+	.tools .btn-quiet,
+	.tools .sort .select {
+		--btn-border: transparent;
+		border-color: transparent;
+		background-color: transparent;
+	}
+
+	.tools .btn-quiet:hover:not(:disabled),
+	.tools .sort .select:hover {
+		--btn-bg: color-mix(in srgb, var(--text) 8%, transparent);
+		--btn-fg: var(--text);
+		background-color: color-mix(in srgb, var(--text) 8%, transparent);
+	}
+
+	.tools .btn-quiet.active {
+		--btn-bg: color-mix(in srgb, var(--text) 12%, transparent);
+		--btn-border: transparent;
+	}
+
+	/* Inside glass, chips are soft borderless pills; the chosen one takes the accent. */
+	.capsule .chip {
+		height: 36px;
+		padding: 0 0.9rem;
+		border-color: transparent;
+		border-radius: var(--radius);
+		background: color-mix(in srgb, var(--text) 7%, transparent);
+		color: var(--text);
+		font-size: 0.82rem;
+		font-weight: 400;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.capsule .chip:hover {
+		border-color: transparent;
+		background: color-mix(in srgb, var(--text) 13%, transparent);
+	}
+
+	.capsule .chip.active {
+		background: var(--accent);
+		color: var(--accent-text);
+	}
+
+	.capsule .tags {
+		gap: 4px;
 	}
 
 	@media (max-width: 640px) {
@@ -817,13 +875,47 @@
 			padding-inline: 0.75rem;
 		}
 
+		/* On a phone the groups share one glass panel: actions on top, then the chips. */
+		.toolbar-bar {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+			padding: 4px;
+			border: 1px solid var(--glass-edge);
+			border-radius: calc(var(--radius) + 4px);
+			background: var(--glass-fill);
+			-webkit-backdrop-filter: var(--glass-blur);
+			backdrop-filter: var(--glass-blur);
+			box-shadow:
+				var(--glass-shine),
+				0 6px 24px rgba(0, 0, 0, 0.08);
+		}
+
+		.toolbar-bar > .capsule {
+			min-height: 0;
+			padding: 0;
+			border: 0;
+			border-radius: 0;
+			background: none;
+			-webkit-backdrop-filter: none;
+			backdrop-filter: none;
+			box-shadow: none;
+		}
+
 		.tools {
 			order: -1;
-			width: 100%;
+			margin-left: 0;
 		}
 
 		.tools .sort {
 			margin-left: auto;
+		}
+
+		.toolbar-bar > .filters,
+		.toolbar-bar > .jump {
+			margin-top: 4px;
+			padding: 6px 0 2px 2px;
+			border-top: 1px solid var(--glass-edge);
 		}
 	}
 
@@ -915,11 +1007,6 @@
 
 	.jump {
 		align-items: center;
-		gap: 1.5rem;
-	}
-
-	.jump .link {
-		flex: none;
 	}
 
 	.section-head {
@@ -997,6 +1084,7 @@
 		width: clamp(58px, 9vw, 104px);
 		aspect-ratio: 1;
 		overflow: hidden;
+		border-radius: var(--photo-radius);
 		background: var(--placeholder);
 	}
 
@@ -1028,7 +1116,7 @@
 		place-items: center;
 		background: none;
 		border: 1px solid var(--border-strong);
-		font-size: 0.6rem;
+		font-size: 0.6875rem;
 		transition: border-color 0.3s var(--ease);
 	}
 

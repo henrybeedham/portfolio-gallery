@@ -272,7 +272,9 @@ const MIGRATIONS: Migration[] = [
 	`ALTER TABLE photos ADD COLUMN render_fingerprint TEXT;`,
 	// 25: themes become light-and-dark pairs kept in the database (themes.ts), with fonts that can be
 	// uploaded (fonts.ts). See `pairThemes` below.
-	pairThemes
+	pairThemes,
+	// 26: an album's own spacing between photos, in pixels. NULL follows the site's Spacing setting.
+	`ALTER TABLE albums ADD COLUMN photo_gap INTEGER;`
 ];
 
 /**

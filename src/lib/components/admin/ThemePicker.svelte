@@ -161,11 +161,11 @@
 		cursor: pointer;
 	}
 
+	/* The whole name, wrapping onto a second line if it must. */
 	.name {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		overflow-wrap: anywhere;
+		line-height: 1.3;
 	}
 
 	.compact .theme-label {
@@ -175,7 +175,7 @@
 
 	.actions {
 		display: flex;
-		gap: 0.1rem;
+		align-self: center;
 		margin-right: -0.35rem;
 	}
 </style>

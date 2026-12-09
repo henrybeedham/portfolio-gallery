@@ -216,6 +216,8 @@ interface PublicAlbum {
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
+	/** Pixels between photos, or null to follow the site's spacing. */
+	photoGap: number | null;
 	hasPassword: boolean;
 	isPublic: boolean;
 }
@@ -252,6 +254,7 @@ export interface AlbumFormInitial {
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
+	photoGap: number | null;
 }
 
 /* ------------------------------------------------------------ jobs & invoices */

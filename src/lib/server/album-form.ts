@@ -23,6 +23,8 @@ interface AlbumFormValues {
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
+	/** Pixels between photos, or null for the site's spacing. */
+	photoGap: number | null;
 }
 
 type AlbumFormResult =
@@ -32,6 +34,13 @@ type AlbumFormResult =
 function checkbox(data: FormData, name: string) {
 	const value = data.get(name);
 	return value === 'on' || value === 'true' || value === '1';
+}
+
+/** The photo spacing field: whole pixels from 0 to 64, or '' to follow the site. */
+function parseGap(value: string): number | null {
+	if (value === '') return null;
+	const n = Math.round(Number(value));
+	return Number.isFinite(n) ? Math.min(64, Math.max(0, n)) : null;
 }
 
 /** Parses and validates the album form for both creation and editing. */
@@ -68,7 +77,8 @@ export function parseAlbumForm(data: FormData, existing?: Album): AlbumFormResul
 		scheme: isScheme(str('scheme')) ? (str('scheme') as Scheme) : '',
 		layout,
 		sortOrder,
-		sectionsCollapsed: checkbox(data, 'sections_collapsed')
+		sectionsCollapsed: checkbox(data, 'sections_collapsed'),
+		photoGap: parseGap(str('photo_gap'))
 	};
 
 	const fail = (error: string, field?: string): AlbumFormResult => ({
@@ -111,7 +121,8 @@ export function parseAlbumForm(data: FormData, existing?: Album): AlbumFormResul
 			scheme: values.scheme || null,
 			layout: values.layout,
 			sortOrder: values.sortOrder,
-			sectionsCollapsed: values.sectionsCollapsed
+			sectionsCollapsed: values.sectionsCollapsed,
+			photoGap: values.photoGap
 		}
 	};
 }

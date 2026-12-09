@@ -30,6 +30,7 @@ function publicAlbum(album: Album) {
 		layout: album.layout,
 		sortOrder: album.sortOrder,
 		sectionsCollapsed: album.sectionsCollapsed,
+		photoGap: album.photoGap,
 		hasPassword: !!album.passwordHash,
 		isPublic: album.isPublic
 	};

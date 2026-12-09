@@ -7,6 +7,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Upload from '@lucide/svelte/icons/upload';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
+	import ActionMenu, { type MenuItem } from '#lib/components/admin/ActionMenu.svelte';
 	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
 	import RangeSlider from '#lib/components/admin/appearance/RangeSlider.svelte';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
@@ -121,6 +122,35 @@
 		} finally {
 			busy = null;
 		}
+	}
+
+	/** Edit (themes made here), Duplicate, Export and Delete, behind each card's More button. */
+	function themeActions(theme: ThemeSummary): MenuItem[] {
+		const lastOne = data.themes.length === 1 && theme.source !== 'replaced';
+		return [
+			...(theme.source !== 'built-in'
+				? [{ label: 'Edit', icon: Pencil, href: `/admin/appearance/themes/${theme.id}` }]
+				: []),
+			{
+				label: 'Duplicate',
+				icon: Copy,
+				disabled: busy === theme.id,
+				onclick: () => duplicate(theme)
+			},
+			{
+				label: 'Export',
+				icon: Download,
+				href: `/admin/api/themes/${theme.id}`,
+				download: `${theme.id}.json`
+			},
+			{
+				label: theme.source === 'replaced' ? 'Delete Your Version' : 'Delete',
+				icon: Trash2,
+				danger: true,
+				disabled: busy === theme.id || lastOne,
+				onclick: () => remove(theme)
+			}
+		];
 	}
 
 	async function restoreBuiltIns() {
@@ -311,45 +341,7 @@
 			onchange={(theme) => save({ theme })}
 		>
 			{#snippet actions(theme)}
-				{#if theme.source !== 'built-in'}
-					<a
-						class="ui-icon-btn"
-						href="/admin/appearance/themes/{theme.id}"
-						title="Edit"
-						aria-label="Edit {theme.name}"
-					>
-						<Pencil size={15} strokeWidth={1.5} />
-					</a>
-				{/if}
-				<button
-					type="button"
-					class="ui-icon-btn"
-					onclick={() => duplicate(theme)}
-					disabled={busy === theme.id}
-					title="Duplicate"
-					aria-label="Duplicate {theme.name}"
-				>
-					<Copy size={15} strokeWidth={1.5} />
-				</button>
-				<a
-					class="ui-icon-btn"
-					href="/admin/api/themes/{theme.id}"
-					download="{theme.id}.json"
-					title="Export {theme.id}.json"
-					aria-label="Export {theme.name}"
-				>
-					<Download size={15} strokeWidth={1.5} />
-				</a>
-				<button
-					type="button"
-					class="ui-icon-btn danger"
-					onclick={() => remove(theme)}
-					disabled={busy === theme.id || (data.themes.length === 1 && theme.source !== 'replaced')}
-					title={theme.source === 'replaced' ? 'Delete your version' : 'Delete'}
-					aria-label="Delete {theme.name}"
-				>
-					<Trash2 size={15} strokeWidth={1.5} />
-				</button>
+				<ActionMenu label="More for {theme.name}" items={themeActions(theme)} />
 			{/snippet}
 		</ThemePicker>
 		<p class="hint">

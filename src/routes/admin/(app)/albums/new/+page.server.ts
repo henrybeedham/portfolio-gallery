@@ -37,7 +37,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			scheme: settings.defaultAlbumScheme,
 			layout: settings.defaultLayout,
 			sortOrder: settings.defaultSort,
-			sectionsCollapsed: false
+			sectionsCollapsed: false,
+			photoGap: null
 		}
 	};
 };

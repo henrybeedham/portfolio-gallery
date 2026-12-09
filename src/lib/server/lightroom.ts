@@ -104,7 +104,8 @@ export function createAlbumFor(input: {
 		scheme: settings.defaultAlbumScheme || null,
 		layout: settings.defaultLayout,
 		sortOrder: settings.defaultSort,
-		sectionsCollapsed: false
+		sectionsCollapsed: false,
+		photoGap: null
 	});
 	if (job) linkAlbum(job.id, id);
 	return id;

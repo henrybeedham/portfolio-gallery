@@ -23,6 +23,8 @@ export interface Album {
 	sortOrder: SortOrder;
 	/** The album page opens with its sections collapsed to a few small previews. */
 	sectionsCollapsed: boolean;
+	/** Space between photos in pixels, or null to follow the site's Spacing setting. */
+	photoGap: number | null;
 	coverPhotoId: number | null;
 	backgroundPhotoId: number | null;
 	views: number;
@@ -47,6 +49,7 @@ interface AlbumRow {
 	layout: string;
 	sort_order: string;
 	sections_collapsed: number;
+	photo_gap: number | null;
 	cover_photo_id: number | null;
 	background_photo_id: number | null;
 	views: number;
@@ -77,6 +80,7 @@ function mapAlbum(row: AlbumRow): Album {
 			? row.sort_order
 			: 'oldest') as SortOrder,
 		sectionsCollapsed: !!row.sections_collapsed,
+		photoGap: row.photo_gap,
 		coverPhotoId: row.cover_photo_id,
 		backgroundPhotoId: row.background_photo_id,
 		views: row.views,
@@ -140,14 +144,15 @@ export type AlbumInput = Pick<
 	| 'layout'
 	| 'sortOrder'
 	| 'sectionsCollapsed'
+	| 'photoGap'
 > & { passwordHash: string | null };
 
 export function createAlbum(input: AlbumInput): number {
 	return transaction(() => {
 		const result = run(
 			`INSERT INTO albums (title, slug, description, album_date, is_public, show_on_home,
-				password_hash, expires_at, theme, scheme, layout, sort_order, sections_collapsed)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				password_hash, expires_at, theme, scheme, layout, sort_order, sections_collapsed, photo_gap)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			input.title,
 			input.slug,
 			input.description,
@@ -160,7 +165,8 @@ export function createAlbum(input: AlbumInput): number {
 			input.scheme,
 			input.layout,
 			input.sortOrder,
-			input.sectionsCollapsed
+			input.sectionsCollapsed,
+			input.photoGap
 		);
 		return result.lastInsertRowid;
 	});
@@ -171,7 +177,7 @@ export function updateAlbum(id: number, input: AlbumInput) {
 		run(
 			`UPDATE albums SET title = ?, slug = ?, description = ?, album_date = ?, is_public = ?, show_on_home = ?,
 				password_hash = ?, expires_at = ?, theme = ?, scheme = ?, layout = ?,
-				sort_order = ?, sections_collapsed = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+				sort_order = ?, sections_collapsed = ?, photo_gap = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 			 WHERE id = ?`,
 			input.title,
 			input.slug,
@@ -186,6 +192,7 @@ export function updateAlbum(id: number, input: AlbumInput) {
 			input.layout,
 			input.sortOrder,
 			input.sectionsCollapsed,
+			input.photoGap,
 			id
 		);
 		deliverJobsForAlbum(id);
