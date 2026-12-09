@@ -26,6 +26,7 @@
 		plural
 	} from '#lib/utils.js';
 	import type { PageProps } from './$types';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
@@ -199,15 +200,17 @@
 			</p>
 			<h1>{album.title}</h1>
 			<div class="badges">
-				<span class="badge" class:ok={album.isPublic}>{album.isPublic ? 'Public' : 'Private'}</span>
-				{#if album.isPublic && !album.listed}<span class="badge">Unlisted</span>{/if}
-				{#if album.hasPassword}<span class="badge"><Lock size={11} /> Password</span>{/if}
-				{#if album.expired}<span class="badge warn">Expired</span>{/if}
+				<Badge variant={album.isPublic ? 'success' : 'outline'}>
+					{album.isPublic ? 'Public' : 'Private'}
+				</Badge>
+				{#if album.isPublic && !album.listed}<Badge>Unlisted</Badge>{/if}
+				{#if album.hasPassword}<Badge><Lock /> Password</Badge>{/if}
+				{#if album.expired}<Badge variant="warning">Expired</Badge>{/if}
 				{#each data.bookings as booking (booking.id)}
-					<a class="badge job" href="/admin/jobs/{booking.id}" title="Linked job">
-						<Briefcase size={11} />
+					<Badge href="/admin/jobs/{booking.id}" title="Linked job">
+						<Briefcase />
 						{booking.title}
-					</a>
+					</Badge>
 				{/each}
 			</div>
 
@@ -276,7 +279,9 @@
 				<Tabs.Trigger value={item.id}>
 					{item.label}
 					{#if item.id === 'photos'}
-						<span class="bg-surface px-[0.4rem] py-[0.05rem] text-[0.6875rem] tracking-normal">
+						<span
+							class="rounded-sm bg-surface px-[0.4rem] py-[0.05rem] text-[0.6875rem] tracking-normal"
+						>
 							{data.stats.count}
 						</span>
 					{/if}
@@ -432,6 +437,7 @@
 		width: 100%;
 		padding: 0;
 		border: 1px solid var(--border);
+		border-radius: var(--photo-radius);
 		background: var(--placeholder);
 		color: var(--text-subtle);
 		overflow: hidden;
@@ -454,6 +460,7 @@
 		left: 8px;
 		bottom: 8px;
 		padding: 0.15rem 0.45rem;
+		border-radius: var(--radius-sm);
 		background: var(--overlay);
 		color: var(--text-muted);
 		font-size: 0.6875rem;
@@ -493,36 +500,6 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin-top: 0.9rem;
-	}
-
-	.badge {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		padding: 0.18rem 0.5rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		font-size: 0.6875rem;
-		color: var(--text-muted);
-	}
-
-	.badge.ok {
-		color: var(--success);
-		border-color: color-mix(in srgb, var(--success) 50%, transparent);
-	}
-
-	.badge.warn {
-		color: var(--warning);
-		border-color: color-mix(in srgb, var(--warning) 50%, transparent);
-	}
-
-	.badge.job {
-		text-decoration: none;
-	}
-
-	.badge.job:hover {
-		border-color: var(--text);
-		color: var(--text);
 	}
 
 	.stats {
@@ -584,6 +561,7 @@
 		gap: 0.5rem;
 	}
 
+	/* One panel of notes, like an Alert: hairlines between them, warnings tinted. */
 	.notes {
 		display: grid;
 		list-style: none;
@@ -591,8 +569,8 @@
 		padding: 0;
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-		border-left: 0;
 		background: var(--bg-elevated);
+		overflow: hidden;
 	}
 
 	.notes li {
@@ -601,7 +579,6 @@
 		align-items: center;
 		gap: 0.4rem 0.75rem;
 		padding: 0.7rem 1rem;
-		border-left: 2px solid var(--text-subtle);
 		font-size: 0.88rem;
 		color: var(--text-muted);
 	}
@@ -620,8 +597,8 @@
 	}
 
 	.notes li.warn {
-		border-left-color: var(--warning);
-		background: color-mix(in srgb, var(--warning) 6%, transparent);
+		background: var(--warning-soft);
+		color: var(--warning);
 	}
 
 	.notes li.warn :global(svg) {

@@ -34,7 +34,7 @@
 					<li><a href={link.href}>{link.label}</a></li>
 				{/each}
 				{#if isAdmin}
-					<li><a class="dashboard" href="/admin">Dashboard</a></li>
+					<li><a href="/admin">Dashboard</a></li>
 				{/if}
 			</ul>
 			<button
@@ -143,21 +143,6 @@
 	.links a:hover::after {
 		transform: scaleX(1);
 		transform-origin: left;
-	}
-
-	.links a.dashboard {
-		padding: 0.55rem 0.9rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius);
-		transition: border-color 0.35s var(--ease);
-	}
-
-	.links a.dashboard::after {
-		display: none;
-	}
-
-	.links a.dashboard:hover {
-		border-color: var(--text);
 	}
 
 	.toggle {

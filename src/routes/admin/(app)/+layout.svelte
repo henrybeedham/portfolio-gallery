@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import House from '@lucide/svelte/icons/house';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 	import Images from '@lucide/svelte/icons/images';
 	import Search from '@lucide/svelte/icons/search';
@@ -22,7 +22,6 @@
 	import '#lib/components/admin/admin-ui.css';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
-	import { Separator } from '#lib/components/ui/separator/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { cn } from '#lib/cn.js';
 	import type { LayoutProps } from './$types';
@@ -42,24 +41,47 @@
 		searchOpen = true;
 	}
 
-	const links = [
-		{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-		{ href: '/admin/albums', label: 'Galleries', icon: Images, exact: false },
-		{ href: '/admin/jobs', label: 'Jobs', icon: Briefcase, exact: false },
-		{ href: '/admin/enquiries', label: 'Enquiries', icon: Inbox, exact: false },
-		{ href: '/admin/invoices', label: 'Invoices', icon: Receipt, exact: false },
-		{ href: '/admin/analytics', label: 'Analytics', icon: ChartColumn, exact: false },
-		{ href: '/admin/lightroom', label: 'Lightroom', icon: Aperture, exact: false },
-		{ href: '/admin/widgets', label: 'Widgets', icon: Smartphone, exact: false },
-		{ href: '/admin/backups', label: 'Backups', icon: DatabaseBackup, exact: false },
-		{ href: '/admin/appearance', label: 'Appearance', icon: Palette, exact: false },
-		{ href: '/admin/settings', label: 'Settings', icon: Settings, exact: false }
+	interface NavLink {
+		href: string;
+		label: string;
+		icon: typeof Images;
+		exact?: boolean;
+	}
+
+	/** The sidebar in groups: the everyday work first, then the site, then the apps. */
+	const groups: { label?: string; links: NavLink[] }[] = [
+		{ links: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }] },
+		{
+			label: 'Work',
+			links: [
+				{ href: '/admin/albums', label: 'Galleries', icon: Images },
+				{ href: '/admin/jobs', label: 'Jobs', icon: Briefcase },
+				{ href: '/admin/enquiries', label: 'Enquiries', icon: Inbox },
+				{ href: '/admin/invoices', label: 'Invoices', icon: Receipt },
+				{ href: '/admin/analytics', label: 'Analytics', icon: ChartColumn }
+			]
+		},
+		{
+			label: 'Site',
+			links: [
+				{ href: '/admin/appearance', label: 'Appearance', icon: Palette },
+				{ href: '/admin/settings', label: 'Settings', icon: Settings },
+				{ href: '/admin/backups', label: 'Backups', icon: DatabaseBackup }
+			]
+		},
+		{
+			label: 'Apps',
+			links: [
+				{ href: '/admin/lightroom', label: 'Lightroom', icon: Aperture },
+				{ href: '/admin/widgets', label: 'Widgets', icon: Smartphone }
+			]
+		}
 	];
 
 	const navLink =
 		'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-3 py-[0.55rem] text-left text-[0.88rem] text-muted-foreground no-underline transition-colors duration-200 ease-editorial hover:bg-surface hover:text-foreground';
 
-	function active(href: string, exact: boolean) {
+	function active(href: string, exact = false) {
 		const path = page.url.pathname;
 		if (exact) return path === href;
 		return path.startsWith(href);
@@ -82,46 +104,62 @@
 		<span class="eyebrow">Admin</span>
 		<span class="font-serif text-[1.2rem] leading-tight">{data.settings.siteTitle}</span>
 	</div>
-	<nav class="grid gap-[0.15rem]">
-		<a class={navLink} href="/" target="_blank" rel="noopener">
-			<House size={16} strokeWidth={1.5} /> Public homepage
-		</a>
-		<button type="button" class={navLink} onclick={openSearch}>
-			<Search size={16} strokeWidth={1.5} /> Search
-			<kbd
-				class="ml-auto rounded-sm border border-border-strong px-[0.35rem] py-[0.1rem] font-sans text-[0.6875rem] tracking-[0.06em] text-subtle"
-			>
-				{shortcut}
-			</kbd>
-		</button>
-		<Separator class="mx-3 my-[0.6rem] w-auto!" />
-		{#each links as link (link.href)}
-			{@const current = active(link.href, link.exact)}
-			<a
-				class={cn(
-					navLink,
-					current &&
-						'bg-highlight/13 font-medium text-foreground hover:bg-highlight/13 [&_svg]:text-highlight'
-				)}
-				aria-current={current ? 'page' : undefined}
-				href={link.href}
-			>
-				<link.icon size={16} strokeWidth={1.5} />
-				{link.label}
-				{#if link.href === '/admin/enquiries' && data.unreadEnquiries}
-					<Badge
-						class="ml-auto min-w-[1.4rem] justify-center text-highlight"
-						aria-label="{data.unreadEnquiries} new"
+	<button
+		type="button"
+		class={cn(navLink, 'border border-border bg-background hover:bg-surface')}
+		onclick={openSearch}
+	>
+		<Search size={16} strokeWidth={1.5} /> Search
+		<kbd
+			class="ml-auto rounded-sm border border-border-strong px-[0.35rem] py-[0.1rem] font-sans text-[0.6875rem] tracking-[0.06em] text-subtle"
+		>
+			{shortcut}
+		</kbd>
+	</button>
+	<nav class="-mt-2 grid gap-5" aria-label="Admin">
+		{#each groups as group, index (index)}
+			<div class="grid gap-[0.15rem]">
+				{#if group.label}
+					<span
+						class="px-3 pb-1 text-[0.6875rem] font-medium tracking-[0.16em] text-subtle uppercase"
 					>
-						{data.unreadEnquiries}
-					</Badge>
+						{group.label}
+					</span>
 				{/if}
-			</a>
+				{#each group.links as link (link.href)}
+					{@const current = active(link.href, link.exact)}
+					<a
+						class={cn(
+							navLink,
+							current &&
+								'bg-highlight/13 font-medium text-foreground hover:bg-highlight/13 [&_svg]:text-highlight'
+						)}
+						aria-current={current ? 'page' : undefined}
+						href={link.href}
+					>
+						<link.icon size={16} strokeWidth={1.5} />
+						{link.label}
+						{#if link.href === '/admin/enquiries' && data.unreadEnquiries}
+							<Badge
+								class="ml-auto min-w-[1.4rem] justify-center text-highlight"
+								aria-label="{data.unreadEnquiries} new"
+							>
+								{data.unreadEnquiries}
+							</Badge>
+						{/if}
+					</a>
+				{/each}
+			</div>
 		{/each}
 	</nav>
-	<form method="POST" action="/admin/logout" class="mt-auto border-t pt-4">
-		<button class={navLink}><LogOut size={16} strokeWidth={1.5} /> Logout</button>
-	</form>
+	<div class="mt-auto grid gap-[0.15rem] border-t pt-4">
+		<a class={navLink} href="/" target="_blank" rel="noopener">
+			<ExternalLink size={16} strokeWidth={1.5} /> View Site
+		</a>
+		<form method="POST" action="/admin/logout">
+			<button class={navLink}><LogOut size={16} strokeWidth={1.5} /> Logout</button>
+		</form>
+	</div>
 {/snippet}
 
 <div
@@ -141,7 +179,7 @@
 	</header>
 
 	<aside
-		class="sticky top-0 hidden h-svh flex-col gap-8 border-r bg-elevated px-5 pt-8 pb-6 min-[960px]:flex"
+		class="sticky top-0 hidden h-svh flex-col gap-7 overflow-y-auto border-r bg-elevated px-5 pt-8 pb-6 min-[960px]:flex"
 	>
 		{@render sidebar()}
 	</aside>
@@ -150,7 +188,7 @@
 	<Sheet.Root bind:open={menuOpen}>
 		<Sheet.Content
 			side="left"
-			class="top-2! bottom-2! left-2! h-auto! gap-8 rounded-[calc(var(--radius)*1.5)] border bg-[var(--glass-fill)] px-5 pt-8 pb-6 min-[960px]:hidden"
+			class="top-2! bottom-2! left-2! h-auto! gap-7 overflow-y-auto rounded-[calc(var(--radius)*1.5)] border bg-[var(--glass-fill)] px-5 pt-8 pb-6 min-[960px]:hidden"
 		>
 			<Sheet.Title class="sr-only">Menu</Sheet.Title>
 			{@render sidebar()}

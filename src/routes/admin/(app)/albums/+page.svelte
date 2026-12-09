@@ -22,6 +22,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Chip } from '#lib/components/ui/chip/index.js';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
 
 	type Album = PageProps['data']['albums'][number];
 
@@ -173,30 +174,14 @@
 					</Chip>
 				{/each}
 			</nav>
-			<div class="toggle" role="group" aria-label="Layout">
-				<Button
-					aria-pressed={view === 'table'}
-					onclick={() => setView('table')}
-					title="Table"
-					aria-label="Show as a table"
-					variant="ghost"
-					size="icon"
-					class="aria-pressed:border-border-strong aria-pressed:text-foreground"
-				>
-					<Rows3 size={15} strokeWidth={1.5} />
-				</Button>
-				<Button
-					aria-pressed={view === 'grid'}
-					onclick={() => setView('grid')}
-					title="Grid"
-					aria-label="Show as a grid"
-					variant="ghost"
-					size="icon"
-					class="aria-pressed:border-border-strong aria-pressed:text-foreground"
-				>
-					<LayoutGrid size={15} strokeWidth={1.5} />
-				</Button>
-			</div>
+			<Segmented
+				label="Layout"
+				options={[
+					{ value: 'table', label: 'Show as a table', icon: Rows3 },
+					{ value: 'grid', label: 'Show as a grid', icon: LayoutGrid }
+				]}
+				bind:value={() => view, setView}
+			/>
 		</div>
 	</Card.Header>
 
@@ -316,11 +301,6 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.75rem 1rem;
-	}
-
-	.toggle {
-		display: flex;
-		gap: 0.25rem;
 	}
 
 	.thumb {
