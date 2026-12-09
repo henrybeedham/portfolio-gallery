@@ -4,7 +4,7 @@
 	import Img from './Img.svelte';
 	import Masonry from './Masonry.svelte';
 	import type { Layout, PhotoItem } from '#lib/types.js';
-	import { blurredPlaceholder, formatDuration, mediaUrl } from '#lib/utils.js';
+	import { blurredPlaceholder, formatDuration, mediaUrl, thumbSrcset } from '#lib/utils.js';
 
 	interface Props {
 		photos: PhotoItem[];
@@ -27,6 +27,17 @@
 		ontoggle,
 		eagerCount = 4
 	}: Props = $props();
+
+	/**
+	 * How wide a tile is drawn, for choosing a thumbnail from the srcset: a column of the masonry
+	 * (whose count follows the gallery's width, so the breakpoints here are a little wider) or the
+	 * grid, inside the page's 1440px maximum. Erring wide only ever picks the larger file.
+	 */
+	const sizes = $derived(
+		layout === 'masonry'
+			? '(min-width: 1280px) min(25vw, 340px), (min-width: 780px) 34vw, 50vw'
+			: '(min-width: 1100px) min(25vw, 340px), (min-width: 720px) 34vw, 50vw'
+	);
 
 	function handleClick(event: MouseEvent, photo: PhotoItem, index: number) {
 		// Let the browser handle new-tab / new-window clicks.
@@ -64,10 +75,13 @@
 	>
 		<Img
 			src={mediaUrl(photo, 'thumb')}
+			srcset={thumbSrcset(photo, { crop: layout !== 'masonry' })}
+			{sizes}
 			alt={photo.alt}
 			width={photo.w || undefined}
 			height={photo.h || undefined}
 			eager={index < eagerCount}
+			fetchpriority={index < eagerCount ? 'high' : undefined}
 		/>
 		{#if photo.kind === 'video'}
 			<span class="video" aria-hidden="true">
@@ -84,7 +98,7 @@
 {/snippet}
 
 {#if layout === 'masonry'}
-	<Masonry items={photos} ratio={(p) => (p.h && p.w ? p.h / p.w : 0.66)} key={(p) => p.id}>
+	<Masonry items={photos} ratio={(p) => (p.h && p.w ? p.h / p.w : 2 / 3)} key={(p) => p.id}>
 		{#snippet children(photo, index)}
 			{@render tile(photo, index)}
 		{/snippet}

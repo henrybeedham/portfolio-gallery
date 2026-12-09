@@ -196,6 +196,22 @@ function cssFamily(name: string) {
 /* ------------------------------------------------------------------- CSS */
 
 /**
+ * The files worth fetching before the stylesheet asks for them: the Latin regular of the heading
+ * and body fonts, which nearly every page shows straight away. Bundled fonts only; uploads can
+ * be variable or split in ways that make the right file a guess.
+ */
+export function fontPreloads(headingId: string, bodyId: string): string[] {
+	const fonts = [findFont(headingId, DEFAULT_HEADING_FONT), findFont(bodyId, DEFAULT_BODY_FONT)];
+	const urls = new Set<string>();
+	for (const font of fonts) {
+		if (font.source !== 'built-in' || font.id === SYSTEM_FONT.id) continue;
+		if (!bundledFile(font.id, 'latin', 400, 'normal', 'woff2')) continue;
+		urls.add(`/site/fonts/${font.id}/latin-400-normal.woff2`);
+	}
+	return [...urls];
+}
+
+/**
  * `@font-face` rules for the heading and body fonts, and the custom properties that use them.
  * `version` busts the cache of uploaded files, which can be replaced under the same id.
  */

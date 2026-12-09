@@ -16,6 +16,8 @@ export const paths = {
 	db: path.join(dataDir, 'gallery.db'),
 	originals: path.join(dataDir, 'photos', 'originals'),
 	thumbs: path.join(dataDir, 'photos', 'thumbs'),
+	small: path.join(dataDir, 'photos', 'small'),
+	tiny: path.join(dataDir, 'photos', 'tiny'),
 	medium: path.join(dataDir, 'photos', 'medium'),
 	previews: path.join(dataDir, 'photos', 'previews'),
 	site: path.join(dataDir, 'site'),

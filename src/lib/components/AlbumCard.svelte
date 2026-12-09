@@ -3,7 +3,7 @@
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import Img from './Img.svelte';
 	import type { AlbumCardData } from '#lib/types.js';
-	import { mediaUrl, plural } from '#lib/utils.js';
+	import { mediaUrl, plural, thumbSrcset } from '#lib/utils.js';
 
 	interface Props {
 		album: AlbumCardData;
@@ -13,6 +13,13 @@
 	}
 
 	let { album, shape = 'portrait', eager = false }: Props = $props();
+
+	/**
+	 * A card's width in the homepage's grid (one column, then two, three and four), a quarter more
+	 * for portrait crops, whose height is what a landscape cover has to fill.
+	 */
+	const SIZES =
+		'(min-width: 1250px) min(32vw, 420px), (min-width: 950px) 42vw, (min-width: 650px) 63vw, 125vw';
 
 	const ratio = $derived(
 		shape === 'natural' && album.cover?.w && album.cover?.h
@@ -26,6 +33,8 @@
 		{#if album.cover}
 			<Img
 				src={mediaUrl(album.cover, 'medium')}
+				srcset={thumbSrcset(album.cover, { medium: true, crop: shape !== 'natural' })}
+				sizes={SIZES}
 				alt=""
 				width={album.cover.w || undefined}
 				height={album.cover.h || undefined}

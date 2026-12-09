@@ -6,72 +6,102 @@
 		/** Height divided by width for each item. */
 		ratio: (item: T) => number;
 		key: (item: T) => string | number;
-		/** [minimum container width, column count] pairs, ascending. */
-		breakpoints?: [number, number][];
-		/** Column count used before the container has been measured (server render). */
-		initialColumns?: number;
-		gap?: string;
 		children: Snippet<[T, number]>;
 	}
 
-	let {
-		items,
-		ratio,
-		key,
-		breakpoints = [
-			[0, 2],
-			[720, 3],
-			[1180, 4]
-		],
-		initialColumns = 3,
-		gap = 'var(--photo-gap)',
-		children
-	}: Props = $props();
+	let { items, ratio, key, children }: Props = $props();
 
-	let width = $state(0);
+	/** The column counts, chosen by the container queries in the styles below. */
+	const COUNTS = [2, 3, 4];
 
-	const count = $derived.by(() => {
-		if (!width) return initialColumns;
-		let columns = breakpoints[0]?.[1] ?? 1;
-		for (const [min, value] of breakpoints) if (width >= min) columns = value;
-		return columns;
-	});
+	const round = (value: number) => Math.round(value * 1e5) / 1e5;
 
-	/** Greedy shortest-column placement keeps reading order left-to-right and is stable when appending. */
-	const columns = $derived.by(() => {
-		const cols: { item: T; index: number }[][] = Array.from({ length: count }, () => []);
-		const heights = new Array(count).fill(0);
-		items.forEach((item, index) => {
-			let target = 0;
-			for (let c = 1; c < count; c++) if (heights[c] < heights[target] - 0.01) target = c;
-			cols[target].push({ item, index });
-			heights[target] += (ratio(item) || 1) + 0.04;
-		});
-		return cols;
+	/**
+	 * Greedy shortest-column placement (reading order runs left to right, and it's stable when
+	 * photos are appended), worked out for every column count at once. Each item gets its column and
+	 * the sum of the ratios and the number of gaps above it, and CSS turns those into a position for
+	 * whichever count the width calls for. So the server's HTML is already laid out at any width,
+	 * nothing moves or is rebuilt when the page hydrates or the window resizes, and the items stay in
+	 * one list, in reading order.
+	 */
+	const layout = $derived.by(() => {
+		const cells = items.map(() => '');
+		const heights: string[] = [];
+		for (const count of COUNTS) {
+			const sums = new Array<number>(count).fill(0);
+			const above = new Array<number>(count).fill(0);
+			const height = (c: number) => sums[c] + above[c] * 0.04;
+			items.forEach((item, index) => {
+				let target = 0;
+				for (let c = 1; c < count; c++) if (height(c) < height(target) - 0.01) target = c;
+				cells[index] +=
+					`--c${count}:${target};--r${count}:${round(sums[target])};--k${count}:${above[target]};`;
+				sums[target] += ratio(item) || 1;
+				above[target]++;
+			});
+			const columns = sums.map(
+				(sum, c) =>
+					`calc(${round(sum)} * var(--w${count}) + ${Math.max(0, above[c] - 1)} * var(--gap))`
+			);
+			heights.push(`--h${count}:max(${columns.join(',')})`);
+		}
+		return { cells, height: heights.join(';') };
 	});
 </script>
 
-<div class="masonry" bind:clientWidth={width} style:--gap={gap} style:--count={count}>
-	{#each columns as column, c (c)}
-		<div class="column">
-			{#each column as entry (key(entry.item))}
-				{@render children(entry.item, entry.index)}
-			{/each}
-		</div>
-	{/each}
+<div class="masonry">
+	<div class="cells" style={layout.height}>
+		{#each items as item, index (key(item))}
+			<div class="cell" style={layout.cells[index]}>
+				{@render children(item, index)}
+			</div>
+		{/each}
+	</div>
 </div>
 
 <style>
 	.masonry {
-		display: grid;
-		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-		gap: var(--gap);
-		align-items: start;
+		container-type: inline-size;
 	}
 
-	.column {
-		display: grid;
-		gap: var(--gap);
-		min-width: 0;
+	.cells {
+		--gap: var(--photo-gap);
+		--w2: calc((100cqw - var(--gap)) / 2);
+		--w3: calc((100cqw - 2 * var(--gap)) / 3);
+		--w4: calc((100cqw - 3 * var(--gap)) / 4);
+		--w: var(--w2);
+		position: relative;
+		height: var(--h2);
+	}
+
+	.cell {
+		position: absolute;
+		width: var(--w);
+		left: calc(var(--c2) * (var(--w) + var(--gap)));
+		top: calc(var(--r2) * var(--w) + var(--k2) * var(--gap));
+	}
+
+	@container (min-width: 720px) {
+		.cells {
+			--w: var(--w3);
+			height: var(--h3);
+		}
+
+		.cell {
+			left: calc(var(--c3) * (var(--w) + var(--gap)));
+			top: calc(var(--r3) * var(--w) + var(--k3) * var(--gap));
+		}
+	}
+
+	@container (min-width: 1180px) {
+		.cells {
+			--w: var(--w4);
+			height: var(--h4);
+		}
+
+		.cell {
+			left: calc(var(--c4) * (var(--w) + var(--gap)));
+			top: calc(var(--r4) * var(--w) + var(--k4) * var(--gap));
+		}
 	}
 </style>

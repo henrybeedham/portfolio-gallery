@@ -2,6 +2,7 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { isAdminSession } from '#lib/server/auth.js';
 import { adminCredentials } from '#lib/server/config.js';
 import { getDb } from '#lib/server/db.js';
+import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
@@ -12,6 +13,8 @@ export const init: ServerInit = () => {
 	queueMissingPreviews();
 	// Photos uploaded before the blurred placeholders existed.
 	queueMissingPlaceholders();
+	// Photos uploaded before the smaller grid thumbnails existed.
+	void backfillSmallThumbnails();
 };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);

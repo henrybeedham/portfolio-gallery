@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { all, get, run } from './db.js';
 import { getSettings } from './settings.js';
-import { fontCss, fontsStamp } from './fonts.js';
+import { fontCss, fontPreloads, fontsStamp } from './fonts.js';
 import {
 	VARIANTS,
 	applyContrast,
@@ -321,6 +321,7 @@ interface Appearance {
 	settings: SiteSettings;
 	version: string;
 	interfaceCss: string;
+	fonts: string[];
 	pages: Map<string, PageTheme>;
 }
 
@@ -352,7 +353,8 @@ function currentAppearance(): Appearance {
 		`--density:${DENSITY[settings.density] ?? 1};` +
 		`--glass:${Math.max(0, Math.min(100, settings.glass)) / 100};` +
 		`--photo-gap:${Math.max(0, Math.min(40, settings.photoGap))}px}`;
-	appearance = { settings, version, interfaceCss, pages: new Map() };
+	const fonts = fontPreloads(settings.headingFont, settings.bodyFont);
+	appearance = { settings, version, interfaceCss, fonts, pages: new Map() };
 	return appearance;
 }
 
@@ -411,6 +413,7 @@ export function pageTheme(id: string | null | undefined, scheme: Scheme): PageTh
 			scheme,
 			color: { light: theme.colors.light.bg, dark: theme.colors.dark.bg },
 			css: themeColorCss(theme, scheme, state.settings.contrast) + '\n' + state.interfaceCss,
+			fonts: state.fonts,
 			icons: {
 				favicon: iconUrl(theme.id, scheme, 'favicon.svg'),
 				touch: iconUrl(theme.id, scheme, '180.png')

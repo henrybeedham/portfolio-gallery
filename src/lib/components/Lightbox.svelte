@@ -7,7 +7,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import type { PhotoItem } from '#lib/types.js';
 	import { nativeDownload } from '#lib/download.js';
-	import { downloadUrl, mediaUrl } from '#lib/utils.js';
+	import { downloadUrl, mediaUrl, thumbSrcset } from '#lib/utils.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	interface Props {
@@ -90,13 +90,28 @@
 		};
 	});
 
-	// Warm the cache for neighbouring photos.
+	/**
+	 * How wide a photo is drawn: the screen's width or its height less the bar (whichever binds),
+	 * and never wider than the medium size, as before. The srcset then lets a phone take a
+	 * thumbnail where the medium size would be several times more than its screen can show.
+	 */
+	function sizes(photo: PhotoItem) {
+		if (!photo.w || !photo.h) return undefined;
+		const medium = Math.round(photo.w * Math.min(1, 2048 / Math.max(photo.w, photo.h)));
+		return `min(100vw, calc((100vh - 76px) * ${(photo.w / photo.h).toFixed(4)}), ${medium}px)`;
+	}
+
+	// Warm the cache for neighbouring photos, choosing the same size the viewer will.
 	$effect(() => {
 		for (const neighbour of [photos[index + 1], photos[index - 1]]) {
-			if (neighbour) {
-				const img = new Image();
-				img.src = mediaUrl(neighbour, 'medium');
+			if (!neighbour) continue;
+			const img = new Image();
+			// A video's poster is the medium size.
+			if (neighbour.kind !== 'video') {
+				img.sizes = sizes(neighbour) ?? '100vw';
+				img.srcset = thumbSrcset(neighbour, { medium: true }) ?? '';
 			}
+			img.src = mediaUrl(neighbour, 'medium');
 		}
 	});
 </script>
@@ -163,6 +178,8 @@
 				{:else}
 					<img
 						src={mediaUrl(photo, 'medium')}
+						srcset={thumbSrcset(photo, { medium: true })}
+						sizes={sizes(photo)}
 						alt={photo.alt}
 						width={photo.w || undefined}
 						height={photo.h || undefined}

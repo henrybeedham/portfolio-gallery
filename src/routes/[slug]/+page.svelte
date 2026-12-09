@@ -11,6 +11,9 @@
 	const settings = $derived(data.settings);
 	const album = $derived(data.album);
 	const shareImage = $derived(data.shareImage);
+	const description = $derived(
+		data.summary || `Photos from ${album.title} by ${settings.siteTitle}.`
+	);
 	// The medium variant fits inside 2048 × 2048.
 	const shareScale = $derived(
 		shareImage?.w && shareImage.h ? Math.min(1, 2048 / Math.max(shareImage.w, shareImage.h)) : 0
@@ -32,12 +35,11 @@
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:image" content="{data.origin}{mediaUrl(shareImage, 'medium')}" />
 	{/if}
+	<!-- Link-only albums still get a description, for link previews. -->
+	<meta name="description" content={description} />
+	<meta property="og:description" content={description} />
 	{#if data.indexable}
 		<link rel="canonical" href="{data.origin}/{album.slug}" />
-		{#if data.summary}
-			<meta name="description" content={data.summary} />
-			<meta property="og:description" content={data.summary} />
-		{/if}
 	{:else}
 		<meta name="robots" content="noindex" />
 	{/if}
@@ -55,8 +57,9 @@
 {:else}
 	<div class="album">
 		{#if data.background}
+			<!-- Blurred to a wash of colour, so the smallest thumbnail does, after everything else. -->
 			<div class="backdrop" aria-hidden="true">
-				<img src={mediaUrl(data.background, 'thumb')} alt="" />
+				<img src={mediaUrl(data.background, 'tiny')} alt="" fetchpriority="low" decoding="async" />
 			</div>
 		{/if}
 

@@ -13,6 +13,9 @@
 </script>
 
 <svelte:head>
+	{#each theme.fonts as font (font)}
+		<link rel="preload" href={font} as="font" type="font/woff2" crossorigin="anonymous" />
+	{/each}
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html style}
 	{#if theme.scheme === 'system'}

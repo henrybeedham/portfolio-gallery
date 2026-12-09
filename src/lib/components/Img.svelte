@@ -1,28 +1,66 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { HTMLImgAttributes } from 'svelte/elements';
 
+	type Props = Pick<
+		HTMLImgAttributes,
+		'src' | 'srcset' | 'sizes' | 'alt' | 'width' | 'height' | 'fetchpriority' | 'class'
+	> & { eager?: boolean };
+
+	// Named one by one: a spread (like `onload`) makes Svelte server-render inline `onload` and
+	// `onerror` handlers on the image, which the CSP blocks.
 	let {
+		src,
+		srcset,
+		sizes,
+		alt,
+		width,
+		height,
+		fetchpriority,
 		eager = false,
-		class: className = '',
-		...rest
-	}: HTMLImgAttributes & { eager?: boolean } = $props();
+		class: className = ''
+	}: Props = $props();
 
-	let loaded = $state(false);
+	// svelte-ignore state_referenced_locally
+	let loaded = $state(eager);
 
-	/** Images that finished loading before hydration never fire `load`, so check on mount. */
-	function checkComplete(node: HTMLImageElement) {
-		if (node.complete && node.naturalWidth > 0) loaded = true;
+	/**
+	 * Lazy images fade in once they've loaded. The listeners are added here rather than with
+	 * `onload` (see above). Images that finished before hydration are caught by `complete`.
+	 *
+	 * Eager images are the first ones on screen, so they're never hidden: waiting for the script to
+	 * reveal them would hold back the page's largest paint.
+	 */
+	function fadeIn(node: HTMLImageElement) {
+		if (untrack(() => loaded)) return;
+		const done = () => {
+			loaded = true;
+		};
+		if (node.complete && node.naturalWidth > 0) {
+			done();
+			return;
+		}
+		node.addEventListener('load', done, { once: true });
+		node.addEventListener('error', done, { once: true });
+		return () => {
+			node.removeEventListener('load', done);
+			node.removeEventListener('error', done);
+		};
 	}
 </script>
 
 <img
-	{...rest}
+	{src}
+	{srcset}
+	{sizes}
+	{alt}
+	{width}
+	{height}
+	{fetchpriority}
 	class={['img', className, { loaded }]}
 	loading={eager ? 'eager' : 'lazy'}
-	decoding="async"
-	onload={() => (loaded = true)}
-	onerror={() => (loaded = true)}
-	{@attach checkComplete}
+	decoding={eager ? undefined : 'async'}
+	{@attach fadeIn}
 />
 
 <style>

@@ -4,13 +4,19 @@ import { effectiveCoverId, getAlbumById, isIndexable, type Album } from '#lib/se
 import { albumAccess } from '#lib/server/access.js';
 import { recordPhotoDownload } from '#lib/server/analytics.js';
 import { isContinuation, serveFile } from '#lib/server/files.js';
-import { originalPath, previewPath, variantPath } from '#lib/server/images.js';
+import {
+	ensureSmallThumbnails,
+	originalPath,
+	previewPath,
+	variantPath
+} from '#lib/server/images.js';
 import { getPhotoByKey, regenerateVariants, type PhotoRow } from '#lib/server/photos.js';
 import { queuePreview } from '#lib/server/video-preview.js';
 import { contentDisposition } from '#lib/server/zip.js';
 import type { RequestHandler } from './$types';
 
-const VARIANTS = new Set(['thumb', 'medium', 'preview', 'original']);
+const VARIANTS = new Set(['tiny', 'small', 'thumb', 'medium', 'preview', 'original']);
+const IMAGES = new Set(['tiny', 'small', 'thumb', 'medium']);
 
 async function exists(file: string) {
 	try {
@@ -44,9 +50,7 @@ async function serve(
 	if (access !== 'ok') {
 		// Password-protected albums still show their cover on public listings.
 		const coverAllowed =
-			access === 'locked' &&
-			(variant === 'thumb' || variant === 'medium') &&
-			effectiveCoverId(album.id) === photo.id;
+			access === 'locked' && IMAGES.has(variant) && effectiveCoverId(album.id) === photo.id;
 		if (!coverAllowed) error(404, 'Not found');
 	}
 
@@ -87,9 +91,14 @@ async function serve(
 		return response;
 	}
 
-	const file = variantPath(photo.key, variant as 'thumb' | 'medium');
+	const file = variantPath(photo.key, variant as 'tiny' | 'small' | 'thumb' | 'medium');
 	const options = { type: 'image/webp', cacheControl };
 	let response = await serveFile(request, file, options);
+	if (!response && (variant === 'tiny' || variant === 'small')) {
+		// Photos from before the smaller thumbnails existed, until the background pass reaches them.
+		await ensureSmallThumbnails(photo.key, photo.width, photo.height);
+		response = await serveFile(request, file, options);
+	}
 	if (!response) {
 		// Regenerate on demand if a derivative went missing.
 		const source = originalPath(photo.key, photo.ext);
