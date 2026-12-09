@@ -17,15 +17,14 @@
 <CommandPrimitive.Group
 	bind:ref
 	data-slot="command-group"
-	class={cn(
-		'overflow-hidden text-foreground **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:pt-2.5 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-[0.6875rem] **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:tracking-[0.16em] **:[[cmdk-group-heading]]:text-subtle **:[[cmdk-group-heading]]:uppercase',
-		className
-	)}
+	class={cn('overflow-hidden text-foreground', className)}
 	value={value ?? heading ?? `----${useId()}`}
 	{...restProps}
 >
 	{#if heading}
-		<CommandPrimitive.GroupHeading class="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+		<CommandPrimitive.GroupHeading
+			class="px-[1.1rem] pt-3 pb-[0.35rem] label-caps leading-normal text-subtle"
+		>
 			{heading}
 		</CommandPrimitive.GroupHeading>
 	{/if}

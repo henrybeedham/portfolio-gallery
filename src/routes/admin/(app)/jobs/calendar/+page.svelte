@@ -91,7 +91,7 @@
 	</p>
 </Card.Root>
 
-<Card.Root tag="section" class="max-w-[760px] mt-6">
+<Card.Root tag="section" class="mt-6 max-w-[760px]">
 	<Card.Header>
 		<h2>Reset the link</h2>
 		<p class="hint">If the link has been shared by mistake, replace it with a new one.</p>

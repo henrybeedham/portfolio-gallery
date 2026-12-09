@@ -44,8 +44,13 @@
 		{#if showCloseButton}
 			<SheetPrimitive.Close data-slot="sheet-close">
 				{#snippet child({ props })}
-					<Button variant="ghost" class="absolute top-3 right-3" size="icon-sm" {...props}>
-						<XIcon strokeWidth={1.5} />
+					<Button
+						variant="ghost"
+						class="absolute top-3 right-3 text-foreground"
+						size="icon-lg"
+						{...props}
+					>
+						<XIcon class="size-[18px]" strokeWidth={1.5} />
 						<span class="sr-only">Close</span>
 					</Button>
 				{/snippet}
