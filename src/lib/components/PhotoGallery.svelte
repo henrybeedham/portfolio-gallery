@@ -162,8 +162,11 @@
 		box-shadow: inset 0 0 0 3px var(--accent);
 	}
 
+	/* The shrunken photo and the checkbox keep corners concentric with the tile's: its radius less
+	   the gap (toolbars.md › Best practices). */
 	.tile.selected :global(img) {
 		transform: scale(0.97);
+		border-radius: max(0px, var(--photo-radius) - 3px);
 	}
 
 	.video {
@@ -191,6 +194,7 @@
 		width: 24px;
 		height: 24px;
 		border: 1.5px solid #fff;
+		border-radius: max(var(--photo-radius) - 10px, var(--radius-sm) / 2);
 		background: rgba(0, 0, 0, 0.18);
 		color: var(--accent-text);
 		box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);

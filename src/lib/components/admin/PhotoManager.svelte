@@ -1243,8 +1243,10 @@
 		box-shadow: inset 0 0 0 3px var(--text);
 	}
 
+	/* Corners concentric with the tile's, as in PhotoGallery. */
 	.selected .pick img {
 		transform: scale(0.94);
+		border-radius: max(0px, var(--photo-radius) - 3px);
 	}
 
 	.check {
@@ -1256,6 +1258,7 @@
 		width: 22px;
 		height: 22px;
 		border: 1.5px solid #fff;
+		border-radius: max(var(--photo-radius) - 8px, var(--radius-sm) / 2);
 		background: rgba(0, 0, 0, 0.2);
 		color: var(--bg);
 		opacity: 0;
