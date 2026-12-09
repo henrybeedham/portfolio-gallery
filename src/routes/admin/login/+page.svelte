@@ -93,7 +93,7 @@
 				<Alert.Root role="alert" variant="destructive">{form.error}</Alert.Root>
 			{/if}
 
-			<Button type="submit" disabled={submitting} variant="default">
+			<Button type="submit" disabled={submitting} variant="default" class="mt-2">
 				{#if submitting}<span class="spinner"></span> Signing in{:else}Sign in{/if}
 			</Button>
 		</form>
@@ -101,7 +101,7 @@
 		{#if data.passkeys && supported}
 			<div class="passkey">
 				<span class="or">or</span>
-				<Button type="submit" onclick={signInWithPasskey} disabled={passkeyBusy}>
+				<Button onclick={signInWithPasskey} disabled={passkeyBusy}>
 					{#if passkeyBusy}<span class="spinner"></span>{:else}<KeyRound size={14} />{/if}
 					Sign In with Passkey
 				</Button>
@@ -149,10 +149,6 @@
 		margin-top: 2rem;
 	}
 
-	.btn {
-		margin-top: 0.5rem;
-	}
-
 	.passkey {
 		display: grid;
 		gap: 1rem;
@@ -174,9 +170,5 @@
 		content: '';
 		flex: 1;
 		border-top: 1px solid var(--border);
-	}
-
-	.passkey .btn {
-		margin-top: 0;
 	}
 </style>

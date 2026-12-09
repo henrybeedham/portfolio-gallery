@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { fade } from 'svelte/transition';
 	import House from '@lucide/svelte/icons/house';
 	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 	import Images from '@lucide/svelte/icons/images';
@@ -16,12 +15,16 @@
 	import Palette from '@lucide/svelte/icons/palette';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
-	import X from '@lucide/svelte/icons/x';
 	import FeedbackHost from '#lib/components/admin/FeedbackHost.svelte';
 	import CommandPalette from '#lib/components/admin/CommandPalette.svelte';
 	import { onMount } from 'svelte';
 	import { registerServiceWorker } from '#lib/push-client.js';
 	import '#lib/components/admin/admin-ui.css';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Badge } from '#lib/components/ui/badge/index.js';
+	import { Separator } from '#lib/components/ui/separator/index.js';
+	import * as Sheet from '#lib/components/ui/sheet/index.js';
+	import { cn } from '#lib/cn.js';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
@@ -53,6 +56,9 @@
 		{ href: '/admin/settings', label: 'Settings', icon: Settings, exact: false }
 	];
 
+	const navLink =
+		'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-3 py-[0.55rem] text-left text-[0.88rem] text-muted-foreground no-underline transition-colors duration-200 ease-editorial hover:bg-surface hover:text-foreground';
+
 	function active(href: string, exact: boolean) {
 		const path = page.url.pathname;
 		if (exact) return path === href;
@@ -70,289 +76,91 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
+<!-- Sidebar rows (sidebars.md): rounded with the corner setting, the current one filled. -->
 {#snippet sidebar()}
-	<div class="brand">
+	<div class="grid gap-[0.4rem] px-3">
 		<span class="eyebrow">Admin</span>
-		<span class="brand-title">{data.settings.siteTitle}</span>
+		<span class="font-serif text-[1.2rem] leading-tight">{data.settings.siteTitle}</span>
 	</div>
-	<nav>
-		<a class="nav-link" href="/" target="_blank" rel="noopener">
+	<nav class="grid gap-[0.15rem]">
+		<a class={navLink} href="/" target="_blank" rel="noopener">
 			<House size={16} strokeWidth={1.5} /> Public homepage
 		</a>
-		<button class="nav-link search" onclick={openSearch}>
-			<Search size={16} strokeWidth={1.5} /> Search <kbd>{shortcut}</kbd>
+		<button type="button" class={navLink} onclick={openSearch}>
+			<Search size={16} strokeWidth={1.5} /> Search
+			<kbd
+				class="ml-auto rounded-sm border border-border-strong px-[0.35rem] py-[0.1rem] font-sans text-[0.6875rem] tracking-[0.06em] text-subtle"
+			>
+				{shortcut}
+			</kbd>
 		</button>
-		<div class="divider"></div>
+		<Separator class="mx-3 my-[0.6rem] w-auto!" />
 		{#each links as link (link.href)}
-			<a class="nav-link" class:active={active(link.href, link.exact)} href={link.href}>
+			{@const current = active(link.href, link.exact)}
+			<a
+				class={cn(
+					navLink,
+					current &&
+						'bg-highlight/13 font-medium text-foreground hover:bg-highlight/13 [&_svg]:text-highlight'
+				)}
+				aria-current={current ? 'page' : undefined}
+				href={link.href}
+			>
 				<link.icon size={16} strokeWidth={1.5} />
 				{link.label}
 				{#if link.href === '/admin/enquiries' && data.unreadEnquiries}
-					<span class="nav-count" aria-label="{data.unreadEnquiries} new">
+					<Badge
+						class="ml-auto min-w-[1.4rem] justify-center text-highlight"
+						aria-label="{data.unreadEnquiries} new"
+					>
 						{data.unreadEnquiries}
-					</span>
+					</Badge>
 				{/if}
 			</a>
 		{/each}
 	</nav>
-	<form method="POST" action="/admin/logout" class="logout">
-		<button class="nav-link"><LogOut size={16} strokeWidth={1.5} /> Logout</button>
+	<form method="POST" action="/admin/logout" class="mt-auto border-t pt-4">
+		<button class={navLink}><LogOut size={16} strokeWidth={1.5} /> Logout</button>
 	</form>
 {/snippet}
 
-<div class="admin">
-	<header class="mobile-bar">
-		<button class="menu-button" onclick={() => (menuOpen = true)} aria-label="Open menu">
+<div
+	class="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] min-[960px]:grid-cols-[260px_minmax(0,1fr)] min-[960px]:grid-rows-1 min-[960px]:bg-[linear-gradient(to_right,var(--bg-elevated)_259px,var(--border)_259px_260px,var(--bg)_260px)]"
+>
+	<!-- On phones the bar floats over the page, so it's Liquid Glass. -->
+	<header
+		class="sticky top-0 z-40 flex h-[60px] items-center gap-3 border-b border-[var(--glass-edge)] px-3 glass-surface min-[960px]:hidden"
+	>
+		<Button variant="ghost" size="icon-lg" onclick={() => (menuOpen = true)} aria-label="Open menu">
 			<Menu size={20} strokeWidth={1.5} />
-		</button>
-		<span class="brand-title">{data.settings.siteTitle}</span>
-		<button class="menu-button search-button" onclick={openSearch} aria-label="Search">
+		</Button>
+		<span class="font-serif text-[1.2rem] leading-tight">{data.settings.siteTitle}</span>
+		<Button variant="ghost" size="icon-lg" class="ml-auto" onclick={openSearch} aria-label="Search">
 			<Search size={19} strokeWidth={1.5} />
-		</button>
+		</Button>
 	</header>
 
-	{#if menuOpen}
-		<button
-			class="overlay"
-			aria-label="Close menu"
-			onclick={() => (menuOpen = false)}
-			transition:fade={{ duration: 200 }}
-		></button>
-	{/if}
-
-	<aside class="sidebar" class:open={menuOpen}>
-		<button class="close" onclick={() => (menuOpen = false)} aria-label="Close menu">
-			<X size={18} strokeWidth={1.5} />
-		</button>
+	<aside
+		class="sticky top-0 hidden h-svh flex-col gap-8 border-r bg-elevated px-5 pt-8 pb-6 min-[960px]:flex"
+	>
 		{@render sidebar()}
 	</aside>
 
-	<main class="content">
+	<!-- The drawer floats over the page, so it's Liquid Glass (regular: it's full of text). -->
+	<Sheet.Root bind:open={menuOpen}>
+		<Sheet.Content
+			side="left"
+			class="top-2! bottom-2! left-2! h-auto! gap-8 rounded-[calc(var(--radius)*1.5)] border bg-[var(--glass-fill)] px-5 pt-8 pb-6 min-[960px]:hidden"
+		>
+			<Sheet.Title class="sr-only">Menu</Sheet.Title>
+			{@render sidebar()}
+		</Sheet.Content>
+	</Sheet.Root>
+
+	<main class="min-w-0 px-[clamp(1rem,4vw,3rem)] pt-[clamp(1.5rem,4vw,3rem)] pb-20">
 		{@render children()}
 	</main>
 </div>
 
 <FeedbackHost />
 <CommandPalette bind:open={searchOpen} />
-
-<style>
-	.admin {
-		min-height: 100svh;
-		display: grid;
-		grid-template-columns: 260px minmax(0, 1fr);
-	}
-
-	@media (max-width: 959px) {
-		.admin {
-			grid-template-columns: minmax(0, 1fr);
-			grid-template-rows: auto 1fr;
-		}
-
-		.sidebar {
-			position: fixed !important;
-			z-index: 90;
-			width: min(280px, 85vw);
-			transform: translateX(-100%);
-			visibility: hidden;
-			transition:
-				transform 0.3s var(--ease),
-				visibility 0s linear 0.3s;
-		}
-
-		/* The drawer floats over the page, so it's Liquid Glass (regular: it's full of text). */
-		.admin .sidebar {
-			top: 0.5rem;
-			bottom: 0.5rem;
-			left: 0.5rem;
-			height: auto;
-			border: 1px solid var(--glass-edge);
-			border-radius: calc(var(--radius) * 1.5);
-			background: var(--glass-fill);
-			-webkit-backdrop-filter: var(--glass-blur);
-			backdrop-filter: var(--glass-blur);
-		}
-
-		.sidebar.open {
-			transform: none;
-			visibility: visible;
-			box-shadow:
-				var(--glass-shine),
-				20px 0 60px rgba(0, 0, 0, 0.15);
-			transition: transform 0.3s var(--ease);
-		}
-	}
-
-	@media (min-width: 960px) {
-		/* Paint the sidebar column full-height even when the page is taller than the viewport. */
-		.admin {
-			background: linear-gradient(
-				to right,
-				var(--bg-elevated) 259px,
-				var(--border) 259px 260px,
-				var(--bg) 260px
-			);
-		}
-
-		.mobile-bar,
-		.overlay,
-		.close {
-			display: none !important;
-		}
-	}
-
-	.sidebar {
-		position: sticky;
-		top: 0;
-		height: 100svh;
-		display: flex;
-		flex-direction: column;
-		gap: 2rem;
-		padding: 2rem 1.25rem 1.5rem;
-		border-right: 1px solid var(--border);
-		background: var(--bg-elevated);
-	}
-
-	.overlay {
-		position: fixed;
-		inset: 0;
-		z-index: 80;
-		border: 0;
-		background: rgba(20, 18, 15, 0.4);
-		backdrop-filter: blur(2px);
-	}
-
-	.close {
-		position: absolute;
-		top: 1rem;
-		right: 1rem;
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		border: 0;
-		border-radius: var(--radius);
-		background: none;
-		cursor: pointer;
-	}
-
-	.brand {
-		display: grid;
-		gap: 0.4rem;
-		padding: 0 0.75rem;
-	}
-
-	.brand-title {
-		font-family: var(--font-serif);
-		font-size: 1.2rem;
-		line-height: 1.25;
-	}
-
-	nav {
-		display: grid;
-		gap: 0.15rem;
-	}
-
-	/* Sidebar rows (sidebars.md): rounded with the corner setting, the current one filled. */
-	.nav-link {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		width: 100%;
-		min-height: 40px;
-		padding: 0.55rem 0.75rem;
-		border: 0;
-		border-radius: var(--radius);
-		background: none;
-		color: var(--text-muted);
-		font-size: 0.88rem;
-		text-decoration: none;
-		cursor: pointer;
-		transition:
-			background-color 0.2s var(--ease),
-			color 0.2s var(--ease);
-	}
-
-	.nav-link:hover {
-		background: var(--surface);
-		color: var(--text);
-	}
-
-	.nav-count {
-		margin-left: auto;
-		min-width: 1.4rem;
-		padding: 0.05rem 0.4rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		color: var(--highlight, var(--text));
-		font-size: 0.72rem;
-		text-align: center;
-	}
-
-	.nav-link.active {
-		background: color-mix(in srgb, var(--highlight, var(--text)) 13%, transparent);
-		color: var(--text);
-		font-weight: 500;
-	}
-
-	.nav-link.active :global(svg) {
-		color: var(--highlight, var(--text));
-	}
-
-	.search kbd {
-		margin-left: auto;
-		padding: 0.1rem 0.35rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		font-family: var(--font-sans);
-		font-size: 0.6875rem;
-		letter-spacing: 0.06em;
-		color: var(--text-subtle);
-	}
-
-	.search-button {
-		margin-left: auto;
-	}
-
-	.divider {
-		height: 1px;
-		margin: 0.6rem 0.75rem;
-		background: var(--border);
-	}
-
-	.logout {
-		margin-top: auto;
-		border-top: 1px solid var(--border);
-		padding-top: 1rem;
-	}
-
-	.mobile-bar {
-		position: sticky;
-		top: 0;
-		z-index: 40;
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		height: 60px;
-		padding: 0 0.75rem;
-		border-bottom: 1px solid var(--glass-edge);
-		background: var(--glass-fill);
-		-webkit-backdrop-filter: var(--glass-blur);
-		backdrop-filter: var(--glass-blur);
-	}
-
-	.menu-button {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		border: 0;
-		border-radius: var(--radius);
-		background: none;
-		cursor: pointer;
-	}
-
-	.content {
-		min-width: 0;
-		padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem) 5rem;
-	}
-</style>

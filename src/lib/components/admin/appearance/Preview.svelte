@@ -2,6 +2,8 @@
 	import { TOKEN_KEYS, type Variant } from '#lib/theme-colors.js';
 	import type { ImageRef } from '#lib/types.js';
 	import { mediaUrl } from '#lib/utils.js';
+	import { buttonVariants } from '#lib/components/ui/button/index.js';
+	import { cn } from '#lib/cn.js';
 
 	interface Props {
 		colors: Record<string, string>;
@@ -33,12 +35,14 @@
 		<p class="title">Light, stillness and <em>the moments in between</em></p>
 		<p class="text">A private gallery of 248 photographs, ready to download in full resolution.</p>
 		<div class="actions">
-			<span class="btn btn-sm btn-solid">View Gallery</span>
-			<span class="btn btn-sm">Download All</span>
+			<span class={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'cursor-default')}>
+				View Gallery
+			</span>
+			<span class={cn(buttonVariants({ size: 'sm' }), 'cursor-default')}>Download All</span>
 		</div>
 	</div>
 
-	<div class="grid">
+	<div class="tiles">
 		{#each tiles as tile, i (i)}
 			<span class="tile">
 				{#if tile}<img src={mediaUrl(tile, 'thumb')} alt="" loading="lazy" />{/if}
@@ -48,7 +52,11 @@
 
 	<div class="panel">
 		<span class="label">Password</span>
-		<span class="input fake">••••••••</span>
+		<span
+			class="flex min-h-11 w-full items-center rounded-md border bg-elevated px-[0.85rem] text-[0.95rem] text-subtle"
+		>
+			••••••••
+		</span>
 		<div class="chips">
 			<span class="chip on">Ceremony</span>
 			<span class="chip">Portraits</span>
@@ -125,11 +133,7 @@
 		margin-top: 0.3rem;
 	}
 
-	.actions .btn {
-		cursor: default;
-	}
-
-	.grid {
+	.tiles {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		gap: 4px;
@@ -154,12 +158,6 @@
 		background: var(--bg-elevated);
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.fake {
-		display: flex;
-		align-items: center;
-		color: var(--text-subtle);
 	}
 
 	.chips,

@@ -161,7 +161,7 @@
 							min="0"
 							max="365"
 							value={initial.paymentTermsDays}
-							class="days"
+							class="w-[90px]"
 						/>
 						<span class="muted">days after the invoice date</span>
 					</div>
@@ -267,7 +267,7 @@
 			</form>
 		{:else}
 			<div>
-				<Button type="submit" onclick={() => (adding = true)} variant="secondary" size="sm">
+				<Button onclick={() => (adding = true)} variant="secondary" size="sm">
 					<Plus size={13} /> Add address
 				</Button>
 			</div>
@@ -299,10 +299,6 @@
 
 	.terms {
 		align-items: end;
-	}
-
-	.days {
-		width: 90px;
 	}
 
 	.submit {

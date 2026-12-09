@@ -101,18 +101,21 @@
 {#if shown.length}
 	<ol class="list">
 		{#each shown as enquiry (enquiry.id)}
-			<li class="ui-panel enquiry" class:unread={!enquiry.read} id="enquiry-{enquiry.id}">
+			<li
+				class="enquiry rounded-md border bg-card text-card-foreground"
+				class:unread={!enquiry.read}
+				id="enquiry-{enquiry.id}"
+			>
 				<div class="top">
 					<div class="who">
 						<h2>{enquiry.name}</h2>
 						<p class="ui-sub">
 							{formatDateTime(enquiry.createdAt)}
-							{#if !enquiry.read}<Badge class="new">New</Badge>{/if}
+							{#if !enquiry.read}<Badge class="ml-2">New</Badge>{/if}
 						</p>
 					</div>
 					<div class="ui-row-actions">
 						<Button
-							type="submit"
 							onclick={() => send(enquiry, 'set-read', !enquiry.read)}
 							disabled={!!busy}
 							title={enquiry.read ? 'Mark as unread' : 'Mark as read'}
@@ -126,7 +129,6 @@
 								/>{/if}
 						</Button>
 						<Button
-							type="submit"
 							onclick={() => archive(enquiry, !enquiry.archived)}
 							disabled={!!busy}
 							title={enquiry.archived ? 'Move to inbox' : 'Archive'}
@@ -140,7 +142,6 @@
 								/>{/if}
 						</Button>
 						<Button
-							type="submit"
 							onclick={() => remove(enquiry)}
 							disabled={!!busy}
 							title="Delete"
@@ -199,13 +200,7 @@
 							<Briefcase size={14} /> View Job
 						</Button>
 					{:else}
-						<Button
-							type="submit"
-							onclick={() => makeJob(enquiry)}
-							disabled={!!busy}
-							variant="default"
-							size="sm"
-						>
+						<Button onclick={() => makeJob(enquiry)} disabled={!!busy} variant="default" size="sm">
 							{#if busy === `make-job:${enquiry.id}`}<span class="spinner"></span>{:else}<Briefcase
 									size={14}
 								/>{/if}
@@ -274,10 +269,6 @@
 	h2 {
 		font-size: 1.5rem;
 		overflow-wrap: anywhere;
-	}
-
-	.new {
-		margin-left: 0.5rem;
 	}
 
 	.details {

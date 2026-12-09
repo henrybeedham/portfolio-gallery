@@ -16,7 +16,7 @@
 <script lang="ts">
 	import Search from '@lucide/svelte/icons/search';
 	import { matchesSearch } from '#lib/utils.js';
-	import { Input } from '#lib/components/ui/input/index.js';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 
 	let {
 		options,
@@ -80,26 +80,30 @@
 </script>
 
 <div class="picker">
-	<Search size={15} strokeWidth={1.5} aria-hidden="true" />
-	<Input
-		{id}
-		type="text"
-		role="combobox"
-		aria-label={label}
-		aria-expanded={open}
-		aria-controls={listId}
-		aria-autocomplete="list"
-		aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
-		autocomplete="off"
-		spellcheck="false"
-		{placeholder}
-		{disabled}
-		bind:value={query}
-		oninput={() => (open = true)}
-		onfocus={() => (open = true)}
-		onblur={() => (open = false)}
-		{onkeydown}
-	/>
+	<InputGroup.Root>
+		<InputGroup.Addon class="text-subtle">
+			<Search size={15} strokeWidth={1.5} aria-hidden="true" />
+		</InputGroup.Addon>
+		<InputGroup.Input
+			{id}
+			type="text"
+			role="combobox"
+			aria-label={label}
+			aria-expanded={open}
+			aria-controls={listId}
+			aria-autocomplete="list"
+			aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined}
+			autocomplete="off"
+			spellcheck="false"
+			{placeholder}
+			{disabled}
+			bind:value={query}
+			oninput={() => (open = true)}
+			onfocus={() => (open = true)}
+			onblur={() => (open = false)}
+			{onkeydown}
+		/>
+	</InputGroup.Root>
 	{#if open}
 		<ul class="options" role="listbox" id={listId} bind:this={list}>
 			{#each matches as option, i (option.value)}
@@ -132,18 +136,6 @@
 		flex: 1;
 		min-width: 0;
 		color: var(--text-subtle);
-	}
-
-	.picker > :global(svg) {
-		position: absolute;
-		left: 0.8rem;
-		top: 50%;
-		transform: translateY(-50%);
-		pointer-events: none;
-	}
-
-	.input {
-		padding-left: 2.3rem;
 	}
 
 	.options {

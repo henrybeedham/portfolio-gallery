@@ -168,7 +168,9 @@
 								{device.name}
 								{#if device.endpoint === endpoint}<span class="this">This device</span>{/if}
 							</Table.Cell>
-							<Table.Cell class="when">{formatDateTime(device.createdAt)}</Table.Cell>
+							<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+								{formatDateTime(device.createdAt)}
+							</Table.Cell>
 							<Table.Cell class="w-px whitespace-nowrap">
 								<Button
 									type="button"
@@ -238,11 +240,5 @@
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		color: var(--highlight, var(--text));
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 </style>

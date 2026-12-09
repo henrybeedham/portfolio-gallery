@@ -465,7 +465,7 @@
 							<Input
 								bind:value={item.description}
 								aria-label="Item {i + 1} description"
-								class="desc"
+								class="max-[560px]:col-span-full"
 							/>
 							<Input
 								bind:value={item.quantity}
@@ -574,7 +574,7 @@
 
 		{#if !imported}
 			<Card.Root tag="section">
-				<Card.Header class="head-row">
+				<Card.Header class="flex items-start justify-between gap-4">
 					<div>
 						<h2>Your details</h2>
 						<p class="hint">
@@ -640,7 +640,7 @@
 						bind:checked={paid}
 					/>
 					{#if paid}
-						<Input type="date" bind:value={paidAt} aria-label="Date paid" class="paid-date" />
+						<Input type="date" bind:value={paidAt} aria-label="Date paid" class="w-auto" />
 					{/if}
 				</div>
 			{/if}
@@ -649,13 +649,12 @@
 		<div class="submit">
 			{#if dirty && mode === 'edit'}<span class="unsaved">Unsaved changes</span>{/if}
 			{#if mode === 'create'}
-				<Button type="submit" disabled={!!saving} onclick={() => save(true)} variant="secondary">
+				<Button disabled={!!saving} onclick={() => save(true)} variant="secondary">
 					{#if saving === 'draft'}<span class="spinner"></span>{/if}
 					Save Draft
 				</Button>
 			{/if}
 			<Button
-				type="submit"
 				disabled={!!saving || (mode === 'edit' && !dirty)}
 				onclick={() => save()}
 				variant="default"
@@ -744,13 +743,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.head-row {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-
 	.items {
 		display: grid;
 		gap: 0.5rem;
@@ -780,10 +772,6 @@
 	@media (max-width: 560px) {
 		.item {
 			grid-template-columns: 64px minmax(0, 1fr) 84px 34px;
-		}
-
-		.item .desc {
-			grid-column: 1 / -1;
 		}
 
 		.item-head {
@@ -826,7 +814,7 @@
 		pointer-events: none;
 	}
 
-	.percent-input .input {
+	.percent-input :global(input) {
 		padding-right: 1.9rem;
 	}
 
@@ -862,10 +850,6 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 1rem;
-	}
-
-	.paid-date {
-		width: auto;
 	}
 
 	.dates-hint {

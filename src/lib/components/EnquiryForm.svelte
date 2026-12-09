@@ -164,10 +164,6 @@
 		color: var(--text-subtle);
 	}
 
-	[aria-invalid='true'] {
-		border-color: var(--danger);
-	}
-
 	.sent {
 		display: flex;
 		align-items: center;

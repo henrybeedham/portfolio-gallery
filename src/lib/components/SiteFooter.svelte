@@ -12,7 +12,7 @@
 <footer class="footer">
 	<div class="inner container">
 		<p>{copyrightText(copyright, title)}</p>
-		<Button href={isAdmin ? '/admin' : '/admin/login'} variant="link">
+		<Button href={isAdmin ? '/admin' : '/admin/login'} variant="link" class="text-[0.6875rem]">
 			{isAdmin ? 'Dashboard' : 'Admin'}
 		</Button>
 	</div>
@@ -33,9 +33,5 @@
 		padding-block: 2.25rem;
 		font-size: 0.8rem;
 		color: var(--text-muted);
-	}
-
-	.link {
-		font-size: 0.6875rem;
 	}
 </style>

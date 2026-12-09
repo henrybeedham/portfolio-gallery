@@ -105,7 +105,7 @@
 		color: var(--text);
 	}
 
-	a:not(.btn) {
+	a:not([data-slot='button']) {
 		color: var(--text);
 		text-decoration: none;
 		border-bottom: 1px solid var(--border-strong);

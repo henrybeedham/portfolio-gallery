@@ -349,6 +349,27 @@
 		color: var(--text-muted);
 	}
 
+	/* Text roles shared with the form components (Field.Label, Field.Description, Field.Error), for
+	   the places that aren't a form field. */
+	.label {
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.hint {
+		font-size: 0.8rem;
+		line-height: 1.5;
+		color: var(--text-subtle);
+	}
+
+	.error-text {
+		font-size: 0.85rem;
+		color: var(--danger);
+	}
+
 	.subtle {
 		color: var(--text-subtle);
 	}

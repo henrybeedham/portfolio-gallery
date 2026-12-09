@@ -82,7 +82,8 @@
 					replace: true,
 					reset: false
 				})}
-			class="year"
+			size="sm"
+			class="w-auto"
 		>
 			{#each data.years as year (year.value)}
 				<option value={String(year.value)}>{year.label}</option>
@@ -111,8 +112,8 @@
 							{#if invoice.jobs}<span class="ui-sub">{invoice.jobs}</span>{/if}
 						</Table.Cell>
 						<Table.Cell>{invoice.client || '—'}</Table.Cell>
-						<Table.Cell class="nowrap">{formatShortDay(invoice.issueDate)}</Table.Cell>
-						<Table.Cell class="nowrap">
+						<Table.Cell class="whitespace-nowrap">{formatShortDay(invoice.issueDate)}</Table.Cell>
+						<Table.Cell class="whitespace-nowrap">
 							{invoice.paidAt ? formatShortDay(invoice.paidAt) : '—'}
 						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
@@ -139,16 +140,5 @@
 		max-width: 62ch;
 		margin-top: 0.75rem;
 		line-height: 1.7;
-	}
-
-	.year {
-		width: auto;
-		min-height: 36px;
-		padding-block: 0.35rem;
-		font-size: 0.88rem;
-	}
-
-	.nowrap {
-		white-space: nowrap;
 	}
 </style>

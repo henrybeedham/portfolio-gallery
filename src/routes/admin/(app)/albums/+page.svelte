@@ -141,7 +141,6 @@
 			<Eye size={15} strokeWidth={1.5} />
 		</Button>
 		<Button
-			type="submit"
 			onclick={() => remove(album)}
 			disabled={deleting === album.id}
 			title="Delete"
@@ -176,26 +175,24 @@
 			</nav>
 			<div class="toggle" role="group" aria-label="Layout">
 				<Button
-					type="submit"
 					aria-pressed={view === 'table'}
 					onclick={() => setView('table')}
 					title="Table"
 					aria-label="Show as a table"
 					variant="ghost"
 					size="icon"
-					class={[{ on: view === 'table' }]}
+					class="aria-pressed:border-border-strong aria-pressed:text-foreground"
 				>
 					<Rows3 size={15} strokeWidth={1.5} />
 				</Button>
 				<Button
-					type="submit"
 					aria-pressed={view === 'grid'}
 					onclick={() => setView('grid')}
 					title="Grid"
 					aria-label="Show as a grid"
 					variant="ghost"
 					size="icon"
-					class={[{ on: view === 'grid' }]}
+					class="aria-pressed:border-border-strong aria-pressed:text-foreground"
 				>
 					<LayoutGrid size={15} strokeWidth={1.5} />
 				</Button>
@@ -204,7 +201,7 @@
 	</Card.Header>
 
 	{#if shown.length && view === 'grid'}
-		<ul class="grid">
+		<ul class="album-grid">
 			{#each shown as album (album.id)}
 				<li class="card" class:ui-faded={deleting === album.id}>
 					<a
@@ -232,7 +229,7 @@
 		<Table.Root>
 			<Table.Header>
 				<Table.Row>
-					<Table.Head class="cover-col"><span class="visually-hidden">Cover</span></Table.Head>
+					<Table.Head class="w-[72px] pr-0"><span class="visually-hidden">Cover</span></Table.Head>
 					<Table.Head>Title</Table.Head>
 					<Table.Head class="text-right whitespace-nowrap tabular-nums">Photos</Table.Head>
 					<Table.Head>Status</Table.Head>
@@ -247,7 +244,7 @@
 				{#each shown as album (album.id)}
 					{@const places = placement(album)}
 					<Table.Row class={[{ 'ui-faded': deleting === album.id }]}>
-						<Table.Cell class="cover-col">
+						<Table.Cell class="w-[72px] pr-0">
 							<a href="/admin/albums/{album.id}" class="thumb" tabindex="-1" aria-hidden="true">
 								{#if album.cover}
 									<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
@@ -276,7 +273,9 @@
 								{/each}
 							</div>
 						</Table.Cell>
-						<Table.Cell class="date">{formatDateTime(album.createdAt)}</Table.Cell>
+						<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+							{formatDateTime(album.createdAt)}
+						</Table.Cell>
 						<Table.Cell class="w-px whitespace-nowrap">{@render actions(album)}</Table.Cell>
 					</Table.Row>
 				{/each}
@@ -324,16 +323,6 @@
 		gap: 0.25rem;
 	}
 
-	.toggle .on {
-		border-color: var(--border-strong);
-		color: var(--text);
-	}
-
-	.cover-col {
-		width: 72px;
-		padding-right: 0 !important;
-	}
-
 	.thumb {
 		display: grid;
 		place-items: center;
@@ -352,13 +341,7 @@
 		object-fit: cover;
 	}
 
-	.date {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
-	}
-
-	.grid {
+	.album-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
 		gap: 1px;

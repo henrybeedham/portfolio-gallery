@@ -63,7 +63,7 @@
 	</p>
 </header>
 
-<Card.Root tag="section" class="card">
+<Card.Root tag="section" class="max-w-[760px] [&+&]:mt-6">
 	<Field.Field>
 		<Field.Label for="feed-url">Your private link</Field.Label>
 		<Input
@@ -77,10 +77,12 @@
 		</Field.Description>
 	</Field.Field>
 	<div class="ui-inline">
-		<Button href={subscribeUrl} variant="default">
+		<Button href={subscribeUrl} variant="default" class="whitespace-normal">
 			<CalendarPlus size={14} /> Add to Apple Calendar
 		</Button>
-		<Button type="submit" onclick={copy} variant="secondary"><Copy size={14} /> Copy Link</Button>
+		<Button onclick={copy} variant="secondary" class="whitespace-normal">
+			<Copy size={14} /> Copy Link
+		</Button>
 	</div>
 	<p class="hint">
 		On a Mac, the button opens Calendar. If it doesn’t, choose File → New Calendar Subscription and
@@ -89,13 +91,13 @@
 	</p>
 </Card.Root>
 
-<Card.Root tag="section" class="card">
+<Card.Root tag="section" class="max-w-[760px] [&+&]:mt-6">
 	<Card.Header>
 		<h2>Reset the link</h2>
 		<p class="hint">If the link has been shared by mistake, replace it with a new one.</p>
 	</Card.Header>
 	<div>
-		<Button type="submit" onclick={reset} disabled={resetting} variant="destructive">
+		<Button onclick={reset} disabled={resetting} variant="destructive" class="whitespace-normal">
 			{#if resetting}<span class="spinner"></span>{:else}<RotateCcw size={14} />{/if} Reset Link
 		</Button>
 	</div>
@@ -114,17 +116,5 @@
 
 	.intro {
 		line-height: 1.7;
-	}
-
-	.card {
-		max-width: 760px;
-	}
-
-	.card + .card {
-		margin-top: 1.5rem;
-	}
-
-	.btn {
-		white-space: normal;
 	}
 </style>

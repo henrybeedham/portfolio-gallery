@@ -129,9 +129,9 @@
 						readonly
 						value={fresh}
 						onfocus={(event) => event.currentTarget.select()}
-						class="mono"
+						class="font-mono text-[0.86em]"
 					/>
-					<Button type="submit" onclick={() => copy(fresh!, 'Token')} variant="default">
+					<Button onclick={() => copy(fresh!, 'Token')} variant="default">
 						<Copy size={14} /> Copy
 					</Button>
 				</div>
@@ -170,13 +170,14 @@
 						{#each data.tokens as token (token.id)}
 							<Table.Row>
 								<Table.Cell>{token.name}</Table.Cell>
-								<Table.Cell class="when">{formatDateTime(token.createdAt)}</Table.Cell>
-								<Table.Cell class="when">
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+									{formatDateTime(token.createdAt)}
+								</Table.Cell>
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 									{token.lastUsedAt ? formatDateTime(token.lastUsedAt) : 'Not yet'}
 								</Table.Cell>
 								<Table.Cell class="w-px whitespace-nowrap">
 									<Button
-										type="submit"
 										onclick={() => revoke(token)}
 										title="Revoke"
 										aria-label="Revoke {token.name}"
@@ -219,7 +220,7 @@
 					value={data.origin}
 					onfocus={(event) => event.currentTarget.select()}
 				/>
-				<Button type="submit" onclick={() => copy(data.origin, 'Address')} variant="secondary">
+				<Button onclick={() => copy(data.origin, 'Address')} variant="secondary">
 					<Copy size={14} /> Copy
 				</Button>
 			</div>
@@ -282,17 +283,12 @@
 	}
 
 	code,
-	.mono {
-		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-		font-size: 0.86em;
-	}
-
 	.copy-row {
 		display: flex;
 		gap: 0.5rem;
 	}
 
-	.copy-row .input {
+	.copy-row :global(input) {
 		flex: 1;
 		min-width: 0;
 	}
@@ -317,12 +313,6 @@
 	.tokens {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 
 	@media (max-width: 520px) {

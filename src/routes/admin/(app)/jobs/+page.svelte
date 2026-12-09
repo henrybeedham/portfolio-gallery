@@ -205,9 +205,15 @@
 					{@const when = formatJobDate(booking.startsAt, booking.endsAt)}
 					{@const stage = stageOf(booking)}
 					<Table.Row
-						class={[`stage-${stage ?? 'none'}`, { 'ui-faded': booking.status === 'cancelled' }]}
+						class={[
+							`job-row stage-${stage ?? 'none'}`,
+							booking.status === 'cancelled' && 'ui-faded'
+						]}
 					>
-						<Table.Cell title={stage ? stageLabels[stage] : undefined} class="date">
+						<Table.Cell
+							title={stage ? stageLabels[stage] : undefined}
+							class="job-date w-[1%] whitespace-nowrap"
+						>
 							<div class="when">
 								{#if stage}
 									<span class="stage-icon" aria-hidden="true"><StageIcon {stage} /></span>
@@ -221,7 +227,7 @@
 											<Badge
 												title="Overlaps {clashing.get(booking.id)}"
 												variant="warning"
-												class="clash"
+												class="mt-[0.3rem]"
 											>
 												Clash
 											</Badge>
@@ -232,7 +238,7 @@
 								</div>
 							</div>
 						</Table.Cell>
-						<Table.Cell class="job">
+						<Table.Cell class="min-w-[220px]">
 							<a class="ui-title" href="/admin/jobs/{booking.id}">{booking.title}</a>
 							<span class="ui-sub">
 								{[booking.client, booking.billingLabel, booking.location]
@@ -269,7 +275,7 @@
 											: invoice.state === 'overdue'
 												? 'destructive'
 												: 'outline'}
-										class={[{ draft: invoice.state === 'draft' }]}
+										class={[invoice.state === 'draft' && 'border-dashed text-muted-foreground']}
 									>
 										{invoiceLabel(invoice.number)}
 									</Badge>
@@ -356,12 +362,13 @@
 </Card.Root>
 
 <style>
-	tr:not(.stage-none) .date {
+	/* The stage stripe down each row's date cell. */
+	:global(tr.job-row:not(.stage-none) > td.job-date) {
 		box-shadow: inset 4px 0 0 var(--stage);
 	}
 
 	/* Tentative jobs get a dashed stripe: not settled yet. */
-	tr.stage-tentative .date {
+	:global(tr.job-row.stage-tentative > td.job-date) {
 		box-shadow: none;
 		background: repeating-linear-gradient(to bottom, var(--stage) 0 5px, transparent 5px 9px) left /
 			4px 100% no-repeat;
@@ -398,31 +405,13 @@
 		margin-top: 0;
 	}
 
-	.date {
-		white-space: nowrap;
-		width: 1%;
-	}
-
-	.clash {
-		margin-top: 0.3rem;
-	}
-
 	.day {
 		display: block;
 		font-variant-numeric: tabular-nums;
 	}
 
-	.job {
-		min-width: 220px;
-	}
-
 	.status {
 		margin-top: 0.35rem;
-	}
-
-	.ui-badge.draft {
-		border-style: dashed;
-		color: var(--text-muted);
 	}
 
 	.none {

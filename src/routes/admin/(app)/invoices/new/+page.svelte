@@ -22,7 +22,7 @@
 </header>
 
 {#if missingDetails}
-	<Alert.Root class="notice">
+	<Alert.Root class="mb-6 max-w-[640px] border-current bg-warning-soft text-warning">
 		Your name, address and bank details aren’t set yet. Add them once in
 		<a href="/admin/invoices/settings">invoice settings</a> and every new invoice will include them.
 	</Alert.Root>
@@ -44,12 +44,5 @@
 <style>
 	.head {
 		margin-top: 1.5rem;
-	}
-
-	.notice {
-		max-width: 640px;
-		margin-bottom: 1.5rem;
-		color: var(--warning);
-		background: var(--warning-soft);
 	}
 </style>

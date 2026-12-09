@@ -18,7 +18,10 @@
 </script>
 
 <main class="gate">
-	<Button href="/" variant="link" class="back"><ArrowLeft size={14} /> {siteTitle}</Button>
+	<Button href="/" variant="link" class="absolute top-7 left-(--gutter)">
+		<ArrowLeft size={14} />
+		{siteTitle}
+	</Button>
 	<div class="card fade-up">
 		<span class="icon"><Lock size={18} strokeWidth={1.5} /></span>
 		<p class="eyebrow">Private gallery</p>
@@ -54,7 +57,7 @@
 			</Button>
 		</form>
 		{#if error}
-			<Alert.Root role="alert" variant="destructive">{error}</Alert.Root>
+			<Alert.Root role="alert" variant="destructive" class="w-full">{error}</Alert.Root>
 		{/if}
 	</div>
 </main>
@@ -66,12 +69,6 @@
 		place-items: center;
 		padding: 5rem var(--gutter) 3rem;
 		position: relative;
-	}
-
-	.back {
-		position: absolute;
-		top: 1.75rem;
-		left: var(--gutter);
 	}
 
 	.card {
@@ -109,10 +106,5 @@
 		gap: 0.75rem;
 		width: 100%;
 		margin-top: 0.75rem;
-	}
-
-	.alert {
-		width: 100%;
-		text-align: left;
 	}
 </style>

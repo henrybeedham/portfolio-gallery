@@ -148,7 +148,7 @@
 			<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
 				<FilePlus size={13} /> New invoice
 			</Button>
-			<Button type="submit" onclick={remove} variant="destructive" size="sm">
+			<Button onclick={remove} variant="destructive" size="sm">
 				<Trash2 size={13} /> Delete
 			</Button>
 		</div>
@@ -222,7 +222,6 @@
 										</Button>
 									{/if}
 									<Button
-										type="submit"
 										onclick={() => linkedInvoice('unlink-invoice', invoice.id)}
 										disabled={busy}
 										title="Unlink invoice"
@@ -299,7 +298,7 @@
 							</div>
 						</form>
 					{:else}
-						<Button type="submit" onclick={startExternal} variant="link">Invoiced Elsewhere</Button>
+						<Button onclick={startExternal} variant="link">Invoiced Elsewhere</Button>
 					{/if}
 				</div>
 			</Card.Root>
@@ -320,7 +319,6 @@
 									<span class="ui-sub">/{linked.slug}</span>
 								</div>
 								<Button
-									type="submit"
 									onclick={() => album('unlink-album', linked.id)}
 									disabled={busy}
 									title="Unlink album"
@@ -390,7 +388,7 @@
 		gap: 1.5rem;
 	}
 
-	.aside :global(.ui-panel + .ui-panel) {
+	.aside :global([data-slot='card'] + [data-slot='card']) {
 		margin-top: 0;
 	}
 
@@ -447,7 +445,7 @@
 		border-top: 1px solid var(--border);
 	}
 
-	.link-row :global(.input) {
+	.link-row :global(input) {
 		min-height: 36px;
 		padding-block: 0.4rem;
 		font-size: 0.88rem;

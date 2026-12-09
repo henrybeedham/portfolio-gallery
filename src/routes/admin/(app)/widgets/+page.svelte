@@ -11,6 +11,7 @@
 	import type { PageProps } from './$types';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Table from '#lib/components/ui/table/index.js';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 
@@ -162,10 +163,10 @@
 				<span class="fresh-label">Ready to paste</span>
 				<p>The script below has your new token in it, so there’s nothing else to enter.</p>
 				<div class="buttons">
-					<Button type="submit" onclick={() => copy(fresh!.script, 'Script')} variant="default">
+					<Button onclick={() => copy(fresh!.script, 'Script')} variant="default">
 						<Copy size={14} strokeWidth={1.5} /> Copy Script
 					</Button>
-					<Button type="submit" onclick={() => copy(fresh!.token, 'Token')} variant="secondary">
+					<Button onclick={() => copy(fresh!.token, 'Token')} variant="secondary">
 						<Copy size={14} strokeWidth={1.5} /> Copy Token Only
 					</Button>
 				</div>
@@ -219,13 +220,14 @@
 						{#each data.tokens as token (token.id)}
 							<Table.Row>
 								<Table.Cell>{token.name}</Table.Cell>
-								<Table.Cell class="when">{formatDateTime(token.createdAt)}</Table.Cell>
-								<Table.Cell class="when">
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+									{formatDateTime(token.createdAt)}
+								</Table.Cell>
+								<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 									{token.lastUsedAt ? formatDateTime(token.lastUsedAt) : 'Not yet'}
 								</Table.Cell>
 								<Table.Cell class="w-px whitespace-nowrap">
 									<Button
-										type="submit"
 										onclick={() => revoke(token)}
 										title="Revoke"
 										aria-label="Revoke {token.name}"
@@ -249,12 +251,7 @@
 				script. It uses the token already saved on the phone, or asks for one.
 			</p>
 			<div>
-				<Button
-					type="submit"
-					onclick={() => copy(data.script, 'Script')}
-					variant="secondary"
-					size="sm"
-				>
+				<Button onclick={() => copy(data.script, 'Script')} variant="secondary" size="sm">
 					<Copy size={14} strokeWidth={1.5} /> Copy Script
 				</Button>
 			</div>
@@ -303,30 +300,21 @@
 		</Card.Header>
 
 		<div class="controls">
-			<div class="segmented" role="radiogroup" aria-label="Size">
-				{#each sizes as size (size.id)}
-					<button
-						role="radio"
-						aria-checked={family === size.id}
-						class:active={family === size.id}
-						onclick={() => (family = size.id)}
-					>
-						{size.label}
-					</button>
-				{/each}
-			</div>
-			<div class="segmented wrap" role="radiogroup" aria-label="Colours">
-				{#each themeChoices as choice (choice.id)}
-					<button
-						role="radio"
-						aria-checked={theme === choice.id}
-						class:active={theme === choice.id}
-						onclick={() => (theme = choice.id)}
-					>
-						{choice.label}
-					</button>
-				{/each}
-			</div>
+			<Segmented
+				options={sizes.map((size) => ({ value: size.id, label: size.label }))}
+				bind:value={family}
+				label="Size"
+			/>
+			<!-- '' (the site's theme) can't be a segment's value, so it's "site" here. -->
+			<Segmented
+				options={themeChoices.map((choice) => ({
+					value: choice.id || 'site',
+					label: choice.label
+				}))}
+				bind:value={() => theme || 'site', (next) => (theme = next === 'site' ? '' : next)}
+				label="Colours"
+				wrap
+			/>
 			{#if theme === 'auto'}
 				<p class="hint">
 					Auto is your site’s theme following the phone: its light side in Light Mode and its dark
@@ -376,7 +364,6 @@
 							<span class="param-label">Parameter</span>
 							<code>{family === 'lock' ? kind.id : parameter(kind.id)}</code>
 							<Button
-								type="submit"
 								onclick={() => copy(family === 'lock' ? kind.id : parameter(kind.id), 'Parameter')}
 								title="Copy"
 								aria-label="Copy the {kind.name} parameter"
@@ -444,7 +431,7 @@
 		gap: 0.5rem;
 	}
 
-	.copy-row .input {
+	.copy-row :global(input) {
 		flex: 1;
 		min-width: 0;
 	}
@@ -480,12 +467,6 @@
 	.tokens {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 
 	.script {

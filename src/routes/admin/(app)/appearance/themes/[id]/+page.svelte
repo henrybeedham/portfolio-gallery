@@ -175,7 +175,7 @@
 	<title>{data.id ? `Edit ${start.name}` : 'New Theme'} — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<Button href="/admin/appearance" variant="link" class="back">
+<Button href="/admin/appearance" variant="link" class="mb-6">
 	<ArrowLeft size={14} /> Appearance
 </Button>
 
@@ -186,14 +186,14 @@
 	</div>
 	<div class="ui-actions">
 		<Button href="/admin/appearance" variant="secondary" size="sm">Cancel</Button>
-		<Button type="submit" onclick={save} disabled={saving} variant="default" size="sm">
+		<Button onclick={save} disabled={saving} variant="default" size="sm">
 			{#if saving}<span class="spinner"></span>{/if} Save Theme
 		</Button>
 	</div>
 </header>
 
 {#if data.builtIn}
-	<Alert.Root class="notice">
+	<Alert.Root class="mb-6 border-border-strong bg-transparent text-muted-foreground">
 		This is a built-in theme. Saving replaces it here until you delete your version, which brings
 		the original back.
 	</Alert.Root>
@@ -314,7 +314,7 @@
 				</button>
 				{#if advanced}
 					{#if handSetCount}
-						<Button type="button" onclick={resetHandSet} variant="link" class="reset-all">
+						<Button type="button" onclick={resetHandSet} variant="link" class="justify-self-start">
 							Reset all to the seeds
 						</Button>
 					{/if}
@@ -354,17 +354,6 @@
 </div>
 
 <style>
-	.back {
-		display: inline-flex;
-		margin-bottom: 1.5rem;
-	}
-
-	.notice {
-		margin-bottom: 1.5rem;
-		border: 1px solid var(--border-strong);
-		color: var(--text-muted);
-	}
-
 	.editor {
 		display: grid;
 		gap: 2rem;
@@ -514,10 +503,6 @@
 
 	.chevron.open {
 		transform: rotate(90deg);
-	}
-
-	.reset-all {
-		justify-self: start;
 	}
 
 	.group {

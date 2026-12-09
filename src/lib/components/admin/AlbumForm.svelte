@@ -6,6 +6,8 @@
 	import ThemePicker from './ThemePicker.svelte';
 	import SchemePicker from './appearance/SchemePicker.svelte';
 	import Toggle from './Toggle.svelte';
+	import * as InputGroup from '#lib/components/ui/input-group/index.js';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
 	import { feedback } from './feedback.svelte.js';
 	import { slugify } from '#lib/utils.js';
 	import type { AlbumFormInitial, Layout, Scheme, SortOrder, ThemeSummary } from '#lib/types.js';
@@ -134,9 +136,11 @@
 
 		<Field.Field>
 			<Field.Label for="slug">URL slug</Field.Label>
-			<div class="slug-input">
-				<span class="prefix">/</span>
-				<Input
+			<InputGroup.Root>
+				<InputGroup.Addon class="self-stretch border-r bg-surface pr-3 text-subtle">
+					/
+				</InputGroup.Addon>
+				<InputGroup.Input
 					id="slug"
 					name="slug"
 					value={effectiveSlug}
@@ -147,7 +151,7 @@
 					placeholder="emma-and-james"
 					aria-invalid={errorField === 'slug'}
 				/>
-			</div>
+			</InputGroup.Root>
 			<Field.Description>
 				Album URL: <span class="url">{origin}/{effectiveSlug || '…'}</span>
 			</Field.Description>
@@ -166,7 +170,7 @@
 		</Field.Field>
 
 		{#if mode === 'edit'}
-			<Field.Field class="narrow">
+			<Field.Field class="max-w-[420px]">
 				<Field.Label for="album_date">Album date</Field.Label>
 				<Input id="album_date" type="date" name="album_date" bind:value={albumDate} />
 			</Field.Field>
@@ -202,7 +206,7 @@
 			/>
 		</div>
 		{#if passwordEnabled}
-			<Field.Field class="narrow">
+			<Field.Field class="max-w-[420px]">
 				<Field.Label for="password">{hasPassword ? 'Change password' : 'Password'}</Field.Label>
 				<Input
 					id="password"
@@ -219,7 +223,7 @@
 		{/if}
 
 		{#if mode === 'edit'}
-			<Field.Field class="narrow">
+			<Field.Field class="max-w-[420px]">
 				<Field.Label for="expires">Expires</Field.Label>
 				<div class="inline">
 					<Input id="expires" type="datetime-local" bind:value={expiresLocal} />
@@ -280,14 +284,12 @@
 
 		<Field.Field>
 			<span class="label">Default photo order</span>
-			<div class="segmented">
-				{#each sorts as option (option.value)}
-					<label class:checked={sortOrder === option.value}>
-						<input type="radio" name="sort_order" value={option.value} bind:group={sortOrder} />
-						{option.label}
-					</label>
-				{/each}
-			</div>
+			<Segmented
+				options={sorts}
+				bind:value={sortOrder}
+				name="sort_order"
+				label="Default photo order"
+			/>
 		</Field.Field>
 
 		<div class="toggles">
@@ -327,26 +329,6 @@
 		font-size: 1.35rem;
 		padding-bottom: 0.75rem;
 		border-bottom: 1px solid var(--border);
-	}
-
-	.narrow {
-		max-width: 420px;
-	}
-
-	.slug-input {
-		display: flex;
-		align-items: stretch;
-	}
-
-	.prefix {
-		display: grid;
-		place-items: center;
-		padding: 0 0.85rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		border-right: 0;
-		background: var(--surface);
-		color: var(--text-subtle);
 	}
 
 	.url {
@@ -394,8 +376,7 @@
 		border-color: var(--text);
 	}
 
-	.option input,
-	.segmented input {
+	.option input {
 		position: absolute;
 		opacity: 0;
 		pointer-events: none;
@@ -422,9 +403,5 @@
 		justify-content: flex-end;
 		padding-block: 1rem;
 		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-
-	:global(.input[aria-invalid='true']) {
-		border-color: var(--danger);
 	}
 </style>

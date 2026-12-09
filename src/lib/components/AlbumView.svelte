@@ -373,12 +373,12 @@
 			<div class="prose fade-up" style:animation-delay="0.1s">{@html data.descriptionHtml}</div>
 		{/if}
 		{#if sectioned && data.tags.length}
-			<nav class="fade-up contents" style:animation-delay="0.3s" aria-label="Sections">
+			<nav class="fade-up section-contents" style:animation-delay="0.3s" aria-label="Sections">
 				<span class="eyebrow">In this gallery</span>
 				<ul>
 					{#each data.sections as section (section.id)}
 						<li>
-							<Button type="submit" onclick={() => jumpTo(section)} variant="link">
+							<Button onclick={() => jumpTo(section)} variant="link">
 								{section.title}
 							</Button>
 						</li>
@@ -408,12 +408,7 @@
 							{/each}
 						</div>
 						{#if data.view.tag}
-							<Button
-								type="submit"
-								onclick={() => setView({ tag: null })}
-								variant="link"
-								class="clear"
-							>
+							<Button onclick={() => setView({ tag: null })} variant="link" class="clear">
 								Clear <X size={13} strokeWidth={1.5} />
 							</Button>
 						{/if}
@@ -428,7 +423,6 @@
 				{/if}
 				<div class="tools capsule">
 					<Button
-						type="submit"
 						onclick={() => startDownload('all')}
 						disabled={!!started}
 						aria-label={started === 'all' ? 'Download started' : 'Download all photos'}
@@ -441,13 +435,11 @@
 						</span>
 					</Button>
 					<Button
-						type="submit"
 						aria-pressed={selecting}
 						aria-label={selecting ? 'Cancel selection' : 'Select photos to download'}
 						onclick={() => (selecting ? exitSelection() : (selecting = true))}
 						variant="secondary"
 						size="sm"
-						class={[{ active: selecting }]}
 					>
 						<SquareCheck size={14} />
 						<span class="tool-label">{selecting ? 'Cancel Selection' : 'Select Photos'}</span>
@@ -488,7 +480,6 @@
 							</span>
 						</button>
 						<Button
-							type="submit"
 							onclick={() => startDownload(section.id, `?section=${section.id}`)}
 							disabled={!!started}
 							variant="secondary"
@@ -561,9 +552,7 @@
 				<ImageIcon size={28} strokeWidth={1} />
 				{#if data.view.tag}
 					<p>No photos have this tag yet.</p>
-					<Button type="submit" onclick={() => setView({ tag: null })} size="sm">
-						Show all photos
-					</Button>
+					<Button onclick={() => setView({ tag: null })} size="sm">Show all photos</Button>
 				{:else}
 					<p>There are no photos in this gallery yet.</p>
 				{/if}
@@ -580,9 +569,7 @@
 	{#if hasMore}
 		{#if loadError}
 			<p class="error-text">{loadError}</p>
-			<Button type="submit" onclick={() => loadMore(loadLimit)} disabled={loadingMore}>
-				Try again
-			</Button>
+			<Button onclick={() => loadMore(loadLimit)} disabled={loadingMore}>Try again</Button>
 		{:else}
 			<p class="subtle loading" aria-live="polite">
 				<span class="spinner"></span> Loading more photos…
@@ -605,19 +592,13 @@
 				<strong>{selected.size.toLocaleString()}</strong> selected
 			</span>
 			<div class="selection-actions">
-				<Button type="submit" onclick={selectAll} disabled={selectingAll} variant="link">
+				<Button onclick={selectAll} disabled={selectingAll} variant="link">
 					{selectingAll ? 'Selecting…' : 'Select all'}
 				</Button>
-				<Button
-					type="submit"
-					onclick={() => selected.clear()}
-					disabled={!selected.size}
-					variant="link"
-				>
+				<Button onclick={() => selected.clear()} disabled={!selected.size} variant="link">
 					Clear
 				</Button>
 				<Button
-					type="submit"
 					onclick={downloadSelected}
 					disabled={!selected.size || !!started}
 					variant="accent"
@@ -800,11 +781,6 @@
 		max-width: 18ch;
 	}
 
-	.btn.active {
-		--btn-bg: var(--surface);
-		--btn-border: var(--text);
-	}
-
 	.toolbar {
 		position: sticky;
 		top: 64px;
@@ -852,28 +828,26 @@
 		margin-left: auto;
 	}
 
-	.tools .btn {
+	.tools :global([data-slot='button']) {
 		min-height: 40px;
 		padding-inline: 1rem;
 	}
 
-	.tools .btn-quiet,
-	.tools .sort .select {
-		--btn-border: transparent;
+	.tools :global([data-slot='button'][data-variant='secondary']),
+	.tools .sort :global(select) {
 		border-color: transparent;
 		background-color: transparent;
 	}
 
-	.tools .btn-quiet:hover:not(:disabled),
-	.tools .sort .select:hover {
-		--btn-bg: color-mix(in srgb, var(--text) 8%, transparent);
-		--btn-fg: var(--text);
+	.tools :global([data-slot='button'][data-variant='secondary']:hover:not(:disabled)),
+	.tools .sort :global(select:hover) {
+		color: var(--text);
 		background-color: color-mix(in srgb, var(--text) 8%, transparent);
 	}
 
-	.tools .btn-quiet.active {
-		--btn-bg: color-mix(in srgb, var(--text) 12%, transparent);
-		--btn-border: transparent;
+	.tools :global([data-slot='button'][aria-pressed='true']) {
+		background-color: color-mix(in srgb, var(--text) 12%, transparent);
+		border-color: transparent;
 	}
 
 	/*
@@ -915,7 +889,7 @@
 			display: none;
 		}
 
-		.tools .btn {
+		.tools :global([data-slot='button']) {
 			min-width: 44px;
 			min-height: 44px;
 			padding-inline: 0.75rem;
@@ -1002,14 +976,14 @@
 		);
 	}
 
-	.clear {
+	.filters :global(.clear) {
 		flex: none;
 		gap: 0.35rem;
 		font-size: 0.6875rem;
 		letter-spacing: 0.14em;
 	}
 
-	.capsule .clear {
+	.capsule :global(.clear) {
 		padding-right: 0.75rem;
 	}
 
@@ -1052,7 +1026,11 @@
 		flex: none;
 	}
 
-	.sort .select {
+	.sort :global([data-slot='native-select-wrapper']) {
+		width: auto;
+	}
+
+	.sort :global(select) {
 		min-height: 40px;
 		width: auto;
 		padding-block: 0.35rem;
@@ -1060,13 +1038,13 @@
 		background-color: transparent;
 	}
 
-	.contents {
+	.section-contents {
 		display: grid;
 		gap: 0.6rem;
 		margin-top: 0.75rem;
 	}
 
-	.contents ul {
+	.section-contents ul {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1.5rem;
@@ -1214,7 +1192,7 @@
 			align-items: start;
 		}
 
-		.section-download {
+		.section-head :global(.section-download) {
 			justify-self: start;
 			grid-row: 3;
 		}
@@ -1301,7 +1279,7 @@
 		gap: 1.1rem;
 	}
 
-	.selection-actions .link:disabled {
+	.selection-actions :global([data-variant='link']:disabled) {
 		opacity: 0.4;
 		cursor: default;
 	}

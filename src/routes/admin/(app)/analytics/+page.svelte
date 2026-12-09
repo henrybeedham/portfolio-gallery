@@ -98,13 +98,25 @@
 
 	{#if customOpen}
 		<form class="custom" method="GET" data-sveltekit-noscroll data-sveltekit-replacestate>
-			<label class="field">
+			<label class="grid gap-[0.45rem]">
 				<span class="label">From</span>
-				<Input type="date" name="from" value={info.range.from} required />
+				<Input
+					type="date"
+					name="from"
+					value={info.range.from}
+					required
+					class="min-h-9 w-auto py-[0.35rem] text-[0.88rem]"
+				/>
 			</label>
-			<label class="field">
+			<label class="grid gap-[0.45rem]">
 				<span class="label">To</span>
-				<Input type="date" name="to" value={info.range.to} required />
+				<Input
+					type="date"
+					name="to"
+					value={info.range.to}
+					required
+					class="min-h-9 w-auto py-[0.35rem] text-[0.88rem]"
+				/>
 			</label>
 			<Button type="submit" variant="default" size="sm">Show</Button>
 		</form>
@@ -291,13 +303,6 @@
 		gap: 0.75rem;
 	}
 
-	.custom .input {
-		min-height: 36px;
-		padding-block: 0.35rem;
-		font-size: 0.88rem;
-		width: auto;
-	}
-
 	.body {
 		display: grid;
 		gap: 1.5rem;
@@ -313,7 +318,7 @@
 		margin-bottom: 0;
 	}
 
-	.body :global(.ui-panel + .ui-panel) {
+	.body :global([data-slot='card'] + [data-slot='card']) {
 		margin-top: 0;
 	}
 

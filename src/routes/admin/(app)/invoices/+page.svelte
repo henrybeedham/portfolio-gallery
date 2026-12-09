@@ -188,10 +188,10 @@
 								<a class="ui-sub job" href="/admin/jobs/{job.id}">{job.title}</a>
 							{/each}
 						</Table.Cell>
-						<Table.Cell class="nowrap">
+						<Table.Cell class="whitespace-nowrap">
 							{invoice.state === 'draft' ? '—' : formatShortDay(invoice.issueDate)}
 						</Table.Cell>
-						<Table.Cell class="nowrap">
+						<Table.Cell class="whitespace-nowrap">
 							{invoice.state !== 'draft' && invoice.dueDate ? formatShortDay(invoice.dueDate) : '—'}
 						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
@@ -232,7 +232,6 @@
 									<Pencil size={15} strokeWidth={1.5} />
 								</Button>
 								<Button
-									type="submit"
 									onclick={() => remove(invoice)}
 									title="Delete"
 									aria-label="Delete invoice {invoiceLabel(invoice.number)}"
@@ -290,9 +289,5 @@
 		color: var(--text);
 		text-decoration: underline;
 		text-underline-offset: 3px;
-	}
-
-	.nowrap {
-		white-space: nowrap;
 	}
 </style>

@@ -108,7 +108,6 @@
 			<p>Rebuild the thumbnail and medium-sized versions of every photo from the originals.</p>
 		</div>
 		<Button
-			type="submit"
 			disabled={running || !photoCount}
 			onclick={() =>
 				start(
@@ -129,7 +128,6 @@
 			<p>Read dimensions, file size, capture date and keywords again.</p>
 		</div>
 		<Button
-			type="submit"
 			disabled={running || !photoCount}
 			onclick={() => start('refresh-metadata')}
 			variant="secondary"
@@ -158,14 +156,13 @@
 					{:else}
 						<span class="subtle">No images found in this folder.</span>
 					{/if}
-					<Button type="submit" onclick={rescan} disabled={scanning} variant="link">
+					<Button onclick={rescan} disabled={scanning} variant="link">
 						{scanning ? 'Scanning…' : 'Rescan'}
 					</Button>
 				</p>
 			{/if}
 		</div>
 		<Button
-			type="submit"
 			disabled={running || !scan?.files}
 			onclick={() => start('import', `Import ${scan?.files} image(s) into this album?`)}
 			variant="secondary"
@@ -270,7 +267,7 @@
 		gap: 0.5rem;
 	}
 
-	.scan .link {
+	.scan :global([data-variant='link']) {
 		font-size: 0.6875rem;
 	}
 

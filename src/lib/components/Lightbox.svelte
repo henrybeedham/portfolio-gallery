@@ -120,13 +120,13 @@
 				<span class="name">{photo.name}</span>
 			</div>
 			<div class="actions">
+				<!-- Light on the dark viewer, whatever the theme. -->
 				<Button
-					type="submit"
 					onclick={download}
 					disabled={started}
 					aria-live="polite"
 					size="sm"
-					class="light"
+					class="border-[rgba(243,238,230,0.45)] text-[#f3eee6] max-[640px]:px-3 enabled-hover:border-[#f3eee6] enabled-hover:bg-[#f3eee6] enabled-hover:text-[#151412] max-[640px]:[&>span:last-child]:hidden"
 				>
 					{#if started}<Check size={14} />{:else}<Download size={14} />{/if}
 					<span>
@@ -244,17 +244,6 @@
 		flex: none;
 	}
 
-	.btn.light {
-		--btn-fg: #f3eee6;
-		--btn-border: rgba(243, 238, 230, 0.45);
-	}
-
-	.btn.light:hover:not(:disabled) {
-		--btn-bg: #f3eee6;
-		--btn-fg: #151412;
-		--btn-border: #f3eee6;
-	}
-
 	/* Controls over the photo are clear Liquid Glass with a dimming layer (materials.md). */
 	.icon,
 	.nav {
@@ -354,14 +343,6 @@
 
 		.name {
 			display: none;
-		}
-
-		.btn.light span:last-child {
-			display: none;
-		}
-
-		.btn.light {
-			padding-inline: 0.75rem;
 		}
 	}
 </style>

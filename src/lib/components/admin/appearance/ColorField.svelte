@@ -30,7 +30,7 @@
 	}
 </script>
 
-<div class="color-field" class:invalid={!valid}>
+<div class="color-field">
 	<label
 		class="swatch"
 		style:--c={valid ? shown : 'transparent'}
@@ -47,7 +47,8 @@
 		spellcheck="false"
 		autocomplete="off"
 		onchange={(e) => onchange(e.currentTarget.value.trim())}
-		class="code"
+		aria-invalid={!valid}
+		class="min-h-[34px] px-[0.6rem] py-[0.35rem] font-mono text-[0.78rem] max-[480px]:col-[2/-1] max-[480px]:row-start-2"
 	/>
 	{#if resettable}
 		<Button
@@ -57,7 +58,7 @@
 			aria-label="Reset {label}"
 			variant="ghost"
 			size="icon"
-			class={[{ hidden: !value }]}
+			class={[!value && 'invisible']}
 		>
 			<RotateCcw size={14} strokeWidth={1.5} />
 		</Button>
@@ -101,29 +102,9 @@
 		color: var(--text-muted);
 	}
 
-	.code {
-		min-height: 34px;
-		padding: 0.35rem 0.6rem;
-		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		font-size: 0.78rem;
-	}
-
-	.invalid .code {
-		border-color: var(--danger);
-	}
-
-	.hidden {
-		visibility: hidden;
-	}
-
 	@media (max-width: 480px) {
 		.color-field {
 			grid-template-columns: auto minmax(0, 1fr) auto;
-		}
-
-		.code {
-			grid-column: 2 / -1;
-			grid-row: 2;
 		}
 	}
 </style>

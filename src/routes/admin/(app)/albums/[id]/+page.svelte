@@ -230,7 +230,7 @@
 			</dl>
 
 			<div class="head-actions">
-				<Button type="submit" onclick={copyLink} variant="secondary" size="sm">
+				<Button onclick={copyLink} variant="secondary" size="sm">
 					<Copy size={13} /> Copy Link
 				</Button>
 				<Button href="/{album.slug}" target="_blank" rel="noopener" variant="secondary" size="sm">
@@ -260,7 +260,7 @@
 					{/if}
 					<span>{note.text}</span>
 					{#if note.action}
-						<Button type="submit" onclick={note.action.run} disabled={publishing} variant="link">
+						<Button onclick={note.action.run} disabled={publishing} variant="link">
 							{note.action.label}
 						</Button>
 					{/if}
@@ -314,8 +314,13 @@
 		<section class="card">
 			<h3>Share</h3>
 			<div class="share-row">
-				<Input readonly value={publicUrl} onfocus={(e) => e.currentTarget.select()} />
-				<Button type="submit" onclick={copyLink} variant="default" size="sm">
+				<Input
+					readonly
+					value={publicUrl}
+					onfocus={(e) => e.currentTarget.select()}
+					class="text-[0.88rem]"
+				/>
+				<Button onclick={copyLink} variant="default" size="sm">
 					<Copy size={13} /> Copy
 				</Button>
 			</div>
@@ -339,7 +344,7 @@
 		<section class="card">
 			<div class="card-head">
 				<h3>Analytics</h3>
-				<Button type="submit" onclick={clearAnalytics} variant="link">Clear Analytics</Button>
+				<Button onclick={clearAnalytics} variant="link">Clear Analytics</Button>
 			</div>
 			<div class="metrics">
 				<div>
@@ -401,7 +406,7 @@
 				<h3>Delete album</h3>
 				<p class="hint">Permanently removes the album, its photos and all original files.</p>
 			</div>
-			<Button type="submit" onclick={deleteAlbum} variant="destructive" size="sm">
+			<Button onclick={deleteAlbum} variant="destructive" size="sm">
 				<Trash2 size={13} /> Delete album
 			</Button>
 		</section>
@@ -622,7 +627,7 @@
 		color: var(--warning);
 	}
 
-	.notes .link {
+	.notes :global([data-variant='link']) {
 		margin-left: auto;
 		font-size: 0.6875rem;
 	}
@@ -697,10 +702,6 @@
 	.share-row {
 		display: flex;
 		gap: 0.5rem;
-	}
-
-	.share-row .input {
-		font-size: 0.88rem;
 	}
 
 	.share-links {

@@ -141,7 +141,7 @@
 	<div class="group-head stage-{stage}">
 		<span class="stage-icon" aria-hidden="true"><StageIcon {stage} /></span>
 		<h3>{title}</h3>
-		<span class="ui-count">{count}</span>
+		<span class="text-[0.72rem] text-subtle tabular-nums">{count}</span>
 		<a class="all" {href}>View all <ArrowRight size={12} /></a>
 	</div>
 {/snippet}
@@ -155,7 +155,7 @@
 <div class="board">
 	<div class="column">
 		<Card.Root tag="section" variant="panel">
-			<Card.Header>
+			<Card.Header class="items-baseline">
 				<h2>Needs attention</h2>
 				{#if attentionCount}<span class="ui-sub">{plural(attentionCount, 'thing')}</span>{/if}
 			</Card.Header>
@@ -257,7 +257,7 @@
 		</Card.Root>
 
 		<Card.Root tag="section" variant="panel">
-			<Card.Header>
+			<Card.Header class="items-baseline">
 				<h2>Coming up</h2>
 				<span class="ui-sub">Next {data.aheadDays} days</span>
 			</Card.Header>
@@ -303,7 +303,7 @@
 
 	<div class="column">
 		<Card.Root tag="section" variant="panel">
-			<Card.Header>
+			<Card.Header class="items-baseline">
 				<h2>Gallery activity</h2>
 				<span class="ui-sub">Last 7 days</span>
 			</Card.Header>
@@ -401,10 +401,6 @@
 		min-width: 0;
 	}
 
-	.ui-panel-head {
-		align-items: baseline;
-	}
-
 	.compact {
 		padding: 2.5rem 1.5rem;
 	}
@@ -438,12 +434,6 @@
 		letter-spacing: 0.16em;
 		text-transform: uppercase;
 		color: var(--text-muted);
-	}
-
-	.ui-count {
-		font-size: 0.72rem;
-		color: var(--text-subtle);
-		font-variant-numeric: tabular-nums;
 	}
 
 	.all {

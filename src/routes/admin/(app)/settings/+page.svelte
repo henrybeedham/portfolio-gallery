@@ -11,6 +11,7 @@
 	import type { Layout, Scheme, SortOrder } from '#lib/types.js';
 	import type { PageProps } from './$types';
 	import * as Field from '#lib/components/ui/field/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
@@ -94,11 +95,11 @@
 		};
 	}}
 >
-	<section class="card" id="branding">
-		<div class="card-head">
+	<Card.Root tag="section" id="branding">
+		<Card.Header>
 			<h2>Branding</h2>
 			<p class="hint">How your site is named across every page.</p>
-		</div>
+		</Card.Header>
 
 		<Field.Field>
 			<span class="label">Hero image</span>
@@ -123,7 +124,13 @@
 						Recommended around 2400 × 1600 pixels, landscape. Saved with the form.
 					</Field.Description>
 					{#if data.current.heroImage && !preview}
-						<Button type="submit" formaction="?/removeHero" formnovalidate variant="link">
+						<Button
+							type="submit"
+							formaction="?/removeHero"
+							formnovalidate
+							variant="link"
+							class="text-destructive hover:text-destructive"
+						>
 							Remove hero image
 						</Button>
 					{/if}
@@ -148,13 +155,13 @@
 				</Field.Description>
 			</Field.Field>
 		</div>
-	</section>
+	</Card.Root>
 
-	<section class="card" id="homepage">
-		<div class="card-head">
+	<Card.Root tag="section" id="homepage">
+		<Card.Header>
 			<h2>Homepage content</h2>
 			<p class="hint">Line breaks are kept — use them to shape headings and paragraphs.</p>
-		</div>
+		</Card.Header>
 		<Field.Field>
 			<Field.Label for="heroTitle">Hero title</Field.Label>
 			<Textarea
@@ -162,7 +169,7 @@
 				name="heroTitle"
 				rows={3}
 				value={data.current.heroTitle}
-				class="short"
+				class="min-h-[80px]"
 			/>
 			<Field.Description>
 				Each line becomes a line of the headline; alternate lines are set in italics.
@@ -175,7 +182,7 @@
 				name="heroDescription"
 				rows={3}
 				value={data.current.heroDescription}
-				class="short"
+				class="min-h-[80px]"
 			/>
 		</Field.Field>
 		<Field.Field>
@@ -200,7 +207,7 @@
 				name="galleriesIntro"
 				rows={2}
 				value={data.current.galleriesIntro}
-				class="short"
+				class="min-h-[80px]"
 			/>
 			<Field.Description>Shown above the list of galleries on the homepage.</Field.Description>
 		</Field.Field>
@@ -215,13 +222,13 @@
 				Separate paragraphs with a blank line. The first paragraph is shown larger.
 			</Field.Description>
 		</Field.Field>
-	</section>
+	</Card.Root>
 
-	<section class="card" id="contact">
-		<div class="card-head">
+	<Card.Root tag="section" id="contact">
+		<Card.Header>
 			<h2>Contact & integrations</h2>
 			<p class="hint">Contact details also appear on expired galleries.</p>
-		</div>
+		</Card.Header>
 		<div class="grid-2">
 			<Field.Field>
 				<Field.Label for="contactEmail">Contact email</Field.Label>
@@ -275,35 +282,35 @@
 				Get notified in Discord when clients download photos or full albums.
 			</Field.Description>
 		</Field.Field>
-	</section>
+	</Card.Root>
 
-	<section class="card" id="notifications">
-		<div class="card-head">
+	<Card.Root tag="section" id="notifications">
+		<Card.Header>
 			<h2>Notifications</h2>
 			<p class="hint">
 				Get the same alerts as Discord on your phone or computer, when clients download photos or
 				full albums. Each device is turned on from that device.
 			</p>
-		</div>
+		</Card.Header>
 		<PushSettings publicKey={data.push.publicKey} devices={data.push.devices} />
-	</section>
+	</Card.Root>
 
-	<section class="card" id="sign-in">
-		<div class="card-head">
+	<Card.Root tag="section" id="sign-in">
+		<Card.Header>
 			<h2>Sign-in</h2>
 			<p class="hint">
 				Sign in with a passkey (Face ID, Touch ID, Windows Hello or a password manager) instead of
 				typing the password. The password still works, so it’s there if you lose your devices.
 			</p>
-		</div>
+		</Card.Header>
 		<PasskeySettings passkeys={data.passkeys} />
-	</section>
+	</Card.Root>
 
-	<section class="card" id="defaults">
-		<div class="card-head">
+	<Card.Root tag="section" id="defaults">
+		<Card.Header>
 			<h2>Album defaults</h2>
 			<p class="hint">Starting values for newly created albums.</p>
-		</div>
+		</Card.Header>
 		<Field.Field>
 			<Field.Label for="defaultDescription">Default description</Field.Label>
 			<Textarea
@@ -356,7 +363,7 @@
 				</NativeSelect>
 			</Field.Field>
 		</div>
-		<Field.Field class="narrow">
+		<Field.Field class="max-w-[420px]">
 			<Field.Label for="defaultExpiryDays">Expires after (days)</Field.Label>
 			<Input
 				id="defaultExpiryDays"
@@ -382,7 +389,7 @@
 				bind:checked={defaultShowOnHome}
 			/>
 		</div>
-	</section>
+	</Card.Root>
 
 	<div class="submit">
 		<Button type="submit" disabled={saving} variant="default">
@@ -425,31 +432,6 @@
 		max-width: 860px;
 	}
 
-	.card {
-		display: grid;
-		gap: 1.4rem;
-		padding: clamp(1.25rem, 3vw, 2rem);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-		scroll-margin-top: 1.5rem;
-	}
-
-	.card-head {
-		display: grid;
-		gap: 0.35rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.card-head h2 {
-		font-size: 1.5rem;
-	}
-
-	.field.narrow {
-		max-width: 420px;
-	}
-
 	.grid-2 {
 		display: grid;
 		gap: 1.25rem;
@@ -459,10 +441,6 @@
 		.grid-2 {
 			grid-template-columns: 1fr 1fr;
 		}
-	}
-
-	.textarea.short {
-		min-height: 80px;
 	}
 
 	.optional {
@@ -541,10 +519,6 @@
 		letter-spacing: 0.15em;
 		text-transform: uppercase;
 		cursor: pointer;
-	}
-
-	.link.danger {
-		color: var(--danger);
 	}
 
 	.toggles {

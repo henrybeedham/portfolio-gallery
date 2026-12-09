@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Swatch from './Swatch.svelte';
+	import { Segmented } from '#lib/components/ui/segmented/index.js';
 	import type { Scheme, ThemeSummary } from '#lib/types.js';
 
 	interface Props {
@@ -28,29 +29,23 @@
 		{ id: 'light', label: 'Light' },
 		{ id: 'dark', label: 'Dark' }
 	];
+	const segments = choices.map((choice) => ({ value: choice.id, label: choice.label }));
 </script>
 
 {#if compact}
-	<div class="segmented" role="radiogroup">
-		{#if inherit}
-			<label class:checked={value === ''}>
-				<input type="radio" {name} value="" bind:group={value} onchange={() => onchange?.('')} />
-				{inherit}
-			</label>
-		{/if}
-		{#each choices as choice (choice.id)}
-			<label class:checked={value === choice.id}>
-				<input
-					type="radio"
-					{name}
-					value={choice.id}
-					bind:group={value}
-					onchange={() => onchange?.(choice.id)}
-				/>
-				{choice.label}
-			</label>
-		{/each}
-	</div>
+	<!-- '' (follow the other scheme) can't be a segment's value, so it's "inherit" here. -->
+	<Segmented
+		options={[...(inherit ? [{ value: 'inherit' as const, label: inherit }] : []), ...segments]}
+		bind:value={
+			() => (value === '' ? 'inherit' : value),
+			(next) => {
+				value = next === 'inherit' ? '' : next;
+				onchange?.(value);
+			}
+		}
+		label="Colour scheme"
+	/>
+	<input type="hidden" {name} {value} />
 {:else}
 	<div class="cards" role="radiogroup">
 		{#each choices as choice (choice.id)}
@@ -76,7 +71,7 @@
 {/if}
 
 <style>
-	input {
+	.cards input {
 		position: absolute;
 		opacity: 0;
 		pointer-events: none;

@@ -74,7 +74,6 @@
 			<HardDriveDownload size={14} /> Download Everything
 		</Button>
 		<Button
-			type="submit"
 			onclick={() => send('create', null, 'Backup saved')}
 			disabled={!!busy}
 			variant="default"
@@ -114,7 +113,7 @@
 			<Table.Body>
 				{#each data.backups as backup (backup.name)}
 					<Table.Row>
-						<Table.Cell class="nowrap">{formatDateTime(backup.createdAt)}</Table.Cell>
+						<Table.Cell class="whitespace-nowrap">{formatDateTime(backup.createdAt)}</Table.Cell>
 						<Table.Cell>{REASONS[backup.reason]}</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 							{formatBytes(backup.size)}
@@ -132,7 +131,6 @@
 									<Download size={15} strokeWidth={1.5} />
 								</Button>
 								<Button
-									type="submit"
 									onclick={() => restore(backup)}
 									disabled={!!busy}
 									title="Restore"
@@ -146,7 +144,6 @@
 										/>{/if}
 								</Button>
 								<Button
-									type="submit"
 									onclick={() => remove(backup)}
 									disabled={!!busy}
 									title="Delete"
@@ -178,9 +175,5 @@
 		max-width: 68ch;
 		margin-bottom: 2rem;
 		line-height: 1.7;
-	}
-
-	.nowrap {
-		white-space: nowrap;
 	}
 </style>

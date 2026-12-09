@@ -583,7 +583,8 @@
 							value={font.category}
 							aria-label="Kind of font"
 							onchange={(e) => setCategory(font.id, e.currentTarget.value)}
-							class="category"
+							size="sm"
+							class="w-auto min-w-0"
 						>
 							<option value="serif">Serif</option>
 							<option value="sans">Sans serif</option>
@@ -737,10 +738,6 @@
 		justify-content: flex-end;
 	}
 
-	.setting-control .select {
-		width: 100%;
-	}
-
 	.slider {
 		align-items: center;
 		gap: 0.9rem;
@@ -817,11 +814,6 @@
 
 	.font-name {
 		font-size: 0.9rem;
-	}
-
-	.category {
-		width: auto;
-		min-width: 0;
 	}
 
 	@media (max-width: 520px) {

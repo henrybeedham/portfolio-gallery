@@ -109,11 +109,11 @@
 	</div>
 	<div class="ui-actions">
 		{#if invoice.draft}
-			<Button type="submit" onclick={issue} disabled={issuing} variant="default" size="sm">
+			<Button onclick={issue} disabled={issuing} variant="default" size="sm">
 				{#if issuing}<span class="spinner"></span>{:else}<Send size={13} />{/if} Issue Invoice
 			</Button>
 		{:else if !invoice.imported}
-			<Button type="submit" onclick={download} variant="default" size="sm">
+			<Button onclick={download} variant="default" size="sm">
 				<Download size={13} /> Download PDF
 			</Button>
 		{/if}
@@ -121,18 +121,18 @@
 			<Button href="{pdfUrl}?inline=1" target="_blank" rel="noopener" variant="secondary" size="sm">
 				<ExternalLink size={13} /> Open
 			</Button>
-			<Button type="submit" onclick={duplicate} variant="secondary" size="sm">
+			<Button onclick={duplicate} variant="secondary" size="sm">
 				<Copy size={13} /> Duplicate
 			</Button>
 		{/if}
-		<Button type="submit" onclick={remove} variant="destructive" size="sm">
+		<Button onclick={remove} variant="destructive" size="sm">
 			<Trash2 size={13} /> Delete
 		</Button>
 	</div>
 </header>
 
 {#if invoice.imported}
-	<Alert.Root class="notice">
+	<Alert.Root class="mb-6 max-w-[640px] border-current bg-transparent">
 		An invoice sent from another platform, or converted from a job’s old fee, paid tick or earlier
 		invoice numbers. There’s no PDF, because it wasn’t made here.
 	</Alert.Root>
@@ -167,10 +167,5 @@
 	.badges a {
 		color: inherit;
 		text-underline-offset: 3px;
-	}
-
-	.notice {
-		max-width: 640px;
-		margin-bottom: 1.5rem;
 	}
 </style>

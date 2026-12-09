@@ -123,8 +123,10 @@
 					{#each passkeys as passkey (passkey.id)}
 						<Table.Row>
 							<Table.Cell>{passkey.name}</Table.Cell>
-							<Table.Cell class="when">{formatDateTime(passkey.createdAt)}</Table.Cell>
-							<Table.Cell class="when">
+							<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
+								{formatDateTime(passkey.createdAt)}
+							</Table.Cell>
+							<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 								{passkey.lastUsedAt ? formatDateTime(passkey.lastUsedAt) : 'Never'}
 							</Table.Cell>
 							<Table.Cell class="w-px whitespace-nowrap">
@@ -160,22 +162,16 @@
 		gap: 0.75rem;
 	}
 
-	.add .field {
+	.add :global([data-slot='field']) {
 		flex: 1 1 14rem;
 	}
 
-	.add .btn {
+	.add :global([data-slot='button']) {
 		min-height: 44px;
 	}
 
 	.list {
 		border: 1px solid var(--border);
 		border-radius: var(--radius);
-	}
-
-	.when {
-		white-space: nowrap;
-		color: var(--text-muted);
-		font-size: 0.82rem;
 	}
 </style>

@@ -24,6 +24,7 @@
 	import { formatJobDate } from '#lib/utils.js';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { chipVariants } from '#lib/components/ui/chip/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -233,8 +234,8 @@
 			<div class="ui-chips" role="radiogroup" aria-label="Billing address">
 				{#each addresses as address (address.id)}
 					<label
-						class="ui-chip"
-						class:active={billingAddressId === address.id}
+						class={chipVariants()}
+						data-active={billingAddressId === address.id}
 						title={address.organisation}
 					>
 						<input
@@ -251,7 +252,7 @@
 						{address.label}
 					</label>
 				{/each}
-				<label class="ui-chip" class:active={billingAddressId === null}>
+				<label class={chipVariants()} data-active={billingAddressId === null}>
 					<input
 						type="radio"
 						class="visually-hidden"
@@ -266,13 +267,18 @@
 					Other
 				</label>
 			</div>
-			<Field.Description class="address">
+			<Field.Description>
 				{#if selectedAddress}
 					{selectedAddress.organisation}, {selectedAddress.address.split('\n').join(', ')}
 				{:else}
 					Type the address on the invoice instead.
 				{/if}
-				<a href="/admin/invoices/settings#addresses">Edit saved addresses</a>
+				<a
+					href="/admin/invoices/settings#addresses"
+					class="ml-[0.4rem] text-muted-foreground underline underline-offset-3"
+				>
+					Edit saved addresses
+				</a>
 			</Field.Description>
 		</Field.Field>
 	</Card.Root>
@@ -285,7 +291,7 @@
 			<span class="label">Booking</span>
 			<div class="ui-chips" role="radiogroup" aria-label="Booking status">
 				{#each statuses as item (item.value)}
-					<label class="ui-chip" class:active={status === item.value}>
+					<label class={chipVariants()} data-active={status === item.value}>
 						<input
 							type="radio"
 							class="visually-hidden"
@@ -354,12 +360,6 @@
 		gap: 1.5rem;
 	}
 
-	.address a {
-		margin-left: 0.4rem;
-		color: var(--text-muted);
-		text-underline-offset: 3px;
-	}
-
 	.toggles {
 		display: grid;
 		gap: 1rem;
@@ -372,9 +372,5 @@
 		justify-content: flex-end;
 		padding-block: 1rem;
 		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-
-	[aria-invalid='true'] {
-		border-color: var(--danger);
 	}
 </style>
