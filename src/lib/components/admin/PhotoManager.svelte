@@ -1233,13 +1233,14 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		border: 3px solid transparent;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px var(--photo-edge);
 		pointer-events: none;
-		transition: border-color 0.15s;
+		transition: box-shadow 0.15s;
 	}
 
 	.selected .pick::after {
-		border-color: var(--text);
+		box-shadow: inset 0 0 0 3px var(--text);
 	}
 
 	.selected .pick img {

@@ -192,7 +192,12 @@
 		<ul class="grid">
 			{#each shown as album (album.id)}
 				<li class="card" class:ui-faded={deleting === album.id}>
-					<a href="/admin/albums/{album.id}" class="cover" tabindex="-1" aria-hidden="true">
+					<a
+						href="/admin/albums/{album.id}"
+						class="cover photo-edge"
+						tabindex="-1"
+						aria-hidden="true"
+					>
 						{#if album.cover}
 							<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
 						{:else}
@@ -354,6 +359,7 @@
 	}
 
 	.cover {
+		position: relative;
 		display: grid;
 		place-items: center;
 		aspect-ratio: 4 / 3;

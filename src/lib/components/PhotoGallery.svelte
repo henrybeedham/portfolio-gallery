@@ -152,13 +152,14 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		border: 3px solid transparent;
-		transition: border-color 0.2s var(--ease);
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px var(--photo-edge);
+		transition: box-shadow 0.2s var(--ease);
 		pointer-events: none;
 	}
 
 	.tile.selected::after {
-		border-color: var(--accent);
+		box-shadow: inset 0 0 0 3px var(--accent);
 	}
 
 	.tile.selected :global(img) {

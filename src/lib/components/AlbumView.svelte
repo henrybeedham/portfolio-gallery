@@ -491,7 +491,7 @@
 							aria-label="Show all {plural(section.count, 'photo')} in {section.title}"
 						>
 							{#each section.preview as photo (photo.id)}
-								<span class="preview-tile">
+								<span class="preview-tile photo-edge">
 									<Img
 										src={mediaUrl(photo, 'thumb')}
 										alt=""

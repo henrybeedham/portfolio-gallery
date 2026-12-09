@@ -22,7 +22,7 @@
 </script>
 
 <a class="card" href="/{album.slug}">
-	<div class="cover" style:aspect-ratio={ratio}>
+	<div class="cover photo-edge" style:aspect-ratio={ratio}>
 		{#if album.cover}
 			<Img
 				src={mediaUrl(album.cover, 'medium')}

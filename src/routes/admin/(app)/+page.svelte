@@ -344,7 +344,7 @@
 						{#each data.activity.recent as album (album.id)}
 							<li>
 								<a href="/admin/albums/{album.id}">
-									<span class="cover">
+									<span class="cover photo-edge">
 										{#if album.cover}
 											<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
 										{:else}
@@ -686,6 +686,7 @@
 	}
 
 	.cover {
+		position: relative;
 		display: grid;
 		place-items: center;
 		aspect-ratio: 4 / 3;

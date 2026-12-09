@@ -20,6 +20,10 @@
 	--gutter: calc(clamp(1rem, 4vw, 3rem) * var(--density));
 	/* Photos follow the corner rounding too, a little softer than controls. */
 	--photo-radius: var(--radius);
+	/* A faint inner edge on photos, so a dark photo doesn't melt into a dark page, or a white sky into
+	   a light one (dark-mode.md › Icons and images). It follows the text colour, so it's light on dark
+	   themes and dark on light ones. */
+	--photo-edge: color-mix(in srgb, var(--text) 12%, transparent);
 
 	/*
 	 * Liquid Glass: only for the functional layer that floats over content (headers, toolbars, the
@@ -71,7 +75,19 @@ html {
 	:root:root {
 		--text-subtle: var(--text-muted);
 		--border: var(--border-strong);
+		--photo-edge: var(--border-strong);
 	}
+}
+
+/* The photo edge, drawn over the image (an inset shadow on the tile itself would sit under it). Tiles
+   need position: relative and overflow: hidden. */
+.photo-edge::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--photo-edge);
+	pointer-events: none;
 }
 
 /* Glass surfaces share one recipe; components add their own shape and placement. */
