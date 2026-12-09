@@ -20,7 +20,7 @@
 	import Lightbox from './Lightbox.svelte';
 	import SiteFooter from './SiteFooter.svelte';
 	import { nativeDownload } from '#lib/download.js';
-	import { expiryLabel, formatDay, mediaUrl, plural, viewQuery } from '#lib/utils.js';
+	import { expiryNotice, formatDay, mediaUrl, plural, viewQuery } from '#lib/utils.js';
 	import type { AlbumViewData, PhotoItem, SortOrder, ViewQuery, ViewSection } from '#lib/types.js';
 
 	let { data }: { data: AlbumViewData } = $props();
@@ -160,7 +160,7 @@
 		const timer = setInterval(() => (now = Date.now()), 60_000);
 		return () => clearInterval(timer);
 	});
-	const expiry = $derived(expiryLabel(album.expiresAt, now));
+	const expiry = $derived(expiryNotice(album.expiresAt, now));
 
 	// Counted once the page is actually shown, so hovering a link that preloads it doesn't count.
 	const slug = $derived(album.slug);
@@ -328,7 +328,19 @@
 			{#if album.albumDate}<span>{formatDay(album.albumDate)}</span>{/if}
 			<span>{plural(data.albumCount, 'photo')}</span>
 			{#if expiry && !(adminView && data.expired)}
-				<span class="expiry"><Clock size={12} /> {expiry}</span>
+				<span class="expiry" class:soon={expiry.soon}>
+					<Clock size={13} />
+					<span class="expiry-text">
+						<span class="expiry-parts">
+							{#if expiry.expired}
+								<span>Expired {expiry.until}</span>
+							{:else}
+								<span>Available until {expiry.until}</span>
+								<span>{expiry.left}</span>
+							{/if}
+						</span>
+					</span>
+				</span>
 			{/if}
 		</div>
 		<h1 class="fade-up">{album.title}</h1>
@@ -676,18 +688,52 @@
 	.meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-	}
-
-	.meta span + span::before {
-		content: '';
+		align-items: center;
+		gap: 0.75rem 1.5rem;
 	}
 
 	.expiry {
+		--expiry-color: var(--text-muted);
+		--expiry-border: var(--border-strong);
 		display: inline-flex;
 		align-items: center;
-		gap: 0.4rem;
-		color: var(--warning);
+		gap: 0.6rem;
+		padding: 0.4rem 0.75rem;
+		border: 1px solid var(--expiry-border);
+		color: var(--expiry-color);
+		transition:
+			color 0.6s ease,
+			border-color 0.6s ease,
+			background-color 0.6s ease;
+	}
+
+	.expiry.soon {
+		--expiry-color: var(--warning);
+		--expiry-border: color-mix(in srgb, var(--warning) 50%, transparent);
+		background: var(--warning-soft);
+	}
+
+	.expiry :global(svg) {
+		flex: none;
+	}
+
+	/* A hairline between the date and the time left, clipped away when the time left wraps
+	   onto its own line. */
+	.expiry-text {
+		overflow: hidden;
+	}
+
+	.expiry-parts {
+		display: flex;
+		flex-wrap: wrap;
+		row-gap: 0.3rem;
+		margin-left: calc(-1.2rem - 1px);
+	}
+
+	.expiry-parts > span {
+		margin-left: 0.6rem;
+		padding-left: 0.6rem;
+		border-left: 1px solid var(--expiry-border);
 	}
 
 	h1 {

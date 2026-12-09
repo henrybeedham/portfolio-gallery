@@ -102,6 +102,40 @@ export function expiryLabel(expiresAt: string | null | undefined, now = Date.now
 	return `Expires in ${days} days`;
 }
 
+export interface ExpiryNotice {
+	/** “Friday 8 January”, with the year when it isn't this year, and the time in the last 48 hours. */
+	until: string;
+	/** “30 days left”, “5 hours left”, or null once expired. */
+	left: string | null;
+	/** In the final week, or already expired. */
+	soon: boolean;
+	expired: boolean;
+}
+
+/** The expiry date and time left, for showing to visitors. Dates are in the viewer's time zone. */
+export function expiryNotice(
+	expiresAt: string | null | undefined,
+	now = Date.now()
+): ExpiryNotice | null {
+	if (!expiresAt) return null;
+	const date = new Date(expiresAt);
+	if (isNaN(date.getTime())) return null;
+	const hours = (date.getTime() - now) / 36e5;
+	const options: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'long' };
+	if (date.getFullYear() !== new Date(now).getFullYear()) options.year = 'numeric';
+	if (hours < 48) Object.assign(options, { hour: '2-digit', minute: '2-digit' });
+	const until = date
+		.toLocaleString('en-GB', options)
+		.replace(/^(\w+),/, '$1')
+		.replace(/,? at /, ', ');
+	if (hours <= 0) return { until, left: null, soon: true, expired: true };
+	let left: string;
+	if (hours < 1) left = 'Less than an hour left';
+	else if (hours < 48) left = plural(Math.round(hours), 'hour') + ' left';
+	else left = plural(Math.round(hours / 24), 'day') + ' left';
+	return { until, left, soon: hours <= 24 * 7, expired: false };
+}
+
 export function plural(count: number, singular: string, pluralForm = singular + 's') {
 	return `${count.toLocaleString('en-GB')} ${count === 1 ? singular : pluralForm}`;
 }
