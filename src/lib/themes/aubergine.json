@@ -1,0 +1,32 @@
+{
+	"$schema": "./theme.schema.json",
+	"name": "Aubergine",
+	"description": "Dark plum with blush type and peach highlights.",
+	"order": 6,
+	"dark": {
+		"colors": {
+			"bg": "#22142a",
+			"bg-elevated": "#281830",
+			"surface": "#2f1d38",
+			"surface-strong": "#3a2545",
+			"text": "#f6ecf3",
+			"text-muted": "#c8b2c4",
+			"text-subtle": "#9a8399",
+			"border": "#3f2a4a",
+			"border-strong": "#5f4469",
+			"overlay": "rgba(34, 20, 42, 0.84)",
+			"header-bg": "rgba(34, 20, 42, 0.76)",
+			"lightbox-bg": "rgba(18, 10, 23, 0.95)",
+			"danger": "#ff8f9c",
+			"danger-soft": "rgba(255, 143, 156, 0.1)",
+			"success": "#9fd8b0",
+			"success-soft": "rgba(159, 216, 176, 0.1)",
+			"warning": "#f2c879",
+			"warning-soft": "rgba(242, 200, 121, 0.1)",
+			"highlight": "#ffb58a",
+			"accent": "#ffb58a",
+			"accent-text": "#22142a",
+			"placeholder": "#331f3d"
+		}
+	}
+}

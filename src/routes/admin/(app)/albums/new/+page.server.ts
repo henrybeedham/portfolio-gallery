@@ -23,6 +23,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		job: job ? { id: job.id, title: job.title } : null,
 		themes: themeSummaries(),
 		siteTheme: getTheme(settings.theme).id,
+		siteScheme: settings.scheme,
 		defaults: {
 			title: job?.title ?? '',
 			slug: job ? slugify(job.title) : '',
@@ -33,6 +34,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			passwordEnabled: false,
 			expiresAt: '',
 			theme: hasTheme(settings.defaultAlbumTheme) ? settings.defaultAlbumTheme : '',
+			scheme: settings.defaultAlbumScheme,
 			layout: settings.defaultLayout,
 			sortOrder: settings.defaultSort,
 			sectionsCollapsed: false

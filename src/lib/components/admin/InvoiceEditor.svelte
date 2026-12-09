@@ -628,7 +628,7 @@
 			{#if !imported}
 				<div class="field">
 					<span class="label">Style</span>
-					<ThemePicker {themes} name="invoice-style" bind:value={style} compact />
+					<ThemePicker {themes} name="invoice-style" bind:value={style} scheme="light" compact />
 				</div>
 			{/if}
 			{#if draft}
@@ -725,6 +725,7 @@
 		margin: 0;
 		padding: 0;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.linked li {
@@ -902,6 +903,7 @@
 		width: 100%;
 		max-height: calc(100svh - 6rem);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--placeholder);
 	}
 

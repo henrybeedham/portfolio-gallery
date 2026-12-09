@@ -1,7 +1,7 @@
 import { all, get, run, transaction } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import { getSettings } from './settings.js';
-import type { AlbumCardData, ImageRef, Layout, SortOrder } from '#lib/types.js';
+import type { AlbumCardData, ImageRef, Layout, Scheme, SortOrder } from '#lib/types.js';
 import { isExpired } from '#lib/utils.js';
 
 export interface Album {
@@ -17,6 +17,8 @@ export interface Album {
 	expiresAt: string | null;
 	/** Theme id, or null to use the site's theme. */
 	theme: string | null;
+	/** Scheme, or null to use the site's. */
+	scheme: Scheme | null;
 	layout: Layout;
 	sortOrder: SortOrder;
 	/** The album page opens with its sections collapsed to a few small previews. */
@@ -41,6 +43,7 @@ interface AlbumRow {
 	password_hash: string | null;
 	expires_at: string | null;
 	theme: string | null;
+	scheme: string | null;
 	layout: string;
 	sort_order: string;
 	sections_collapsed: number;
@@ -65,6 +68,10 @@ function mapAlbum(row: AlbumRow): Album {
 		passwordHash: row.password_hash,
 		expiresAt: row.expires_at,
 		theme: row.theme,
+		scheme:
+			row.scheme === 'system' || row.scheme === 'light' || row.scheme === 'dark'
+				? row.scheme
+				: null,
 		layout: row.layout === 'masonry' ? 'masonry' : 'grid',
 		sortOrder: (['oldest', 'newest', 'random'].includes(row.sort_order)
 			? row.sort_order
@@ -129,6 +136,7 @@ export type AlbumInput = Pick<
 	| 'showOnHome'
 	| 'expiresAt'
 	| 'theme'
+	| 'scheme'
 	| 'layout'
 	| 'sortOrder'
 	| 'sectionsCollapsed'
@@ -138,8 +146,8 @@ export function createAlbum(input: AlbumInput): number {
 	return transaction(() => {
 		const result = run(
 			`INSERT INTO albums (title, slug, description, album_date, is_public, show_on_home,
-				password_hash, expires_at, theme, layout, sort_order, sections_collapsed)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				password_hash, expires_at, theme, scheme, layout, sort_order, sections_collapsed)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			input.title,
 			input.slug,
 			input.description,
@@ -149,6 +157,7 @@ export function createAlbum(input: AlbumInput): number {
 			input.passwordHash,
 			input.expiresAt,
 			input.theme,
+			input.scheme,
 			input.layout,
 			input.sortOrder,
 			input.sectionsCollapsed
@@ -161,7 +170,7 @@ export function updateAlbum(id: number, input: AlbumInput) {
 	transaction(() => {
 		run(
 			`UPDATE albums SET title = ?, slug = ?, description = ?, album_date = ?, is_public = ?, show_on_home = ?,
-				password_hash = ?, expires_at = ?, theme = ?, layout = ?,
+				password_hash = ?, expires_at = ?, theme = ?, scheme = ?, layout = ?,
 				sort_order = ?, sections_collapsed = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
 			 WHERE id = ?`,
 			input.title,
@@ -173,6 +182,7 @@ export function updateAlbum(id: number, input: AlbumInput) {
 			input.passwordHash,
 			input.expiresAt,
 			input.theme,
+			input.scheme,
 			input.layout,
 			input.sortOrder,
 			input.sectionsCollapsed,

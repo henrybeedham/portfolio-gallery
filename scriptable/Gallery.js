@@ -2,9 +2,10 @@
 // Set up under Admin → Widgets, where this script was copied from.
 //
 // Widget parameter: what to show, then optionally a theme.
-//   overview · jobs · money · activity · todo        e.g. “jobs” or “money dark” or “todo auto”
-// A theme is any theme id from the site (light, dark, green…) or “auto”, which follows the phone’s
-// light or dark appearance. Without one, the widget uses the site’s theme.
+//   overview · jobs · money · activity · todo        e.g. “jobs” or “money green” or “todo auto”
+// A theme is any theme id from the site (paper, green…), which follows the phone’s light or dark
+// appearance, or one side of it (“green-dark”). “auto” is the site’s theme following the phone.
+// Without one, the widget looks like the site.
 
 const SITE = '__SITE_URL__';
 // Filled in when the script is copied straight after making a token. Otherwise the script asks for
@@ -86,15 +87,24 @@ function color([hex, alpha]) {
 	return new Color(hex, alpha);
 }
 
-/** The palette for a theme id, or “auto” for the site’s light and dark themes by appearance. */
+/**
+ * The palette for a theme id (both sides, following the phone), one side of a theme (“green-dark”),
+ * or “auto” for the site’s theme following the phone. Without a choice, the site’s own setting.
+ */
 function palette(data, choice) {
 	const themes = data.themes;
 	const build = (theme) =>
 		Object.fromEntries(Object.entries(theme.colors).map(([key, value]) => [key, color(value)]));
-	if (choice === 'auto') {
+	const both =
+		choice === 'auto' || (!choice && data.siteScheme === 'system')
+			? data.theme
+			: choice && themes[`${choice}-light`] && themes[`${choice}-dark`]
+				? choice
+				: null;
+	if (both) {
 		const site = themes[data.theme];
-		const light = site?.scheme === 'light' ? site : (themes.light ?? site);
-		const dark = site?.scheme === 'dark' ? site : (themes.dark ?? site);
+		const light = themes[`${both}-light`] ?? themes.light ?? site;
+		const dark = themes[`${both}-dark`] ?? themes.dark ?? site;
 		const l = build(light);
 		const d = build(dark);
 		const p = Object.fromEntries(Object.keys(l).map((key) => [key, Color.dynamic(l[key], d[key])]));
@@ -573,7 +583,7 @@ async function build(family, parameter, result) {
 		return w;
 	}
 
-	C = palette(result.data, themeWord || result.data.theme);
+	C = palette(result.data, themeWord);
 	if (!isLock(family)) {
 		w.backgroundColor = C.bg;
 		w.setPadding(14, 15, 12, 15);

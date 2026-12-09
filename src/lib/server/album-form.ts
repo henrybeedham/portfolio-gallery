@@ -1,8 +1,8 @@
 import { validateSlug, type Album, type AlbumInput } from './albums.js';
 import { hashPassword } from './auth.js';
 import { getSettings } from './settings.js';
-import { hasTheme } from './themes.js';
-import { LAYOUTS, SORT_ORDERS, type Layout, type SortOrder } from '#lib/types.js';
+import { hasTheme, isScheme } from './themes.js';
+import { LAYOUTS, SORT_ORDERS, type Layout, type Scheme, type SortOrder } from '#lib/types.js';
 import { slugify } from '#lib/utils.js';
 
 const MIN_PASSWORD_LENGTH = 6;
@@ -18,6 +18,8 @@ interface AlbumFormValues {
 	expiresAt: string;
 	/** Theme id, or '' to use the site's theme. */
 	theme: string;
+	/** Scheme, or '' to use the site's. */
+	scheme: Scheme | '';
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
@@ -63,6 +65,7 @@ export function parseAlbumForm(data: FormData, existing?: Album): AlbumFormResul
 		passwordEnabled: checkbox(data, 'password_enabled'),
 		expiresAt,
 		theme: theme && hasTheme(theme) ? theme : '',
+		scheme: isScheme(str('scheme')) ? (str('scheme') as Scheme) : '',
 		layout,
 		sortOrder,
 		sectionsCollapsed: checkbox(data, 'sections_collapsed')
@@ -105,6 +108,7 @@ export function parseAlbumForm(data: FormData, existing?: Album): AlbumFormResul
 			passwordHash,
 			expiresAt: values.expiresAt || null,
 			theme: values.theme || null,
+			scheme: values.scheme || null,
 			layout: values.layout,
 			sortOrder: values.sortOrder,
 			sectionsCollapsed: values.sectionsCollapsed

@@ -34,6 +34,8 @@
 		['Analytics', '/admin/analytics'],
 		['Lightroom', '/admin/lightroom'],
 		['Backups', '/admin/backups'],
+		['Appearance', '/admin/appearance'],
+		['New Theme', '/admin/appearance/themes/new'],
 		['Settings', '/admin/settings']
 	].map(([title, href]) => ({ kind: 'page', title, detail: '', href, keywords: '' }));
 
@@ -247,6 +249,7 @@
 		max-height: min(560px, 76vh);
 		background: var(--bg-elevated);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
 	}
 
@@ -274,6 +277,7 @@
 	kbd {
 		padding: 0.15rem 0.4rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		font-family: var(--font-sans);
 		font-size: 0.66rem;
 		letter-spacing: 0.08em;
@@ -316,6 +320,7 @@
 		width: 30px;
 		height: 30px;
 		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
 		color: var(--text-muted);
 	}
 

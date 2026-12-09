@@ -10,7 +10,7 @@ const defaultInvoiceSettings: InvoiceSettings = {
 	notes: 'Thanks very much :)',
 	itemDescription: 'Photography Services (Hourly)',
 	hourlyRate: 6000,
-	style: 'light',
+	style: 'paper',
 	paymentTermsDays: 30,
 	dueOnShootDate: true
 };

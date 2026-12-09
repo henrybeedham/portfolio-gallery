@@ -1,32 +1,70 @@
+import type { Scheme, Variant, VariantSource } from './theme-colors.js';
+
+export type { Scheme, Variant, VariantSource };
+
 export type Layout = 'grid' | 'masonry';
 export type SortOrder = 'oldest' | 'newest' | 'random';
 export type AdminSort = SortOrder | 'downloads' | 'name';
-/** Id of a theme in src/lib/themes or DATA_DIR/themes (the file name without .json). */
+/** Id of a theme in src/lib/themes or the `themes` table. */
 export type Theme = string;
+
+/** The colours a theme card draws, for one variant. */
+export interface ThemeSwatch {
+	bg: string;
+	surface: string;
+	text: string;
+	muted: string;
+	border: string;
+	accent: string;
+}
 
 /** What the theme pickers need to know about a theme. */
 export interface ThemeSummary {
 	id: string;
 	name: string;
 	description: string;
-	/** Icon name, see ThemeIcon.svelte. */
-	icon: string;
-	scheme: 'light' | 'dark';
-	swatch: { bg: string; surface: string; text: string; border: string; accent: string };
-	/** Bundled with the app, uploaded, or uploaded with the same name as a bundled theme. */
+	swatch: Record<Variant, ThemeSwatch>;
+	/** Which variants were generated from the other one rather than designed. */
+	generated: Record<Variant, boolean>;
+	/** Bundled with the app, made or imported here, or one of those replacing a bundled theme. */
 	source: 'built-in' | 'custom' | 'replaced';
 }
 
-/** The theme a page is shown in. */
+/** A theme as the editor works on it. A variant that's null is generated from the other. */
+export interface ThemeDraft {
+	name: string;
+	description: string;
+	light: VariantSource | null;
+	dark: VariantSource | null;
+	/** Colour overrides for PDF invoices, which use the light variant. */
+	invoice: Record<string, string>;
+}
+
+/** The appearance a page is shown in. */
 export interface PageTheme {
 	id: string;
-	/** For `<meta name="theme-color">`. */
-	color: string;
-	/** Changes whenever the theme CSS does. */
-	version: string;
+	scheme: Scheme;
+	/** Page background of each variant, for `<meta name="theme-color">`. */
+	color: Record<Variant, string>;
+	/** The theme's colours, fonts and interface settings, as CSS for a `<style>` element. */
+	css: string;
 	/** The browser-tab and Home Screen icons, drawn in this theme's colours. */
 	icons: { favicon: string; touch: string };
 }
+
+export type FontCategory = 'serif' | 'sans';
+
+export interface FontSummary {
+	id: string;
+	name: string;
+	category: FontCategory;
+	source: 'built-in' | 'uploaded';
+	/** Uploaded files, for the font list. */
+	files: { id: number; weight: string; style: 'normal' | 'italic'; format: string }[];
+}
+
+export type Density = 'compact' | 'comfortable' | 'spacious';
+export const DENSITIES: Density[] = ['compact', 'comfortable', 'spacious'];
 
 export const LAYOUTS: Layout[] = ['grid', 'masonry'];
 export const SORT_ORDERS: SortOrder[] = ['oldest', 'newest', 'random'];
@@ -49,10 +87,27 @@ export interface SiteSettings {
 	/** Shows the enquiry form in the homepage's About section. */
 	enquiryForm: boolean;
 	discordWebhook: string;
+	/** The public site's theme and scheme. */
 	theme: Theme;
+	scheme: Scheme;
+	/** The admin area's own theme and scheme, or '' to follow the site's. */
+	adminTheme: Theme | '';
+	adminScheme: Scheme | '';
+	/** Typefaces (fonts.ts) for headings and for everything else. */
+	headingFont: string;
+	bodyFont: string;
+	/** Corner rounding of buttons, fields and panels, in pixels (0–16). Photos stay square. */
+	radius: number;
+	/** 50–150: how far muted text and lines stand out from the background. 100 is as designed. */
+	contrast: number;
+	/** Body text size in pixels (14–18); everything measured in rem scales with it. */
+	textSize: number;
+	/** Spacing around the page and between photos. */
+	density: Density;
 	defaultDescription: string;
-	/** Theme for new albums, or '' to follow the site's theme. */
-	defaultAlbumTheme: Theme;
+	/** Theme and scheme for new albums, or '' to follow the site's. */
+	defaultAlbumTheme: Theme | '';
+	defaultAlbumScheme: Scheme | '';
 	defaultLayout: Layout;
 	defaultSort: SortOrder;
 	defaultPublic: boolean;
@@ -190,6 +245,8 @@ export interface AlbumFormInitial {
 	expiresAt: string;
 	/** Theme id, or '' to follow the site's theme. */
 	theme: Theme;
+	/** Scheme, or '' to follow the site's. */
+	scheme: Scheme | '';
 	layout: Layout;
 	sortOrder: SortOrder;
 	sectionsCollapsed: boolean;
@@ -393,7 +450,12 @@ export interface WidgetData {
 	generatedAt: string;
 	theme: string;
 	scheme: 'light' | 'dark';
-	themes: Record<string, { name: string; scheme: 'light' | 'dark'; colors: WidgetColors }>;
+	/** The site's scheme: with `system` the widget follows the phone's appearance. */
+	siteScheme: Scheme;
+	/** `<id>-light`, `<id>-dark` and `<id>` (the site's variant) for every theme; see widget.ts. */
+	themes: Record<string, { name: string; scheme: Variant; colors: WidgetColors }>;
+	/** The themes to choose from on the Widgets page. */
+	themeChoices: { id: string; name: string }[];
 	jobs: WidgetJob[];
 	money: {
 		outstanding: string;

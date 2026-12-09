@@ -60,6 +60,7 @@
 		width: min(100%, 520px);
 		padding: clamp(2rem, 5vw, 3rem);
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 		text-align: center;
 	}
@@ -70,6 +71,7 @@
 		width: 48px;
 		height: 48px;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		margin-bottom: 0.5rem;
 	}
 

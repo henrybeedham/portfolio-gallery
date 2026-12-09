@@ -56,12 +56,14 @@ export const load: PageServerLoad = ({ params, locals, url, depends }) => {
 			expiresAt: album.expiresAt ?? '',
 			// A deleted theme shows as following the site, which is what the album falls back to.
 			theme: album.theme && hasTheme(album.theme) ? album.theme : '',
+			scheme: album.scheme ?? ('' as const),
 			layout: album.layout,
 			sortOrder: album.sortOrder,
 			sectionsCollapsed: album.sectionsCollapsed
 		},
 		themes: themeSummaries(),
 		siteTheme: getTheme(getSettings().theme).id,
+		siteScheme: getSettings().scheme,
 		photos: adminPhotos(album.id),
 		tags: albumTags(album.id),
 		sections: adminSections(album.id),

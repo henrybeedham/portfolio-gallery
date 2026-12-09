@@ -4,17 +4,19 @@
 	import Grid2x2 from '@lucide/svelte/icons/grid-2x2';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ThemePicker from './ThemePicker.svelte';
+	import SchemePicker from './appearance/SchemePicker.svelte';
 	import Toggle from './Toggle.svelte';
 	import { feedback } from './feedback.svelte.js';
 	import { slugify } from '#lib/utils.js';
-	import type { AlbumFormInitial, Layout, SortOrder, ThemeSummary } from '#lib/types.js';
+	import type { AlbumFormInitial, Layout, Scheme, SortOrder, ThemeSummary } from '#lib/types.js';
 
 	interface Props {
 		mode: 'create' | 'edit';
 		initial: AlbumFormInitial;
 		themes: ThemeSummary[];
-		/** The site's theme id, which albums without their own theme follow. */
+		/** The site's theme id and scheme, which albums without their own follow. */
 		siteTheme: string;
+		siteScheme: Scheme;
 		origin: string;
 		action?: string;
 		error?: string | null;
@@ -28,6 +30,7 @@
 		initial,
 		themes,
 		siteTheme,
+		siteScheme,
 		origin,
 		action = '',
 		error = null,
@@ -49,6 +52,7 @@
 	let password = $state('');
 	let expiresLocal = $state('');
 	let theme = $state(start.theme);
+	let scheme = $state<Scheme | ''>(start.scheme);
 	let layout = $state<Layout>(start.layout);
 	let sortOrder = $state<SortOrder>(start.sortOrder);
 	let sectionsCollapsed = $state(start.sectionsCollapsed);
@@ -84,6 +88,7 @@
 	];
 
 	const site = $derived(themes.find((t) => t.id === siteTheme));
+	const schemeNames = { system: 'System', light: 'Light', dark: 'Dark' };
 </script>
 
 <form
@@ -235,11 +240,22 @@
 				{themes}
 				name="theme"
 				bind:value={theme}
+				scheme={scheme || siteScheme}
 				inherit={{ label: `Site (${site?.name ?? 'default'})`, theme: site }}
 				compact
 			/>
+		</div>
+		<div class="field">
+			<span class="label">Colour scheme</span>
+			<SchemePicker
+				name="scheme"
+				bind:value={scheme}
+				theme={themes.find((t) => t.id === theme) ?? site}
+				inherit="Site ({schemeNames[siteScheme]})"
+				compact
+			/>
 			<p class="hint">
-				The album’s pages, photo pages and password screen use this theme instead of the site’s.
+				The album’s pages, photo pages and password screen use these instead of the site’s.
 			</p>
 		</div>
 
@@ -324,6 +340,7 @@
 		place-items: center;
 		padding: 0 0.85rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius-sm);
 		border-right: 0;
 		background: var(--surface);
 		color: var(--text-subtle);
@@ -360,6 +377,7 @@
 		gap: 0.85rem;
 		padding: 0.9rem 1rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 		cursor: pointer;
 		transition: border-color 0.2s;
@@ -397,6 +415,7 @@
 	.segmented {
 		display: inline-flex;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		width: fit-content;
 	}
 

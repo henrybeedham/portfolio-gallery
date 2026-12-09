@@ -58,8 +58,6 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
 - **`src/hooks.server.ts`**:
   - Rejects cross-origin non-GET requests by checking `Origin`.
   - Sets `locals.isAdmin`.
-  - Fills the `%gallery.theme%`, `%gallery.themesVersion%` and `%gallery.themes%` placeholders in
-    `src/app.html`.
   - Gzips HTML and JSON responses.
 
 ## Layout
@@ -68,10 +66,12 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   `auth`, `access`, `themes`, `bookings`, `invoices`, `invoice-pdf`, `insights`, …). Route files
   stay thin and call into these.
 - **`src/lib/`**: code shared with the browser: `types.ts`, `utils.ts` (date and format helpers),
-  `money.ts`, `sort.ts`, `download.ts`.
+  `money.ts`, `sort.ts`, `download.ts`, `color.ts` (OKLab colour maths) and `theme-colors.ts` (how a
+  theme's colours are derived; the theme editor uses it too).
 - **`src/lib/components/`**: public components.
   - `admin/` holds the admin components and `admin-ui.css`, which defines the shared `ui-*`
-    classes used by the jobs, invoices and analytics pages.
+    classes used by the jobs, invoices and analytics pages. `admin/appearance/` holds the theme
+    swatches, scheme picker, colour fields and editor preview.
   - `charts/` holds hand-rolled SVG charts.
 - **`src/lib/themes/`**: the built-in theme JSON files, their schema and format docs.
 - **`/album/[...path]`** redirects links from the previous version of the app, using the
@@ -92,6 +92,8 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   streams a ZIP (resumable: `zip.ts`); `/[slug]/view` counts a view. The album page posts to it once
   it's shown, so hover-preloading a link doesn't count; don't count views in a `load`.
 - **Images:** `/media/[key]/[variant]` (`thumb|medium|original`) and `/site/hero/[size]`.
+- **Fonts:** `/site/fonts/[id]/[file]` serves the bundled fonts' WOFF2 subsets and uploaded font
+  files (`fonts.ts`).
 - **Lightroom API:** `/api/lightroom/…`, used by the Lightroom Classic plugin. It's authorised by
   an API token (`Authorization: Bearer gal_…`, `api-tokens.ts`), not the session cookie, so every
   endpoint calls `requireToken(event)` from `lightroom.ts`.
@@ -107,7 +109,7 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   on the media route. `/sitemap.xml` lists only indexable albums, with their photos as image entries,
   and `/robots.txt` (a route, not a static file) never names albums, so link-only addresses aren't
   given away.
-- **Other:** `/site/themes.css`, `/site/calendar/[token].ics` (the jobs feed), `/album/[...path]`
+- **Other:** `/site/calendar/[token].ics` (the jobs feed), `/album/[...path]`
   (legacy redirects), `/galleries` (a redirect), `/robots.txt`, `/sitemap.xml` and `/healthz`.
 - **Album slugs live at the root.** Any new top-level route must be added to `RESERVED_SLUGS` in
   `src/lib/server/albums.ts`.
@@ -167,9 +169,10 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   - `gallery.db`
   - `photos/{originals,thumbs,medium}/<first two chars of key>/…`
   - `site/` (the hero image)
-  - `themes/` (uploaded themes)
   - `tmp/` (including unfinished uploads, `upload-<id>.part`, removed after a day)
   - `backups/` (database backups)
+  - `themes/` only on installs from before themes moved into the database (migration 25 imported
+    them; nothing reads the folder any more)
   - the generated `.session-secret`, `.admin-password` and `.vapid-key.json`
 - **Database.** It uses `node:sqlite`, which is synchronous. Use the helpers in `db.ts`: `run`,
   `get`, `all`, `transaction` (nested calls join the outer one) and `placeholders(n)`.
@@ -288,9 +291,11 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   - Invoices exist only as PDF downloads; there are deliberately no public invoice URLs.
   - Invoices and jobs are both optional for albums: an album can be delivered with neither.
 - **PDF rendering** uses PDFKit in `invoice-pdf.ts`.
-  - Colours come from `getTheme(style).invoice`.
-  - Fonts are the static `.woff` files from `@fontsource/inter` and
-    `@fontsource/playfair-display`, because PDFKit can't read WOFF2.
+  - Colours come from `getTheme(style).invoice`: the theme's light side with its invoice overrides.
+  - Fonts are the site's heading and body fonts as WOFF/TTF/OTF (`fontForPdf`), because PDFKit
+    can't read WOFF2. An uploaded font with only WOFF2 files falls back to Playfair Display and
+    Inter. The style id is stored, not the colours or fonts, so a re-downloaded invoice follows
+    later theme and font changes.
   - Live preview: the editor POSTs to `/admin/api/invoices/preview`, gets back a token URL, and
     loads it in an iframe.
 - **Billing addresses** are a table, empty on a new install (filled in under Invoices → Settings),
@@ -316,41 +321,61 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **List filters** live in the URL (`?show=…`). `admin/list-memory.ts` and `BackLink.svelte`
   bring you back to the filtered list from a detail page.
 
-## Themes
+## Themes and appearance
 
+- **Two sides.** Every theme has a light and a dark variant. A variant is three seeds (`bg`, `text`,
+  `accent`) plus colours set by hand; `theme-colors.ts` derives the rest (`deriveColors`) and
+  generates a missing variant from the other (`oppositeSeeds`). The server and the theme editor
+  share it, so the preview matches the site.
 - **Sources.**
-  - Built-in themes are `src/lib/themes/*.json`, bundled via `import.meta.glob`.
-  - Uploaded themes live in `DATA_DIR/themes/` and are re-read on a short mtime cache.
-  - An upload named like a built-in replaces it.
-  - The format is documented in `src/lib/themes/README.md` and `theme.schema.json`.
-  - A new theme is just a JSON file: add it to `src/lib/themes/` (built-in) or give the user a file
-    to upload in Settings → Appearance.
+  - Built-in themes are `src/lib/themes/*.json`, bundled via `import.meta.glob`, and read-only in
+    the UI (duplicate to change).
+  - Themes made in the editor or imported are rows in the `themes` table (the same JSON). One with
+    a built-in's id replaces it (`source: 'replaced'`).
+  - The format is documented in `src/lib/themes/README.md` and `theme.schema.json`. The old
+    one-scheme format still loads. Ids `light` and `dark` from before map to `paper` (`LEGACY`).
+- **Who uses which.** The site has `theme` + `scheme` (`system | light | dark`); the admin has
+  `adminTheme` + `adminScheme` ('' follows the site); albums have `theme` + `scheme` columns (NULL
+  follows the site). Invoices use a theme's light side with its `invoice` overrides.
 - **CSS.**
-  - `themes.ts` turns each theme's `colors` into `[data-theme="id"] { --key: value }` rules, which
-    are inlined into `app.html`.
-  - Colour values are checked against a strict pattern, because they end up inside `<style>`.
-  - Open pages fetch `/site/themes.css` when the theme version changes.
-- **Which theme a page uses.**
-  - The root layout returns the site theme as `theme`.
-  - Album pages return `albumPageTheme(locals, album)`, which also sets `locals.theme` so the
-    server-rendered `<html data-theme>` is right. `+layout.svelte` reads `page.data.theme`.
+  - Each page gets only its own appearance: `pageTheme(id, scheme)` returns `css` (the colours on
+    `:root`, with a `prefers-color-scheme` block for `system`, plus the fonts and interface
+    variables), and the root `+layout.svelte` puts it in a `<style>` in `<head>`. There is no
+    `data-theme` and no global theme stylesheet.
+  - The root layout returns the site's `theme`; `src/routes/admin/+layout.server.ts` returns the
+    admin's (`adminPageTheme`); album pages return `albumPageTheme(album)`.
+  - Colour values are checked against a strict pattern and font names are reduced to letters,
+    numbers and spaces, because they end up inside `<style>`.
+  - `app.css` keeps the fallbacks for `--font-*`, `--radius*`, `--text-scale` and `--density` in a
+    `:where(:root)` rule, so the page's `<style>` always wins.
+- **Interface settings** (site settings, Appearance page, `/admin/api/appearance`): `headingFont`,
+  `bodyFont`, `radius` (0–16px → `--radius`, `--radius-sm`), `contrast` (50–150, applied to muted
+  text and lines by `applyContrast`), `textSize` (14–18px → `--text-scale`, which scales `rem`) and
+  `density` (→ `--density`, used by `--gutter` and `--photo-gap`). Give new bordered boxes
+  `border-radius: var(--radius)` (`--radius-sm` for chips and badges); photos stay square.
+- **Fonts** (`fonts.ts`): a curated list of static `@fontsource` packages (keep them in
+  `package.json`), served from node_modules, plus uploads stored in `fonts`/`font_files`. Pages get
+  `@font-face` rules only for the two chosen fonts. PDFKit and fontkit can't read WOFF2, so invoices
+  and icons use the WOFF (or an upload's TTF/OTF/WOFF) via `fontForPdf`, falling back to the
+  defaults.
 - **Icons** (favicon, Home Screen and notification icons) are the site title's initials
-  (`siteInitials` in `utils.ts`), set in Playfair Display with fontkit and drawn in the theme's
-  colours by `site-icon.ts`. They're served from `/site/icon/[theme]/[file]`, versioned by `iconUrl`
-  (`iconVersion` changes with the colours or the initials). Pages get theirs from `PageTheme.icons`,
-  so an album in its own theme gets matching icons. There are no static icon files.
-- **Invoices** use a theme's colours with its optional `invoice` overrides. Each invoice picks its
-  own style, separate from the site theme.
+  (`siteInitials` in `utils.ts`), set in the heading font with fontkit and drawn in the theme's
+  colours by `site-icon.ts`. They're served from `/site/icon/[theme]/[variant]/[file]`, versioned by
+  `iconUrl`; a `system` favicon carries both variants in a media query. Pages get theirs from
+  `PageTheme.icons`. There are no static icon files.
+- **Caching.** `appearanceVersion()` hashes every theme's colours, the interface settings and the
+  uploaded fonts. Call `resetThemes()` after changing themes or fonts (the restore does too).
+- **Widgets** get every theme as `<id>-light`, `<id>-dark` and `<id>` (the site's variant), plus
+  `light`/`dark` aliases for scripts copied before themes had two sides.
 - **Colours in components.**
   - Use CSS variables only, never hex values.
-  - For emphasis, use `var(--highlight, var(--text))`, so themes with a highlight (green → gold)
-    pick it up.
+  - For emphasis, use `var(--highlight, var(--text))`, so themes with a highlight pick it up.
   - Chart series use `--viz-1` to `--viz-4`.
 
 ## UI and copy conventions
 
 - **Design rules.** Follow `DESIGN.md`:
-  - square corners and 1px hairlines
+  - square corners by default (the rounding setting) and 1px hairlines
   - serif headings at weight 400
   - small uppercase tracked labels
   - no shadows on cards

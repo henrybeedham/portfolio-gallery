@@ -1,0 +1,417 @@
+/**
+ * Typefaces for headings and body text (Settings → Appearance).
+ *
+ * Bundled fonts are static @fontsource packages, served from node_modules by
+ * /site/fonts/[id]/[file]: browsers get the latin and latin-ext WOFF2 subsets, and PDFKit and
+ * fontkit (invoices, the site icon) get the latin WOFF, since they can't read WOFF2. Uploaded fonts
+ * are kept in the database (`fonts`, `font_files`), so backups include them.
+ */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import * as fontkit from 'fontkit';
+import { all, get, run, transaction } from './db.js';
+import type { FontCategory, FontSummary } from '#lib/types.js';
+
+const require = createRequire(import.meta.url);
+
+interface BundledFont {
+	id: string;
+	name: string;
+	category: FontCategory;
+}
+
+/** Keep each one's package in package.json. */
+const BUNDLED: BundledFont[] = [
+	{ id: 'playfair-display', name: 'Playfair Display', category: 'serif' },
+	{ id: 'cormorant-garamond', name: 'Cormorant Garamond', category: 'serif' },
+	{ id: 'eb-garamond', name: 'EB Garamond', category: 'serif' },
+	{ id: 'lora', name: 'Lora', category: 'serif' },
+	{ id: 'libre-baskerville', name: 'Libre Baskerville', category: 'serif' },
+	{ id: 'fraunces', name: 'Fraunces', category: 'serif' },
+	{ id: 'dm-serif-display', name: 'DM Serif Display', category: 'serif' },
+	{ id: 'spectral', name: 'Spectral', category: 'serif' },
+	{ id: 'inter', name: 'Inter', category: 'sans' },
+	{ id: 'dm-sans', name: 'DM Sans', category: 'sans' },
+	{ id: 'work-sans', name: 'Work Sans', category: 'sans' },
+	{ id: 'manrope', name: 'Manrope', category: 'sans' },
+	{ id: 'karla', name: 'Karla', category: 'sans' },
+	{ id: 'jost', name: 'Jost', category: 'sans' },
+	{ id: 'figtree', name: 'Figtree', category: 'sans' },
+	{ id: 'instrument-sans', name: 'Instrument Sans', category: 'sans' }
+];
+
+export const DEFAULT_HEADING_FONT = 'playfair-display';
+export const DEFAULT_BODY_FONT = 'inter';
+
+const FALLBACKS: Record<FontCategory, string> = {
+	serif: `Georgia, 'Times New Roman', serif`,
+	sans: `ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif`
+};
+
+/** The unicode ranges of Fontsource's (Google Fonts') latin and latin-ext subsets. */
+const SUBSETS = {
+	latin:
+		'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+	'latin-ext':
+		'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'
+} as const;
+type Subset = keyof typeof SUBSETS;
+
+/** The weights and styles a heading or body font is loaded in (see app.css). */
+const FACES = {
+	heading: [
+		{ weight: 400, style: 'normal' },
+		{ weight: 400, style: 'italic' }
+	],
+	body: [
+		{ weight: 400, style: 'normal' },
+		{ weight: 500, style: 'normal' },
+		{ weight: 600, style: 'normal' },
+		{ weight: 700, style: 'normal' },
+		{ weight: 400, style: 'italic' }
+	]
+} as const;
+
+type Style = 'normal' | 'italic';
+
+/* --------------------------------------------------------------- bundled */
+
+const bundledDirs = new Map<string, string | null>();
+
+/** The package's files folder, or null when the package isn't installed. */
+function bundledDir(id: string): string | null {
+	if (!bundledDirs.has(id)) {
+		let dir: string | null = null;
+		try {
+			dir = path.dirname(require.resolve(`@fontsource/${id}/files/${id}-latin-400-normal.woff`));
+		} catch {
+			dir = null;
+		}
+		bundledDirs.set(id, dir);
+	}
+	return bundledDirs.get(id) ?? null;
+}
+
+function bundledFile(
+	id: string,
+	subset: Subset,
+	weight: number,
+	style: Style,
+	ext: 'woff' | 'woff2'
+) {
+	const dir = bundledDir(id);
+	if (!dir) return null;
+	const file = path.join(dir, `${id}-${subset}-${weight}-${style}.${ext}`);
+	return fs.existsSync(file) ? file : null;
+}
+
+/* -------------------------------------------------------------- uploaded */
+
+interface FontRow {
+	id: string;
+	family: string;
+	category: string;
+}
+
+interface FontFileRow {
+	id: number;
+	font_id: string;
+	weight_min: number;
+	weight_max: number;
+	style: Style;
+	format: FontFormat;
+}
+
+type FontFormat = 'woff2' | 'woff' | 'truetype' | 'opentype';
+
+function uploadedFonts(): FontRow[] {
+	return all<FontRow>('SELECT id, family, category FROM fonts ORDER BY family');
+}
+
+function uploadedFiles(fontId: string): FontFileRow[] {
+	return all<FontFileRow>(
+		'SELECT id, font_id, weight_min, weight_max, style, format FROM font_files WHERE font_id = ? ORDER BY weight_min, style',
+		fontId
+	);
+}
+
+/* ---------------------------------------------------------------- lookup */
+
+export function listFonts(): FontSummary[] {
+	const bundled = BUNDLED.filter((font) => bundledDir(font.id)).map((font): FontSummary => ({
+		...font,
+		source: 'built-in',
+		files: []
+	}));
+	const uploaded = uploadedFonts().map((font): FontSummary => ({
+		id: font.id,
+		name: font.family,
+		category: font.category === 'serif' ? 'serif' : 'sans',
+		source: 'uploaded',
+		files: uploadedFiles(font.id).map((file) => ({
+			id: file.id,
+			weight:
+				file.weight_min === file.weight_max
+					? String(file.weight_min)
+					: `${file.weight_min}–${file.weight_max}`,
+			style: file.style,
+			format: file.format
+		}))
+	}));
+	return [...bundled, ...uploaded];
+}
+
+export function hasFont(id: string): boolean {
+	return listFonts().some((font) => font.id === id);
+}
+
+function findFont(id: string, fallback: string): FontSummary {
+	const fonts = listFonts();
+	return (
+		fonts.find((font) => font.id === id) ?? fonts.find((font) => font.id === fallback) ?? fonts[0]
+	);
+}
+
+/** Font family names go inside quotes in CSS, so only plain characters are kept. */
+function cssFamily(name: string) {
+	return name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'Font';
+}
+
+/* ------------------------------------------------------------------- CSS */
+
+/**
+ * `@font-face` rules for the heading and body fonts, and the custom properties that use them.
+ * `version` busts the cache of uploaded files, which can be replaced under the same id.
+ */
+export function fontCss(headingId: string, bodyId: string, version: string): string {
+	const heading = findFont(headingId, DEFAULT_HEADING_FONT);
+	const body = findFont(bodyId, DEFAULT_BODY_FONT);
+	const rules: string[] = [];
+	const faces = new Map<string, Set<string>>();
+	const want = (font: FontSummary, role: keyof typeof FACES) => {
+		const set = faces.get(font.id) ?? new Set<string>();
+		for (const face of FACES[role]) set.add(`${face.weight}-${face.style}`);
+		faces.set(font.id, set);
+	};
+	want(heading, 'heading');
+	want(body, 'body');
+
+	for (const [id, set] of faces) {
+		const font = id === heading.id ? heading : body;
+		const family = cssFamily(font.name);
+		if (font.source === 'built-in') {
+			for (const face of set) {
+				const [weight, style] = face.split('-') as [string, Style];
+				for (const subset of Object.keys(SUBSETS) as Subset[]) {
+					if (!bundledFile(font.id, subset, Number(weight), style, 'woff2')) continue;
+					rules.push(
+						`@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;` +
+							`src:url(/site/fonts/${font.id}/${subset}-${weight}-${style}.woff2) format('woff2');` +
+							`unicode-range:${SUBSETS[subset]}}`
+					);
+				}
+			}
+		} else {
+			for (const file of uploadedFiles(font.id)) {
+				const ext = FORMAT_EXT[file.format];
+				rules.push(
+					`@font-face{font-family:'${family}';font-style:${file.style};` +
+						`font-weight:${file.weight_min === file.weight_max ? file.weight_min : `${file.weight_min} ${file.weight_max}`};` +
+						`font-display:swap;src:url(/site/fonts/${font.id}/${file.id}.${ext}?v=${version}) format('${file.format}')}`
+				);
+			}
+		}
+	}
+	rules.push(
+		`:root{--font-serif:'${cssFamily(heading.name)}',${FALLBACKS[heading.category]};` +
+			`--font-sans:'${cssFamily(body.name)}',${FALLBACKS[body.category]}}`
+	);
+	return rules.join('\n');
+}
+
+/* ----------------------------------------------------------------- files */
+
+const FORMAT_EXT: Record<FontFormat, string> = {
+	woff2: 'woff2',
+	woff: 'woff',
+	truetype: 'ttf',
+	opentype: 'otf'
+};
+
+const MIME: Record<FontFormat, string> = {
+	woff2: 'font/woff2',
+	woff: 'font/woff',
+	truetype: 'font/ttf',
+	opentype: 'font/otf'
+};
+
+/** A font file for /site/fonts: `latin-400-normal.woff2` (bundled) or `<file id>.<ext>` (uploaded). */
+export function fontFile(id: string, file: string): { body: Buffer; type: string } | null {
+	const bundled = BUNDLED.find((font) => font.id === id);
+	if (bundled) {
+		const match = /^(latin|latin-ext)-(\d{3})-(normal|italic)\.woff2$/.exec(file);
+		if (!match) return null;
+		const found = bundledFile(id, match[1] as Subset, Number(match[2]), match[3] as Style, 'woff2');
+		return found ? { body: fs.readFileSync(found), type: MIME.woff2 } : null;
+	}
+	const match = /^(\d+)\.(woff2|woff|ttf|otf)$/.exec(file);
+	if (!match) return null;
+	const row = get<{ format: FontFormat; data: Uint8Array }>(
+		'SELECT format, data FROM font_files WHERE id = ? AND font_id = ?',
+		Number(match[1]),
+		id
+	);
+	return row ? { body: Buffer.from(row.data), type: MIME[row.format] } : null;
+}
+
+/**
+ * A font as PDFKit and fontkit can read it (not WOFF2), in the nearest weight to the one asked for,
+ * or null when there's none (an upload that's only WOFF2).
+ */
+export function fontForPdf(id: string, weight: number, fallback: string): Buffer | null {
+	const font = findFont(id, fallback);
+	if (font.source === 'built-in') {
+		for (const w of [weight, 400, 500, 600, 700]) {
+			const file = bundledFile(font.id, 'latin', w, 'normal', 'woff');
+			if (file) return fs.readFileSync(file);
+		}
+		return null;
+	}
+	const row = get<{ data: Uint8Array }>(
+		`SELECT data FROM font_files WHERE font_id = ? AND format != 'woff2' AND style = 'normal'
+		 ORDER BY CASE WHEN ? BETWEEN weight_min AND weight_max THEN 0 ELSE 1 END,
+		          MIN(ABS(weight_min - ?), ABS(weight_max - ?))
+		 LIMIT 1`,
+		font.id,
+		weight,
+		weight,
+		weight
+	);
+	return row ? Buffer.from(row.data) : null;
+}
+
+/** The bundled default for a role, as PDFKit can read it. */
+export function defaultFontForPdf(role: 'heading' | 'body', weight: number): Buffer {
+	const id = role === 'heading' ? DEFAULT_HEADING_FONT : DEFAULT_BODY_FONT;
+	return fontForPdf(id, weight, id) as Buffer;
+}
+
+/* ---------------------------------------------------------------- upload */
+
+const SIGNATURES: [string, FontFormat][] = [
+	['wOF2', 'woff2'],
+	['wOFF', 'woff'],
+	['OTTO', 'opentype'],
+	['\x00\x01\x00\x00', 'truetype'],
+	['true', 'truetype']
+];
+
+/** The parts of a fontkit font read here (its types don't list them all). */
+interface FontInfo {
+	familyName?: string;
+	subfamilyName?: string;
+	italicAngle?: number;
+	getName?(key: string): string | null;
+	variationAxes?: Record<string, { min: number; max: number }>;
+	'OS/2'?: { usWeightClass?: number; fsSelection?: { italic?: boolean }; panose?: number[] };
+}
+
+export interface FontUploadResult {
+	font: string;
+	file: string;
+	family: string;
+	weight: string;
+	style: Style;
+}
+
+/** Reads a font file and adds it to the family it names, creating the family if it's new. */
+export function addFontFile(name: string, data: Buffer): FontUploadResult {
+	const signature = data.subarray(0, 4).toString('latin1');
+	const format = SIGNATURES.find(([sig]) => sig === signature)?.[1];
+	if (!format) throw new Error('That isn’t a font file. Use .woff2, .woff, .ttf or .otf.');
+
+	let parsed: FontInfo;
+	try {
+		const created = fontkit.create(data);
+		if ('fonts' in created) throw new Error('collection');
+		parsed = created as unknown as FontInfo;
+	} catch {
+		throw new Error('The font couldn’t be read. Font collections (.ttc) aren’t supported.');
+	}
+
+	const family = cssFamily(
+		parsed.getName?.('preferredFamily') ?? parsed.familyName ?? name.replace(/\.[a-z0-9]+$/i, '')
+	);
+	const os2 = parsed['OS/2'];
+	const weightAxis = parsed.variationAxes?.wght;
+	const weightMin = weightAxis ? Math.round(weightAxis.min) : (os2?.usWeightClass ?? 400);
+	const weightMax = weightAxis ? Math.round(weightAxis.max) : weightMin;
+	const italic =
+		Boolean(os2?.fsSelection?.italic) ||
+		Boolean(parsed.italicAngle) ||
+		/italic|oblique/i.test(parsed.subfamilyName ?? '');
+	const style: Style = italic ? 'italic' : 'normal';
+	// Panose says whether it has serifs; sans unless it's clearly a serif face.
+	const panose = os2?.panose;
+	const category: FontCategory =
+		panose && panose[0] === 2 && panose[1] >= 2 && panose[1] <= 10 ? 'serif' : 'sans';
+
+	const id =
+		'u-' +
+		(family
+			.normalize('NFKD')
+			.replace(/[̀-ͯ]/g, '')
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, '-')
+			.replace(/^-+|-+$/g, '')
+			.slice(0, 36) || crypto.randomBytes(4).toString('hex'));
+
+	const fileId = transaction(() => {
+		if (!get('SELECT 1 FROM fonts WHERE id = ?', id)) {
+			run('INSERT INTO fonts (id, family, category) VALUES (?, ?, ?)', id, family, category);
+		}
+		// The same weight, style and format again replaces the earlier file.
+		run(
+			'DELETE FROM font_files WHERE font_id = ? AND weight_min = ? AND weight_max = ? AND style = ? AND format = ?',
+			id,
+			weightMin,
+			weightMax,
+			style,
+			format
+		);
+		return run(
+			'INSERT INTO font_files (font_id, weight_min, weight_max, style, format, data) VALUES (?, ?, ?, ?, ?, ?)',
+			id,
+			weightMin,
+			weightMax,
+			style,
+			format,
+			data
+		).lastInsertRowid;
+	});
+	return {
+		font: id,
+		file: String(fileId),
+		family,
+		weight: weightMin === weightMax ? String(weightMin) : `${weightMin}–${weightMax}`,
+		style
+	};
+}
+
+export function setFontCategory(id: string, category: FontCategory): boolean {
+	return run('UPDATE fonts SET category = ? WHERE id = ?', category, id).changes > 0;
+}
+
+export function deleteFont(id: string): boolean {
+	return run('DELETE FROM fonts WHERE id = ?', id).changes > 0;
+}
+
+/** A short fingerprint of the uploaded fonts, so URLs and icons change when they do. */
+export function fontsStamp(): string {
+	const row = get<{ stamp: string | null }>(
+		`SELECT group_concat(id || ':' || length(data), ',') AS stamp FROM font_files`
+	);
+	return row?.stamp ?? '';
+}

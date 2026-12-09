@@ -295,6 +295,7 @@
 		gap: 0.5rem;
 		padding: 1rem;
 		border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+		border-radius: var(--radius);
 		background: var(--success-soft);
 	}
 
@@ -308,6 +309,7 @@
 
 	.tokens {
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.when {

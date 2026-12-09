@@ -24,7 +24,7 @@
 			[1180, 4]
 		],
 		initialColumns = 3,
-		gap = 'clamp(0.25rem, 0.5vw, 0.4rem)',
+		gap = 'var(--photo-gap)',
 		children
 	}: Props = $props();
 

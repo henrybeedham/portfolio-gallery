@@ -1,5 +1,5 @@
 import { getSettings } from '#lib/server/settings.js';
-import { iconUrl, pageTheme } from '#lib/server/themes.js';
+import { adminPageTheme, defaultVariant, iconUrl } from '#lib/server/themes.js';
 import type { RequestHandler } from './$types';
 
 /**
@@ -8,7 +8,9 @@ import type { RequestHandler } from './$types';
  */
 export const GET: RequestHandler = () => {
 	const settings = getSettings();
-	const color = pageTheme(settings.theme).color;
+	// The admin area's appearance, since that's what the Home Screen app opens.
+	const theme = adminPageTheme();
+	const color = theme.color[defaultVariant(theme.scheme)];
 	return new Response(
 		JSON.stringify({
 			id: '/admin',
@@ -20,9 +22,9 @@ export const GET: RequestHandler = () => {
 			background_color: color,
 			theme_color: color,
 			icons: [
-				{ src: iconUrl(settings.theme, '192.png'), sizes: '192x192', type: 'image/png' },
-				{ src: iconUrl(settings.theme, '512.png'), sizes: '512x512', type: 'image/png' },
-				{ src: iconUrl(settings.theme, '180.png'), sizes: '180x180', type: 'image/png' }
+				{ src: iconUrl(theme.id, theme.scheme, '192.png'), sizes: '192x192', type: 'image/png' },
+				{ src: iconUrl(theme.id, theme.scheme, '512.png'), sizes: '512x512', type: 'image/png' },
+				{ src: iconUrl(theme.id, theme.scheme, '180.png'), sizes: '180x180', type: 'image/png' }
 			]
 		}),
 		{

@@ -1,37 +1,26 @@
 <script lang="ts">
-	import '@fontsource-variable/playfair-display';
-	import '@fontsource-variable/playfair-display/wght-italic.css';
-	import '@fontsource-variable/inter';
 	import '../app.css';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 
-	// The site theme, or an album's own theme on its pages.
+	// The site's appearance, the admin's in the admin area, or an album's own theme on its pages.
 	const theme = $derived(page.data.theme ?? data.theme);
-
-	$effect(() => {
-		document.documentElement.dataset.theme = theme.id;
-	});
-
-	// Themes uploaded or deleted since this page loaded: swap in the new CSS without a reload.
-	$effect(() => {
-		const version = data.theme.version;
-		const style = document.getElementById('themes');
-		if (!style || style.dataset.version === version) return;
-		fetch(`/site/themes.css?v=${version}`)
-			.then((response) => (response.ok ? response.text() : Promise.reject()))
-			.then((css) => {
-				style.textContent = css;
-				style.dataset.version = version;
-			})
-			.catch(() => {});
-	});
+	// Theme colours are checked against a strict pattern and font names are reduced to letters,
+	// numbers and spaces (themes.ts, fonts.ts), so nothing in the CSS can close the element.
+	const style = $derived(`<style id="appearance">${theme.css}</style>`);
 </script>
 
 <svelte:head>
-	<meta name="theme-color" content={theme.color} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+	{@html style}
+	{#if theme.scheme === 'system'}
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content={theme.color.light} />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content={theme.color.dark} />
+	{:else}
+		<meta name="theme-color" content={theme.color[theme.scheme]} />
+	{/if}
 	<link rel="icon" href={theme.icons.favicon} type="image/svg+xml" />
 	<link rel="apple-touch-icon" href={theme.icons.touch} />
 </svelte:head>

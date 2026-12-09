@@ -1,0 +1,32 @@
+{
+	"$schema": "./theme.schema.json",
+	"name": "Midnight Ink",
+	"description": "Deep navy with soft white type and warm coral accents.",
+	"order": 5,
+	"dark": {
+		"colors": {
+			"bg": "#0f1729",
+			"bg-elevated": "#131c31",
+			"surface": "#18233b",
+			"surface-strong": "#1f2c47",
+			"text": "#eef1f8",
+			"text-muted": "#a9b3c9",
+			"text-subtle": "#7d89a3",
+			"border": "#243150",
+			"border-strong": "#3b4a6b",
+			"overlay": "rgba(15, 23, 41, 0.84)",
+			"header-bg": "rgba(15, 23, 41, 0.76)",
+			"lightbox-bg": "rgba(7, 11, 21, 0.95)",
+			"danger": "#ff8e8e",
+			"danger-soft": "rgba(255, 142, 142, 0.1)",
+			"success": "#7fd6a8",
+			"success-soft": "rgba(127, 214, 168, 0.1)",
+			"warning": "#f5c86b",
+			"warning-soft": "rgba(245, 200, 107, 0.1)",
+			"highlight": "#ff9e7a",
+			"accent": "#ff9e7a",
+			"accent-text": "#0f1729",
+			"placeholder": "#1b2640"
+		}
+	}
+}

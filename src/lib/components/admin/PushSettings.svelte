@@ -201,6 +201,7 @@
 		gap: 0.6rem;
 		padding: 1rem 1.25rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--surface);
 		font-size: 0.88rem;
 	}
@@ -223,6 +224,7 @@
 
 	.devices {
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.this {

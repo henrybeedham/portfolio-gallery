@@ -10,9 +10,8 @@ import { detectType, removeHeroImage, saveHeroImage, tempFile } from '#lib/serve
 import { getSettings, updateSettings } from '#lib/server/settings.js';
 import { listPasskeys } from '#lib/server/passkeys.js';
 import { listPushDevices, vapidPublicKey } from '#lib/server/push.js';
-import { getInvoiceSettings } from '#lib/server/billing.js';
-import { albumThemeCounts, listFeaturableAlbums } from '#lib/server/albums.js';
-import { getTheme, hasTheme, themeSummaries } from '#lib/server/themes.js';
+import { listFeaturableAlbums } from '#lib/server/albums.js';
+import { getTheme, hasTheme, isScheme, themeSummaries } from '#lib/server/themes.js';
 import {
 	LAYOUTS,
 	SORT_ORDERS,
@@ -20,26 +19,7 @@ import {
 	type SiteSettings,
 	type SortOrder
 } from '#lib/types.js';
-import { plural } from '#lib/utils.js';
 import type { Actions, PageServerLoad } from './$types';
-
-/** What uses each theme (the site, new invoices, albums), for the theme list. */
-function themesInUse(settings: SiteSettings) {
-	const uses: Record<string, string[]> = {};
-	const add = (id: string, use: string) => (uses[id] ??= []).push(use);
-	add(getTheme(settings.theme).id, 'the site');
-	add(getTheme(getInvoiceSettings().style).id, 'new invoices');
-	if (hasTheme(settings.defaultAlbumTheme)) add(settings.defaultAlbumTheme, 'new albums');
-	for (const [id, count] of albumThemeCounts()) {
-		if (hasTheme(id)) add(id, plural(count, 'album'));
-	}
-	return Object.fromEntries(
-		Object.entries(uses).map(([id, list]) => [
-			id,
-			list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]
-		])
-	);
-}
 
 export const load: PageServerLoad = ({ locals, depends }) => {
 	requireAdmin(locals);
@@ -54,7 +34,6 @@ export const load: PageServerLoad = ({ locals, depends }) => {
 		},
 		featurable: listFeaturableAlbums(),
 		themes: themeSummaries(),
-		themesInUse: themesInUse(current),
 		push: { publicKey: vapidPublicKey(), devices: listPushDevices() },
 		passkeys: listPasskeys()
 	};
@@ -96,6 +75,7 @@ export const actions: Actions = {
 		const layout = text(data, 'defaultLayout') as Layout;
 		const sort = text(data, 'defaultSort') as SortOrder;
 		const albumTheme = text(data, 'defaultAlbumTheme');
+		const albumScheme = text(data, 'defaultAlbumScheme');
 		const expiryDays = Math.round(Number(text(data, 'defaultExpiryDays')));
 		const featuredId = Number(text(data, 'featuredAlbumId')) || null;
 		const featurable = listFeaturableAlbums().some((album) => album.id === featuredId);
@@ -114,9 +94,9 @@ export const actions: Actions = {
 			showContactOnHome: data.get('showContactOnHome') === 'on',
 			enquiryForm: data.get('enquiryForm') === 'on',
 			discordWebhook: webhook,
-			theme: hasTheme(text(data, 'theme')) ? text(data, 'theme') : current.theme,
 			defaultDescription: text(data, 'defaultDescription', 20000),
 			defaultAlbumTheme: hasTheme(albumTheme) ? albumTheme : '',
+			defaultAlbumScheme: isScheme(albumScheme) ? albumScheme : '',
 			defaultLayout: LAYOUTS.includes(layout) ? layout : current.defaultLayout,
 			defaultSort: SORT_ORDERS.includes(sort) ? sort : current.defaultSort,
 			defaultPublic: data.get('defaultPublic') === 'on',

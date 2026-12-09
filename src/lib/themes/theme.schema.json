@@ -1,92 +1,68 @@
 {
 	"$schema": "http://json-schema.org/draft-07/schema#",
 	"title": "Gallery theme",
-	"description": "A colour theme for the public site, the admin and PDF invoices. The file name (without .json) is the theme's id.",
+	"description": "A colour theme with a light and a dark side, for the public site, the admin and PDF invoices (which use the light side). The file name (without .json) is the theme's id. Files in the older one-scheme format (\"scheme\" and \"colors\" at the top level) are still read.",
 	"type": "object",
-	"additionalProperties": false,
 	"properties": {
 		"$schema": { "type": "string" },
 		"name": { "type": "string", "description": "Shown in the theme pickers." },
-		"description": { "type": "string" },
-		"icon": {
-			"type": "string",
-			"description": "Icon shown next to the name.",
-			"enum": [
-				"sun",
-				"moon",
-				"leaf",
-				"palette",
-				"flower",
-				"waves",
-				"snowflake",
-				"flame",
-				"coffee",
-				"mountain",
-				"sparkles",
-				"droplet",
-				"cherry",
-				"sunset"
-			]
-		},
-		"scheme": {
-			"type": "string",
-			"enum": ["light", "dark"],
-			"description": "Tells the browser whether to draw light or dark scrollbars and form controls."
-		},
+		"description": { "type": "string", "description": "Shown when hovering over the theme." },
 		"order": { "type": "number", "description": "Position in the pickers (lowest first)." },
-		"extends": {
-			"type": "string",
-			"description": "Id of another theme to start from. Only the colours you list are changed."
-		},
-		"colors": { "$ref": "#/definitions/colors" },
+		"light": { "$ref": "#/definitions/variant" },
+		"dark": { "$ref": "#/definitions/variant" },
 		"invoice": {
 			"$ref": "#/definitions/colors",
-			"description": "Overrides used only on PDF invoices, e.g. a white page for printing. Invoices use bg, text, text-muted, text-subtle, border, border-strong, surface and highlight."
+			"description": "Overrides used only on PDF invoices, on top of the light side. Invoices use bg, text, text-muted, text-subtle, border, border-strong, surface and highlight."
 		}
 	},
+	"anyOf": [{ "required": ["light"] }, { "required": ["dark"] }],
 	"definitions": {
 		"color": {
 			"type": "string",
 			"pattern": "^[#a-zA-Z0-9(),.%\\s/-]+$",
-			"description": "Any CSS colour: #rrggbb, rgba(…), hsl(…). Invoices understand hex and rgb()/rgba() only."
+			"description": "Any CSS colour: #rrggbb, rgb(), rgba() or hsl(). PDF invoices understand hex and rgb()/rgba() only."
+		},
+		"variant": {
+			"type": "object",
+			"description": "One side of the theme. Leave a side out to have it generated from the other.",
+			"additionalProperties": false,
+			"properties": {
+				"seeds": {
+					"type": "object",
+					"description": "The three colours everything else is derived from. Without seeds, they're read from bg, text and highlight (or accent) in colors.",
+					"additionalProperties": false,
+					"properties": {
+						"bg": { "$ref": "#/definitions/color" },
+						"text": { "$ref": "#/definitions/color" },
+						"accent": { "$ref": "#/definitions/color" }
+					}
+				},
+				"colors": {
+					"$ref": "#/definitions/colors",
+					"description": "Colours set by hand, replacing the derived ones."
+				}
+			}
 		},
 		"colors": {
 			"type": "object",
-			"description": "Each key becomes a CSS custom property (\"bg\" → --bg).",
+			"propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+			"additionalProperties": { "$ref": "#/definitions/color" },
 			"properties": {
-				"bg": { "$ref": "#/definitions/color", "description": "Page background." },
-				"bg-elevated": {
-					"$ref": "#/definitions/color",
-					"description": "Cards, panels, inputs and the admin sidebar."
-				},
+				"bg": { "$ref": "#/definitions/color", "description": "Page background" },
+				"bg-elevated": { "$ref": "#/definitions/color", "description": "Cards, panels, inputs" },
 				"surface": {
 					"$ref": "#/definitions/color",
-					"description": "Hover fills, active navigation, code backgrounds."
+					"description": "Hover fills, active navigation"
 				},
-				"surface-strong": { "$ref": "#/definitions/color", "description": "Stronger fills." },
-				"text": {
-					"$ref": "#/definitions/color",
-					"description": "Primary text and the default ink."
-				},
-				"text-muted": { "$ref": "#/definitions/color", "description": "Body copy and labels." },
-				"text-subtle": {
-					"$ref": "#/definitions/color",
-					"description": "Hints, metadata, table headers."
-				},
-				"border": { "$ref": "#/definitions/color", "description": "Default hairlines." },
-				"border-strong": {
-					"$ref": "#/definitions/color",
-					"description": "Hovered inputs, quiet buttons, badges."
-				},
-				"overlay": { "$ref": "#/definitions/color", "description": "Scrims over content." },
-				"header-bg": {
-					"$ref": "#/definitions/color",
-					"description": "Translucent sticky header (blurred)."
-				},
-				"lightbox-bg": {
-					"$ref": "#/definitions/color",
-					"description": "Full-screen photo viewer."
-				},
+				"surface-strong": { "$ref": "#/definitions/color" },
+				"text": { "$ref": "#/definitions/color", "description": "Primary text, the default ink" },
+				"text-muted": { "$ref": "#/definitions/color" },
+				"text-subtle": { "$ref": "#/definitions/color" },
+				"border": { "$ref": "#/definitions/color" },
+				"border-strong": { "$ref": "#/definitions/color" },
+				"overlay": { "$ref": "#/definitions/color" },
+				"header-bg": { "$ref": "#/definitions/color" },
+				"lightbox-bg": { "$ref": "#/definitions/color" },
 				"danger": { "$ref": "#/definitions/color" },
 				"danger-soft": { "$ref": "#/definitions/color" },
 				"success": { "$ref": "#/definitions/color" },
@@ -95,63 +71,28 @@
 				"warning-soft": { "$ref": "#/definitions/color" },
 				"accent": {
 					"$ref": "#/definitions/color",
-					"description": "Selected states, chips and accent buttons."
+					"description": "Selected chips and accent buttons"
 				},
-				"accent-text": {
-					"$ref": "#/definitions/color",
-					"description": "Text on the accent colour."
-				},
+				"accent-text": { "$ref": "#/definitions/color", "description": "Text on the accent" },
 				"placeholder": {
 					"$ref": "#/definitions/color",
-					"description": "Background behind images while they load."
+					"description": "Behind images while they load"
 				},
 				"highlight": {
 					"$ref": "#/definitions/color",
-					"description": "Optional. Replaces the ink colour for solid buttons, eyebrows, focus rings and selection."
+					"description": "Replaces the ink for solid buttons, eyebrows, focus rings and charts"
 				},
-				"chart-1": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Main analytics chart colour (default: highlight, or text)."
-				},
-				"chart-2": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Second step of the chart ramp."
-				},
-				"chart-3": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Third step of the chart ramp."
-				},
-				"chart-4": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Lightest step of the chart ramp."
-				},
-				"stage-overdue": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Jobs list stripe and icon: an invoice is overdue."
-				},
-				"stage-deliver": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Jobs list stripe and icon: shot but not delivered."
-				},
-				"stage-invoice": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Jobs list stripe and icon: delivered but not invoiced."
-				},
-				"stage-awaiting": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Jobs list stripe and icon: invoiced and awaiting payment."
-				},
-				"stage-upcoming": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Jobs list stripe and icon: not happened yet, and tentative jobs."
-				},
-				"stage-done": {
-					"$ref": "#/definitions/color",
-					"description": "Optional. Jobs list stripe and icon: delivered and paid."
-				}
-			},
-			"propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
-			"additionalProperties": { "$ref": "#/definitions/color" }
+				"chart-1": { "$ref": "#/definitions/color" },
+				"chart-2": { "$ref": "#/definitions/color" },
+				"chart-3": { "$ref": "#/definitions/color" },
+				"chart-4": { "$ref": "#/definitions/color" },
+				"stage-overdue": { "$ref": "#/definitions/color" },
+				"stage-deliver": { "$ref": "#/definitions/color" },
+				"stage-invoice": { "$ref": "#/definitions/color" },
+				"stage-awaiting": { "$ref": "#/definitions/color" },
+				"stage-upcoming": { "$ref": "#/definitions/color" },
+				"stage-done": { "$ref": "#/definitions/color" }
+			}
 		}
 	}
 }

@@ -60,9 +60,9 @@
 
 	const themeChoices = $derived([
 		{ id: '', label: `Site (${data.widget.themes[data.widget.theme]?.name ?? 'default'})` },
-		...Object.entries(data.widget.themes)
-			.filter(([id]) => id !== data.widget.theme)
-			.map(([id, t]) => ({ id, label: t.name })),
+		...data.widget.themeChoices
+			.filter((t) => t.id !== data.widget.theme)
+			.map((t) => ({ id: t.id, label: t.name })),
 		{ id: 'auto', label: 'Auto' }
 	]);
 
@@ -317,7 +317,9 @@
 			</div>
 			{#if theme === 'auto'}
 				<p class="hint">
-					Auto follows the phone: your site’s light and dark themes in Light and Dark Mode.
+					Auto is your site’s theme following the phone: its light side in Light Mode and its dark
+					side in Dark Mode. A named theme does the same; add “-light” or “-dark” to the parameter
+					to keep one side.
 				</p>
 			{/if}
 			{#if family === 'lock'}
@@ -444,6 +446,7 @@
 		gap: 0.6rem;
 		padding: 1rem;
 		border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+		border-radius: var(--radius);
 		background: var(--success-soft);
 	}
 
@@ -462,6 +465,7 @@
 
 	.tokens {
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 	}
 
 	.when {
@@ -500,6 +504,7 @@
 		margin: 0;
 		padding: 1rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--surface);
 		font-size: 0.75rem;
 		line-height: 1.5;
@@ -519,6 +524,7 @@
 		flex-wrap: wrap;
 		gap: 0;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		width: fit-content;
 		max-width: 100%;
 	}

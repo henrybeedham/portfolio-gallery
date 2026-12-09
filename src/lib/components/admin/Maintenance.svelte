@@ -176,6 +176,7 @@
 		padding: 1rem 1.25rem;
 		margin-bottom: 1.25rem;
 		border: 1px solid var(--text);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 	}
 
@@ -214,6 +215,7 @@
 	.tasks {
 		display: grid;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 	}
 

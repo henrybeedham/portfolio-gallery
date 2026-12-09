@@ -839,6 +839,7 @@
 		gap: 0.5rem;
 		padding: 0.3rem 0.35rem 0.3rem 0.7rem;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 		font-size: 0.82rem;
 	}
 
@@ -1063,6 +1064,7 @@
 	.size {
 		display: flex;
 		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 	}
 
 	.size button {
@@ -1112,6 +1114,7 @@
 	.aside-card {
 		padding: 1rem 1.1rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 	}
 
@@ -1141,6 +1144,7 @@
 
 	.organise details {
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		background: var(--bg-elevated);
 	}
 
@@ -1383,6 +1387,7 @@
 		gap: 0.75rem;
 		padding: 3.5rem 1rem;
 		border: 1px solid var(--border);
+		border-radius: var(--radius);
 		color: var(--text-muted);
 		text-align: center;
 		margin-top: 1rem;
