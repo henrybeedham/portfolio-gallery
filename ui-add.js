@@ -17,11 +17,9 @@ writeFileSync(file, JSON.stringify(config, null, '\t'));
 
 let status = 1;
 try {
-	const result = spawnSync(
-		'bunx',
-		['shadcn-svelte@1.8.2', 'add', ...process.argv.slice(2)],
-		{ stdio: 'inherit' }
-	);
+	const result = spawnSync('bunx', ['shadcn-svelte@1.8.2', 'add', ...process.argv.slice(2)], {
+		stdio: 'inherit'
+	});
 	status = result.status ?? 1;
 } finally {
 	writeFileSync(file, original);
