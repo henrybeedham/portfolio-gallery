@@ -370,7 +370,9 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **Controls.** The segmented control is the global `.segmented` class in `app.css` (segments are
   labels around a radio, or buttons, marked `.checked` or `.active`). Range sliders in the admin use
   `admin/appearance/RangeSlider.svelte`. Overflow actions go behind a More button with
-  `admin/ActionMenu.svelte` (a native popover), rather than rows of icon buttons. Text is never below 11px (`0.6875rem`), and on touch
+  `admin/ActionMenu.svelte` (a native popover), rather than rows of icon buttons. On/off settings use
+  `admin/Toggle.svelte`, an Apple-style capsule switch in the theme's highlight (or its success
+  green in monochrome themes). Text is never below 11px (`0.6875rem`), and on touch
   screens `.btn-sm` and `.ui-icon-btn` grow to 44px.
 - **Fonts** (`fonts.ts`): a curated list of static `@fontsource` packages (keep them in
   `package.json`), served from node_modules, the device's own `system` font (no files), plus
