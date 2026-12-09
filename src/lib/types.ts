@@ -48,6 +48,8 @@ export interface PageTheme {
 	color: Record<Variant, string>;
 	/** The theme's colours, fonts and interface settings, as CSS for a `<style>` element. */
 	css: string;
+	/** Font files to preload, because the page shows them straight away. */
+	fonts: string[];
 	/** The browser-tab and Home Screen icons, drawn in this theme's colours. */
 	icons: { favicon: string; touch: string };
 }

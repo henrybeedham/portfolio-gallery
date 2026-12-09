@@ -11,8 +11,62 @@ export function slugify(input: string): string {
 		.slice(0, 80);
 }
 
-export function mediaUrl(image: ImageRef, variant: 'thumb' | 'medium' | 'preview' | 'original') {
+/**
+ * The grid thumbnails, smallest first: each keeps its short edge at `short` (so it stays sharp
+ * cropped square) and its long edge within `long`. `images.ts` makes them and `thumbSrcset`
+ * describes them, so the browser picks the smallest that fills a tile at the screen's density.
+ */
+export const THUMBNAILS = {
+	tiny: { short: 240, long: 540 },
+	small: { short: 480, long: 1080 },
+	thumb: { short: 720, long: 1600 }
+} as const;
+
+export type Thumbnail = keyof typeof THUMBNAILS;
+
+export function thumbnailSize(width: number, height: number, variant: Thumbnail) {
+	const { short, long } = THUMBNAILS[variant];
+	const scale = Math.min(1, short / Math.min(width, height), long / Math.max(width, height));
+	return {
+		width: Math.max(1, Math.round(width * scale)),
+		height: Math.max(1, Math.round(height * scale))
+	};
+}
+
+export function mediaUrl(image: ImageRef, variant: Thumbnail | 'medium' | 'preview' | 'original') {
 	return `/media/${image.key}/${variant}?v=${image.v}`;
+}
+
+/**
+ * A `srcset` of the thumbnails, plus the medium size when `medium` is set (for the viewer). A size
+ * the photo is too small to need is left out.
+ *
+ * With `crop`, for photos cropped to fill a square tile, each size is described by its short edge
+ * rather than its width, since that's the side that has to fill the tile: a landscape thumbnail
+ * wide enough for the tile could otherwise be picked even though it's too short for it.
+ */
+export function thumbSrcset(
+	image: ImageRef,
+	{ medium = false, crop = false } = {}
+): string | undefined {
+	if (!image.w || !image.h) return undefined;
+	const entries: string[] = [];
+	let widest = 0;
+	const describe = (size: { width: number; height: number }) =>
+		crop ? Math.min(size.width, size.height) : size.width;
+	for (const variant of Object.keys(THUMBNAILS) as Thumbnail[]) {
+		const width = describe(thumbnailSize(image.w, image.h, variant));
+		if (width <= widest) continue;
+		widest = width;
+		entries.push(`${mediaUrl(image, variant)} ${width}w`);
+	}
+	if (medium) {
+		const scale = Math.min(1, 2048 / Math.max(image.w, image.h));
+		const width = describe({ width: image.w * scale, height: image.h * scale });
+		if (Math.round(width) > widest)
+			entries.push(`${mediaUrl(image, 'medium')} ${Math.round(width)}w`);
+	}
+	return entries.join(', ');
 }
 
 /**

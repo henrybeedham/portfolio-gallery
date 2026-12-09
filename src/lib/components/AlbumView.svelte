@@ -17,10 +17,9 @@
 	import Play from '@lucide/svelte/icons/play';
 	import Img from './Img.svelte';
 	import PhotoGallery from './PhotoGallery.svelte';
-	import Lightbox from './Lightbox.svelte';
 	import SiteFooter from './SiteFooter.svelte';
 	import { nativeDownload } from '#lib/download.js';
-	import { expiryNotice, formatDay, mediaUrl, plural, viewQuery } from '#lib/utils.js';
+	import { expiryNotice, formatDay, mediaUrl, plural, thumbSrcset, viewQuery } from '#lib/utils.js';
 	import type { AlbumViewData, PhotoItem, SortOrder, ViewQuery, ViewSection } from '#lib/types.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
@@ -260,6 +259,22 @@
 	}
 
 	/* --------------------------------------------------------------- lightbox */
+
+	/**
+	 * The viewer is only loaded once the page has settled (or when it's first opened), so its code
+	 * and styles don't hold up the gallery's first paint.
+	 */
+	let lightboxModule: Promise<typeof import('./Lightbox.svelte')> | undefined;
+	const loadLightbox = () => (lightboxModule ??= import('./Lightbox.svelte'));
+	onMount(() => {
+		const warm = () => void loadLightbox();
+		if ('requestIdleCallback' in window) {
+			const id = requestIdleCallback(warm, { timeout: 4000 });
+			return () => cancelIdleCallback(id);
+		}
+		const timer = setTimeout(warm, 2000);
+		return () => clearTimeout(timer);
+	});
 
 	const lightboxIndex = $derived(
 		page.state.lightbox != null ? photos.findIndex((p) => p.id === page.state.lightbox) : -1
@@ -542,6 +557,8 @@
 								<span class="preview-tile photo-edge">
 									<Img
 										src={mediaUrl(photo, 'thumb')}
+										srcset={thumbSrcset(photo, { crop: true })}
+										sizes="clamp(58px, 9vw, 104px)"
 										alt=""
 										width={photo.w || undefined}
 										height={photo.h || undefined}
@@ -590,11 +607,11 @@
 			<p class="error-text">{loadError}</p>
 			<Button onclick={() => loadMore(loadLimit)} disabled={loadingMore}>Try again</Button>
 		{:else}
-			<p class="subtle loading" aria-live="polite">
+			<p class="loading" aria-live="polite">
 				<span class="spinner"></span> Loading more photos…
 			</p>
 		{/if}
-		<p class="subtle">Showing {shown.toLocaleString()} of {of.toLocaleString()}</p>
+		<p>Showing {shown.toLocaleString()} of {of.toLocaleString()}</p>
 	{:else if showDone}
 		<p class="done eyebrow">
 			{total === 1 ? 'That’s the only photo' : `You’ve seen all ${total.toLocaleString()} photos`}
@@ -635,13 +652,15 @@
 {/if}
 
 {#if lightboxIndex >= 0}
-	<Lightbox
-		{photos}
-		index={lightboxIndex}
-		{total}
-		onclose={closeLightbox}
-		onnavigate={navigateLightbox}
-	/>
+	{#await loadLightbox() then { default: Lightbox }}
+		<Lightbox
+			{photos}
+			index={lightboxIndex}
+			{total}
+			onclose={closeLightbox}
+			onnavigate={navigateLightbox}
+		/>
+	{/await}
 {/if}
 
 <style>
@@ -1246,6 +1265,8 @@
 		gap: 0.85rem;
 		padding-top: clamp(2.5rem, 6vw, 4rem);
 		font-size: 0.85rem;
+		/* Muted rather than subtle: the subtle colour is too faint for text this small to read. */
+		color: var(--text-muted);
 	}
 
 	.loading {

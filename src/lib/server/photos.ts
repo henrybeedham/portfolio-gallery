@@ -9,6 +9,7 @@ import {
 	cleanKeywords,
 	detectType,
 	extractMetadata,
+	ensureSmallThumbnails,
 	generateVariants,
 	moveFile,
 	newKey,
@@ -450,6 +451,17 @@ export function regenerateVariants(row: PhotoRow): Promise<{ width: number; heig
 	if (row.kind !== 'video') return generateVariants(file, row.key);
 	queuePreview(row.id, { force: true });
 	return prepareVideo(file, row.key);
+}
+
+/**
+ * Photos added before the smaller thumbnails existed get them in the background, newest first and
+ * one at a time, so visitors' requests (which make any still missing on demand) come first.
+ */
+export async function backfillSmallThumbnails() {
+	const rows = all<{ key: string; width: number; height: number }>(
+		'SELECT key, width, height FROM photos ORDER BY id DESC'
+	);
+	for (const row of rows) await ensureSmallThumbnails(row.key, row.width, row.height);
 }
 
 export async function refreshMetadata(row: PhotoRow) {
