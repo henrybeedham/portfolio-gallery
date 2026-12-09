@@ -25,6 +25,27 @@
 
 	let { data }: { data: AlbumViewData } = $props();
 
+	/**
+	 * Fades the chip row's edges only on the side where chips are scrolled out of sight, so a row
+	 * that fits is never dimmed.
+	 */
+	function edgeFade(node: HTMLElement) {
+		const update = () => {
+			const hidden = node.scrollWidth - node.clientWidth - node.scrollLeft;
+			node.classList.toggle('fade-start', node.scrollLeft > 1);
+			node.classList.toggle('fade-end', hidden > 1);
+		};
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(node);
+		for (const child of node.children) observer.observe(child);
+		node.addEventListener('scroll', update, { passive: true });
+		return () => {
+			observer.disconnect();
+			node.removeEventListener('scroll', update);
+		};
+	}
+
 	const album = $derived(data.album);
 	const settings = $derived(data.settings);
 	const adminView = $derived(data.isAdmin && !data.preview);
@@ -367,7 +388,7 @@
 			<div class="toolbar-bar">
 				{#if data.tags.length}
 					<div class="filters capsule">
-						<div class="tags" role="group" aria-label="Filter by tag">
+						<div class="tags" role="group" aria-label="Filter by tag" {@attach edgeFade}>
 							{#each data.tags as tag (tag.id)}
 								{@const active = data.view.tag === tag.id}
 								<button
@@ -388,7 +409,7 @@
 					</div>
 				{:else if sectioned}
 					<!-- With no tags to filter by, the section links take their place in the sticky bar. -->
-					<nav class="tags jump capsule" aria-label="Sections">
+					<nav class="tags jump capsule" aria-label="Sections" {@attach edgeFade}>
 						{#each data.sections as section (section.id)}
 							<button class="chip" onclick={() => jumpTo(section)}>{section.title}</button>
 						{/each}
@@ -798,7 +819,6 @@
 	.jump.capsule {
 		flex: 0 1 auto;
 		min-width: 0;
-		padding-left: 8px;
 	}
 
 	.tools {
@@ -830,13 +850,18 @@
 		--btn-border: transparent;
 	}
 
-	/* Inside glass, chips are soft borderless pills; the chosen one takes the accent. */
+	/*
+	 * Inside glass, chips are plain text like the buttons beside them, with no fill of their own:
+	 * the glass is the container (materials.md). Hover gets the same soft fill as the tools, and the
+	 * chosen tag takes the accent. Corners are concentric with the capsule's (its radius less the 4px
+	 * padding), and they're as tall as the tools, so the capsules line up.
+	 */
 	.capsule .chip {
-		height: 36px;
-		padding: 0 0.9rem;
-		border-color: transparent;
+		height: 40px;
+		padding: 0 1rem;
+		border: 0;
 		border-radius: var(--radius);
-		background: color-mix(in srgb, var(--text) 7%, transparent);
+		background: transparent;
 		color: var(--text);
 		font-size: 0.82rem;
 		font-weight: 400;
@@ -845,8 +870,7 @@
 	}
 
 	.capsule .chip:hover {
-		border-color: transparent;
-		background: color-mix(in srgb, var(--text) 13%, transparent);
+		background: color-mix(in srgb, var(--text) 8%, transparent);
 	}
 
 	.capsule .chip.active {
@@ -855,7 +879,8 @@
 	}
 
 	.capsule .tags {
-		gap: 4px;
+		gap: 2px;
+		padding-right: 0;
 	}
 
 	@media (max-width: 640px) {
@@ -922,13 +947,33 @@
 	}
 
 	.tags {
+		--fade-start: 0px;
+		--fade-end: 0px;
 		display: flex;
 		gap: 0.4rem;
 		overflow-x: auto;
 		scrollbar-width: none;
 		min-width: 0;
-		mask-image: linear-gradient(to right, #000 92%, transparent);
-		padding-right: 1.5rem;
+	}
+
+	/* Set by edgeFade only while chips are hidden past that edge. */
+	.tags:global(.fade-start) {
+		--fade-start: 32px;
+	}
+
+	.tags:global(.fade-end) {
+		--fade-end: 32px;
+	}
+
+	.tags:global(.fade-start),
+	.tags:global(.fade-end) {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--fade-start),
+			#000 calc(100% - var(--fade-end)),
+			transparent
+		);
 	}
 
 	.clear {
@@ -936,6 +981,10 @@
 		gap: 0.35rem;
 		font-size: 0.6875rem;
 		letter-spacing: 0.14em;
+	}
+
+	.capsule .clear {
+		padding-right: 0.75rem;
 	}
 
 	.chip {
