@@ -2,7 +2,7 @@
 	import { type VariantProps, tv } from 'tailwind-variants';
 
 	export const alertVariants = tv({
-		base: "group/alert relative grid w-full gap-0.5 rounded-md border border-current px-4 py-[0.85rem] text-left text-[0.88rem] has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+		base: "group/alert relative block w-full gap-0.5 rounded-md border border-current px-4 py-[0.85rem] text-left text-[0.88rem] has-[>svg]:grid has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
 		variants: {
 			variant: {
 				default: 'border-border bg-elevated text-foreground',

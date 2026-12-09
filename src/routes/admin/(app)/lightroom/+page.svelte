@@ -282,7 +282,11 @@
 		line-height: 1.6;
 	}
 
-	code,
+	code {
+		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+		font-size: 0.86em;
+	}
+
 	.copy-row {
 		display: flex;
 		gap: 0.5rem;

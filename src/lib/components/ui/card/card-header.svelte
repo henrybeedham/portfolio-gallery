@@ -17,7 +17,7 @@
 	bind:this={ref}
 	data-slot="card-header"
 	class={cn(
-		'border-b *:[h2]:text-2xl',
+		'border-b *:[h2]:text-[1.5rem]',
 		variant === 'form' && 'grid gap-[0.35rem] pb-4',
 		variant === 'panel' &&
 			'flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-6 py-[1.1rem]',

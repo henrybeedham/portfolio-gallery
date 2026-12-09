@@ -247,8 +247,10 @@
 		text-rendering: optimizeLegibility;
 	}
 
+	/* Links keep the browser's underline unless styled (Tailwind's reset removes it). */
 	a {
 		color: inherit;
+		text-decoration: revert;
 	}
 
 	/* Serif headings at weight 400, at the browser's usual sizes unless a page sets its own. */
@@ -269,6 +271,15 @@
 	}
 	h3 {
 		font-size: 1.17em;
+	}
+
+	/* Lists keep the browser's markers and indent unless styled, as before Tailwind's reset. */
+	ol,
+	ul,
+	menu {
+		list-style: revert;
+		margin: revert;
+		padding: revert;
 	}
 
 	/* Icons sit in the line of text, as they do without Tailwind; flex parents lay them out anyway. */

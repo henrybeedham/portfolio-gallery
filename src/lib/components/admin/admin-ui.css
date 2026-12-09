@@ -181,26 +181,15 @@
 		color: var(--text);
 	}
 
+	.ui-empty [data-slot='button'] {
+		margin-top: 0.75rem;
+	}
+
 	.ui-inline {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
-	}
-
-	.ui-money-input {
-		position: relative;
-	}
-
-	.ui-money-input::before {
-		content: '£';
-		position: absolute;
-		left: 0.85rem;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--text-subtle);
-		font-size: 0.95rem;
-		pointer-events: none;
 	}
 
 	/* ---------------------------------------------------------------- charts */
@@ -512,4 +501,25 @@
 		margin-top: 0.1rem;
 		color: var(--stage);
 	}
+}
+
+/* A £ before money inputs. Outside the layer, so its padding outranks the Input component's own. */
+.ui-money-input {
+	position: relative;
+}
+
+.ui-money-input::before {
+	content: '£';
+	position: absolute;
+	z-index: 1;
+	left: 0.85rem;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--text-subtle);
+	font-size: 0.95rem;
+	pointer-events: none;
+}
+
+.ui-money-input input {
+	padding-left: 1.7rem;
 }

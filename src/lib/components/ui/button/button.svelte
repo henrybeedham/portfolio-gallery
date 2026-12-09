@@ -29,7 +29,7 @@
 				ghostDestructive:
 					'border-transparent bg-transparent tracking-normal text-muted-foreground normal-case enabled-hover:border-destructive enabled-hover:text-destructive',
 				// A quiet text link with the button's caps (the old .link).
-				link: 'h-auto! min-h-0! gap-2 rounded-none border-0 p-0! text-muted-foreground transition-colors duration-200 hover:text-foreground'
+				link: 'h-auto! min-h-0! justify-start gap-2 rounded-none border-0 p-0! text-muted-foreground transition-colors duration-200 hover:text-foreground'
 			},
 			size: {
 				default: 'min-h-[46px] px-[1.6rem] py-3',

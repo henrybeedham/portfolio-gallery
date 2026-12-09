@@ -102,7 +102,7 @@
 	<ol class="list">
 		{#each shown as enquiry (enquiry.id)}
 			<li
-				class="enquiry rounded-md border bg-card text-card-foreground"
+				class="enquiry rounded-md border bg-card text-card-foreground [&+&]:mt-6"
 				class:unread={!enquiry.read}
 				id="enquiry-{enquiry.id}"
 			>
