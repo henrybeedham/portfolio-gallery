@@ -4,7 +4,7 @@
 	import Img from './Img.svelte';
 	import Masonry from './Masonry.svelte';
 	import type { Layout, PhotoItem } from '#lib/types.js';
-	import { formatDuration, mediaUrl } from '#lib/utils.js';
+	import { blurredPlaceholder, formatDuration, mediaUrl } from '#lib/utils.js';
 
 	interface Props {
 		photos: PhotoItem[];
@@ -58,7 +58,9 @@
 		data-sveltekit-noscroll
 		data-sveltekit-preload-data="off"
 		style:aspect-ratio={layout === 'masonry' ? `${photo.w || 3} / ${photo.h || 2}` : undefined}
-		style:background-image={photo.placeholder ? `url(${photo.placeholder})` : undefined}
+		style:background-image={photo.placeholder
+			? blurredPlaceholder(photo.placeholder, photo.w, photo.h)
+			: undefined}
 	>
 		<Img
 			src={mediaUrl(photo, 'thumb')}

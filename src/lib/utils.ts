@@ -15,6 +15,27 @@ export function mediaUrl(image: ImageRef, variant: 'thumb' | 'medium' | 'preview
 	return `/media/${image.key}/${variant}?v=${image.v}`;
 }
 
+/**
+ * A CSS `url()` that draws a photo's tiny placeholder as a smooth blur at any size.
+ *
+ * Stretching the 16px image directly shows its pixel grid. Wrapping it in an SVG lets the browser
+ * blur it at the size it's drawn: the Gaussian blur softens it, and making every pixel fully
+ * opaque again (the colours are unpremultiplied, so they keep their hue) stops the edges fading.
+ */
+export function blurredPlaceholder(dataUrl: string, w = 3, h = 2) {
+	const width = 100;
+	const height = Math.round((100 * (h || 2)) / (w || 3)) || 66;
+	const svg =
+		`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none'>` +
+		`<filter id='b' color-interpolation-filters='sRGB'>` +
+		`<feGaussianBlur stdDeviation='6'/>` +
+		`<feComponentTransfer><feFuncA type='discrete' tableValues='1 1'/></feComponentTransfer>` +
+		`</filter>` +
+		`<image filter='url(#b)' width='100%' height='100%' preserveAspectRatio='none' href='${dataUrl}'/>` +
+		`</svg>`;
+	return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 export function downloadUrl(image: ImageRef) {
 	return `/media/${image.key}/original?download=1`;
 }
