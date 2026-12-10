@@ -9,7 +9,13 @@ import path from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { paths } from '#lib/server/config.js';
 import { deletePhotos, getPhoto, photosForAlbum } from '#lib/server/photos.js';
-import { keys, photoKeys, saveStorageConfig, storage } from '#lib/server/storage/index.js';
+import {
+	keys,
+	photoKeys,
+	saveStorageConfig,
+	storage,
+	storageCsp
+} from '#lib/server/storage/index.js';
 import { photoZipFiles, zipResponse } from '#lib/server/zip.js';
 import { makeAlbum, uploadPhoto } from './helpers.js';
 import { localStorage } from '#lib/server/storage/local.js';
@@ -123,6 +129,25 @@ describe('signed URLs', () => {
 		// Always at least six hours left, and the redirect is kept for less than that.
 		expect(a.until - at).toBeGreaterThanOrEqual(6 * 60 * 60 * 1000);
 		expect(a.cacheSeconds * 1000).toBeLessThan(a.until - at);
+	});
+});
+
+describe('the CSP', () => {
+	test('lets only the admin upload to a Blob store, and the key tells the two apart', async () => {
+		await saveStorageConfig({ kind: 'blob', token: 'vercel_blob_rw_test_secret' });
+		try {
+			const visitor = storageCsp(false);
+			const admin = storageCsp(true);
+			expect(visitor.connect).toEqual([]);
+			expect(admin.connect).toContain('https://vercel.com');
+			expect(admin.media).toEqual(visitor.media);
+			// The page reloads when this changes (signing in), to pick up the admin's policy.
+			expect(admin.key).not.toBe(visitor.key);
+			expect(admin.key).not.toContain('secret');
+		} finally {
+			await saveStorageConfig({ kind: 'local' });
+		}
+		expect(storageCsp(true)).toEqual({ media: [], connect: [], key: '|' });
 	});
 });
 

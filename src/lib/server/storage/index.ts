@@ -142,6 +142,19 @@ export function storageOrigins(config = storageConfig()): { serve: string[]; upl
 	return BLOB_ORIGINS;
 }
 
+/**
+ * What the CSP lets a page reach in the storage: videos play from it (media-src) and, for the
+ * admin, the uploader sends files to it (connect-src). `key` names that set; the root layout hands
+ * it to the page, which reloads when it changes (signing in, switching storage), because a page
+ * keeps the policy it was first loaded with however it navigates afterwards.
+ */
+export function storageCsp(admin: boolean) {
+	const origins = storageOrigins();
+	const media = origins.serve;
+	const connect = admin ? origins.upload : [];
+	return { media, connect, key: `${media.join(' ')}|${connect.join(' ')}` };
+}
+
 /** The settings as the Storage page shows them: secrets left out. */
 export function publicStorageConfig(config = storageConfig()) {
 	if (!config) return null;

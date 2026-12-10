@@ -7,7 +7,7 @@ import { ready } from '#lib/server/ready.js';
 import { serverless, setWaitUntil } from '#lib/server/runtime.js';
 import { openBeforeSetup } from '#lib/server/setup.js';
 import { refreshIfStale } from '#lib/server/snapshot.js';
-import { storageOrigins } from '#lib/server/storage/index.js';
+import { storageCsp } from '#lib/server/storage/index.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
 export const init: ServerInit = async () => {
@@ -50,8 +50,8 @@ function isForm(request: Request) {
 function allowStorage(response: Response, admin: boolean) {
 	const policy = response.headers.get('content-security-policy');
 	if (!policy) return;
-	const origins = storageOrigins();
-	if (!origins.serve.length && !origins.upload.length) return;
+	const { media, connect } = storageCsp(admin);
+	if (!media.length && !connect.length) return;
 	const directives = new Map(
 		policy
 			.split(';')
@@ -63,11 +63,12 @@ function allowStorage(response: Response, admin: boolean) {
 			})
 	);
 	const add = (name: string, values: string[]) => {
+		if (!values.length) return;
 		const current = directives.get(name) ?? [...(directives.get('default-src') ?? ["'self'"])];
 		directives.set(name, [...new Set([...current, ...values])]);
 	};
-	add('media-src', origins.serve);
-	if (admin) add('connect-src', origins.upload);
+	add('media-src', media);
+	add('connect-src', connect);
 	response.headers.set(
 		'content-security-policy',
 		[...directives].map(([name, values]) => [name, ...values].join(' ')).join('; ')

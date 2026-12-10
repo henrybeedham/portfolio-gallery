@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidate } from '$app/navigation';
+	import { invalidateAll } from '$app/navigation';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import StorageForm, {
@@ -77,7 +77,7 @@
 			if (reply.job) job = reply.job;
 			else {
 				feedback.toast('Storage switched');
-				await invalidate('admin:storage');
+				await invalidateAll();
 			}
 		} catch (error) {
 			result = { ok: false, message: (error as Error).message };
@@ -98,7 +98,7 @@
 			if (next.status !== 'running') {
 				clearInterval(timer);
 				if (next.status === 'done' && !next.failed) feedback.toast('Everything copied. Switched.');
-				await invalidate('admin:storage');
+				await invalidateAll();
 			}
 		}, 1500);
 		return () => clearInterval(timer);
