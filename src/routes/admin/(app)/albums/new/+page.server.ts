@@ -10,7 +10,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 /** ?job=<id> starts the album from a job and links them once it's created. */
 async function jobFrom(url: URL) {
-	const id = Number(url.searchParams.get('job'));
+	const id = getSettings().features.jobs ? Number(url.searchParams.get('job')) : 0;
 	return id ? await getBooking(id) : undefined;
 }
 

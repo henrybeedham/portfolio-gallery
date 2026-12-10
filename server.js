@@ -7,11 +7,15 @@
 //  - forwarding headers are only trusted from a reverse proxy (TRUST_PROXY), so visitors
 //    can't spoof the site's origin or their own IP address,
 //  - large bodies are only accepted by the upload endpoints; everything else is capped,
-//  - graceful shutdown on SIGTERM / SIGINT (docker stop).
+//  - graceful shutdown on SIGTERM / SIGINT (docker stop),
+//  - LOG_FORMAT=json writes the log as JSON lines, for log collectors,
+//  - OpenTelemetry (src/instrumentation.server.ts) loads before the app, so it can trace it.
 
+import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import process from 'node:process';
+import { inspect } from 'node:util';
 
 // The client address is computed below and passed to SvelteKit in this header.
 const CLIENT_IP_HEADER = 'x-gallery-client-ip';
@@ -70,6 +74,37 @@ const LARGE_BODY_PATHS = [
 const SMALL_BODY_LIMIT = 1024 * 1024;
 /** Small bodies must arrive within this time, so slow-drip requests can't pile up. */
 const SMALL_BODY_TIMEOUT = 30_000;
+
+if (process.env.LOG_FORMAT?.toLowerCase() === 'json') jsonLogs();
+
+/**
+ * One JSON object per line, with a time, a level and the message, so a log collector (Loki,
+ * Datadog, CloudWatch…) can search and filter it. Errors keep their stack.
+ */
+function jsonLogs() {
+	const levels = { log: 'info', info: 'info', warn: 'warn', error: 'error', debug: 'debug' };
+	for (const [method, level] of Object.entries(levels)) {
+		console[method] = (...args) => {
+			const errors = args.filter((arg) => arg instanceof Error);
+			const msg = args
+				.map((arg) =>
+					arg instanceof Error
+						? `${arg.name}: ${arg.message}`
+						: typeof arg === 'string'
+							? arg
+							: inspect(arg, { depth: 4, breakLength: Infinity })
+				)
+				.join(' ');
+			const line = { time: new Date().toISOString(), level, msg };
+			if (errors.length) line.stack = errors[0].stack;
+			const stream = level === 'error' || level === 'warn' ? process.stderr : process.stdout;
+			stream.write(`${JSON.stringify(line)}\n`);
+		};
+	}
+}
+
+const instrumentation = new URL('./build/server/instrumentation.server.js', import.meta.url);
+if (fs.existsSync(instrumentation)) await import(instrumentation.href);
 
 const { handler } = await import('./build/handler.js');
 
@@ -189,7 +224,7 @@ function shutdown(signal) {
 	console.log(`[gallery] ${signal} received, shutting down…`);
 	// Lets the app close its database cleanly (db.ts sets this).
 	const closeApp = () =>
-		Promise.resolve(globalThis.__galleryShutdown?.())
+		Promise.all([globalThis.__galleryShutdown?.(), globalThis.__galleryTracing?.shutdown()])
 			.catch((error) => console.error('[gallery] Shutdown failed:', error))
 			.finally(() => process.exit(0));
 	server.close(closeApp);

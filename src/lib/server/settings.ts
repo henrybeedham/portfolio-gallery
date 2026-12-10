@@ -1,4 +1,5 @@
 import { saveSetting, setting } from './snapshot.js';
+import { ALL_FEATURES, parseFeatures, type Feature } from '#lib/features.js';
 import type { PublicSettings, SiteSettings } from '#lib/types.js';
 
 const defaultSettings: SiteSettings = {
@@ -17,19 +18,20 @@ const defaultSettings: SiteSettings = {
 	contactEmail: '',
 	contactPhone: '',
 	showContactOnHome: true,
-	enquiryForm: false,
+	features: ALL_FEATURES,
 	discordWebhook: '',
-	theme: 'paper',
-	scheme: 'light',
+	errorNotifications: true,
+	theme: 'harbour',
+	scheme: 'system',
 	adminTheme: '',
 	adminScheme: '',
-	headingFont: 'playfair-display',
+	headingFont: 'lora',
 	bodyFont: 'inter',
-	radius: 0,
+	radius: 11,
 	contrast: 100,
 	textSize: 15,
 	density: 'comfortable',
-	photoGap: 6,
+	photoGap: 10,
 	glass: 72,
 	defaultDescription: '',
 	defaultAlbumTheme: '',
@@ -57,9 +59,27 @@ export function getSettings(): SiteSettings {
 		}
 		// Only known keys, so settings that have since been removed (like the old accent colour) drop out.
 		const known = Object.entries(stored).filter(([key]) => key in defaultSettings);
-		cache = { from: raw, settings: { ...defaultSettings, ...Object.fromEntries(known) } };
+		// Before Features, the enquiry form had its own switch; it decides whether Enquiries is on.
+		const legacy = stored as { enquiryForm?: unknown };
+		const fallback =
+			typeof legacy.enquiryForm === 'boolean'
+				? { ...ALL_FEATURES, enquiries: legacy.enquiryForm }
+				: ALL_FEATURES;
+		cache = {
+			from: raw,
+			settings: {
+				...defaultSettings,
+				...Object.fromEntries(known),
+				features: parseFeatures(stored.features, fallback)
+			}
+		};
 	}
 	return cache.settings;
+}
+
+/** Whether a part of the app is on (Settings → Features). */
+export function featureOn(feature: Feature): boolean {
+	return getSettings().features[feature];
 }
 
 export async function updateSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {

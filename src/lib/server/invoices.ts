@@ -13,7 +13,7 @@ import type {
 	InvoiceSummary,
 	JobRef
 } from '#lib/types.js';
-import { invoiceDueDate, isIsoDay, jobHours, lastShootDay, todayIso } from '#lib/utils.js';
+import { isIsoDay, jobHours, todayIso } from '#lib/utils.js';
 
 export interface Invoice extends InvoiceDocument {
 	id: number;
@@ -231,32 +231,20 @@ export async function updateInvoice(id: number, input: InvoiceInput) {
 	});
 }
 
-async function invoiceBookings(ids: number[]): Promise<Booking[]> {
-	return (await Promise.all(ids.map((id) => getBooking(id)))).filter((booking) => !!booking);
-}
-
 /**
- * Sends a draft: it's dated today and due by your usual rule (the shoot date if it's still ahead,
- * otherwise after your payment terms), as a new invoice would be.
+ * Sends a draft: it's dated today. Its due date is left as it is: there's no default, so it's only
+ * set when you've chosen one.
  */
 export async function issueInvoice(
 	invoice: Invoice
-): Promise<{ issueDate: string; dueDate: string }> {
+): Promise<{ issueDate: string; dueDate: string | null }> {
 	const issueDate = todayIso();
-	const dueDate = invoiceDueDate(
-		issueDate,
-		lastShootDay(await invoiceBookings(invoice.bookingIds)),
-		getInvoiceSettings()
-	);
 	await run(
-		`UPDATE invoices SET draft = 0, issue_date = ?, due_date = ?,
-			updated_at = iso_now()
-		 WHERE id = ?`,
+		`UPDATE invoices SET draft = 0, issue_date = ?, updated_at = iso_now() WHERE id = ?`,
 		issueDate,
-		dueDate,
 		invoice.id
 	);
-	return { issueDate, dueDate };
+	return { issueDate, dueDate: invoice.dueDate };
 }
 
 export async function setInvoicePaid(id: number, paidAt: string | null) {
@@ -335,7 +323,6 @@ export async function recordExternalInvoice(
 export async function newInvoice(bookings: Booking[] = []): Promise<InvoiceInput> {
 	const settings = getInvoiceSettings();
 	const issueDate = todayIso();
-	const dueDate = invoiceDueDate(issueDate, lastShootDay(bookings), settings);
 	const booking = bookings[0];
 	const address = await getBillingAddress(booking?.billingAddressId);
 	const hours = bookings.reduce((sum, job) => sum + (jobHours(job.startsAt, job.endsAt) ?? 0), 0);
@@ -345,7 +332,8 @@ export async function newInvoice(bookings: Booking[] = []): Promise<InvoiceInput
 		bookingIds: bookings.map((job) => job.id),
 		billingAddressId: address?.id ?? null,
 		issueDate,
-		dueDate,
+		// There's no default due date: it's only set when you choose one.
+		dueDate: null,
 		billToName: booking ? booking.client || booking.title : '',
 		billToAddress: address ? billingAddressText(address) : '',
 		sender: { ...settings.sender },

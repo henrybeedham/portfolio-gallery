@@ -11,6 +11,8 @@
 	} from '#lib/components/admin/StorageForm.svelte';
 	import PasskeySettings from '#lib/components/admin/PasskeySettings.svelte';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
+	import FeatureToggles from '#lib/components/admin/FeatureToggles.svelte';
+	import { ALL_FEATURES, type Features } from '#lib/features.js';
 	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -28,6 +30,7 @@
 		{ id: 'account', label: 'Account' },
 		{ id: 'storage', label: 'Storage' },
 		{ id: 'passkey', label: 'Passkey' },
+		{ id: 'features', label: 'Features' },
 		{ id: 'site', label: 'Site' },
 		{ id: 'look', label: 'Look' },
 		{ id: 'done', label: 'Done' }
@@ -45,6 +48,12 @@
 		if (data.step === 'look' && 'look' in data && data.look) {
 			theme = data.look.theme;
 			scheme = data.look.scheme;
+		}
+	});
+	let features = $state<Features>({ ...ALL_FEATURES });
+	$effect.pre(() => {
+		if (data.step === 'features' && 'features' in data && data.features) {
+			features = { ...data.features };
 		}
 	});
 	let storageValue = $state<StorageFormValue>(initialStorage(null, false));
@@ -166,7 +175,7 @@
 							/>{/if} Restore a Backup
 					</span>
 					<span class="text-[0.92rem] text-muted-foreground">
-						Albums, jobs, invoices and settings come across. Photos move separately, under Settings
+						Albums, settings and everything else come across. Photos move separately, under Settings
 						→ Storage.
 					</span>
 				</button>
@@ -223,8 +232,8 @@
 		{:else if data.step === 'storage' && 'storage' in data && data.storage}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">Where photos live</h1>
 			<p class="muted mt-3 leading-[1.7]">
-				Originals, thumbnails and backups. You can move them somewhere else later under Storage; if
-				you restored a backup, point this at the bucket its photos were copied to.
+				Originals, thumbnails and backups. You can move them somewhere else later under Settings →
+				Storage; if you restored a backup, point this at the bucket its photos were copied to.
 			</p>
 			<form
 				class="mt-8 grid gap-6"
@@ -269,11 +278,25 @@
 				<PasskeySettings passkeys={data.passkeys} />
 			</div>
 			<div class="mt-8 flex flex-wrap justify-end gap-2">
-				<Button href="/setup?step=site" variant="default">
+				<Button href="/setup?step=features" variant="default">
 					{data.passkeys.length ? 'Continue' : 'Skip for Now'}
 					<ArrowRight size={14} />
 				</Button>
 			</div>
+		{:else if data.step === 'features' && 'features' in data}
+			<h1 class="mt-[0.85rem] text-[2.4rem]">What you’ll use</h1>
+			<p class="muted mt-3 leading-[1.7]">
+				Galleries are always on. Turn off anything you won’t use, and it’s left out of the admin and
+				the site. Change your mind any time under Settings → Features.
+			</p>
+			<form class="mt-8 grid gap-8" method="POST" action="?/features" use:enhance={submit}>
+				<FeatureToggles bind:features />
+				<div class="flex flex-wrap justify-end gap-2">
+					<Button type="submit" disabled={busy} variant="default">
+						{#if busy}<span class="spinner"></span>{/if} Continue <ArrowRight size={14} />
+					</Button>
+				</div>
+			</form>
 		{:else if data.step === 'site' && 'site' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">About the site</h1>
 			<p class="muted mt-3 leading-[1.7]">All of this can be changed later under Settings.</p>
@@ -285,11 +308,18 @@
 						Shown in the header and page titles; its initials become the site’s icon.
 					</Field.Description>
 				</Field.Field>
-				<Field.Field>
-					<Field.Label for="ownerName">Your name</Field.Label>
-					<Input id="ownerName" name="ownerName" autocomplete="name" value={data.site.ownerName} />
-					<Field.Description>Put on the invoices you send.</Field.Description>
-				</Field.Field>
+				{#if data.features.invoices}
+					<Field.Field>
+						<Field.Label for="ownerName">Your name</Field.Label>
+						<Input
+							id="ownerName"
+							name="ownerName"
+							autocomplete="name"
+							value={data.site.ownerName}
+						/>
+						<Field.Description>Put on the invoices you send.</Field.Description>
+					</Field.Field>
+				{/if}
 				<Field.Field>
 					<Field.Label for="contactEmail">Contact email</Field.Label>
 					<Input
@@ -316,8 +346,8 @@
 		{:else if data.step === 'look' && 'look' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">How it looks</h1>
 			<p class="muted mt-3 leading-[1.7]">
-				Pick a theme. Fonts, colours and spacing can be fine-tuned under Appearance, and any album
-				can have a look of its own.
+				Pick a theme. Fonts, colours and spacing can be fine-tuned under Settings → Appearance, and
+				any album can have a look of its own.
 			</p>
 			<form class="mt-8 grid gap-6" method="POST" action="?/look" use:enhance={submit}>
 				<ThemePicker

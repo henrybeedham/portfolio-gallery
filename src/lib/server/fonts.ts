@@ -38,7 +38,7 @@ const BUNDLED: BundledFont[] = [
 	{ id: 'instrument-sans', name: 'Instrument Sans', category: 'sans' }
 ];
 
-export const DEFAULT_HEADING_FONT = 'playfair-display';
+export const DEFAULT_HEADING_FONT = 'lora';
 export const DEFAULT_BODY_FONT = 'inter';
 
 const FALLBACKS: Record<FontCategory, string> = {

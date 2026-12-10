@@ -45,7 +45,7 @@
 		const ok = await feedback.confirm({
 			title: `Restore the backup from ${formatDateTime(backup.createdAt)}?`,
 			message:
-				'Albums, jobs, invoices, settings and analytics go back to how they were then. Photos and videos added since stay on disk but drop out of their albums. What’s there now is backed up first.',
+				'Albums, settings and everything else in the admin go back to how they were then. Photos and videos added since stay on disk but drop out of their albums. What’s there now is backed up first.',
 			confirmLabel: 'Restore Backup',
 			danger: true
 		});
@@ -92,7 +92,7 @@
 
 <header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
-		<p class="eyebrow">Maintenance</p>
+		<p class="eyebrow">Settings</p>
 		<h1 class="mt-2 text-page-title">Backups</h1>
 	</div>
 	<div class="flex flex-wrap gap-2">
@@ -126,7 +126,7 @@
 
 <div class="muted mb-8 grid max-w-[68ch] gap-3 leading-[1.7]">
 	<p>
-		The database (albums, jobs, invoices, settings and analytics) is backed up here automatically
+		The database (albums, settings and everything else in the admin) is backed up here automatically
 		before every update, and the last ten of those are kept. Photos and videos aren’t in these
 		backups.
 	</p>

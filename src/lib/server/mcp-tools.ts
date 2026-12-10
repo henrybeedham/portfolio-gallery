@@ -56,7 +56,8 @@ import {
 	reorderSections,
 	updateSection
 } from './sections.js';
-import { getSettings, defaultExpiresAt } from './settings.js';
+import { getSettings, defaultExpiresAt, featureOn } from './settings.js';
+import type { Feature, Features } from '#lib/features.js';
 import { lastUpdateStatus, type UpdateStatus } from './updates.js';
 import { formatMoney } from '#lib/money.js';
 import { sortAdminPhotos } from '#lib/sort.js';
@@ -92,6 +93,8 @@ export interface Tool {
 		openWorldHint?: boolean;
 	};
 	run: (args: Args, context: ToolContext) => unknown;
+	/** Offered only while these features are on (Settings → Features). */
+	features?: Feature[];
 }
 
 /* ------------------------------------------------------------------ arguments */
@@ -410,52 +413,74 @@ export const TOOLS: Tool[] = [
 		annotations: read,
 		run: async (_args, { origin }) => {
 			const data = await dashboard();
+			const { jobs, invoices } = getSettings().features;
+			const attention = {
+				...(invoices
+					? {
+							overdueInvoices: data.attention.overdue.map((invoice) => ({
+								id: invoice.id,
+								number: invoice.number,
+								billTo: invoice.billToName,
+								total: money(invoice.total),
+								dueDate: invoice.dueDate
+							}))
+						}
+					: {}),
+				...(jobs
+					? {
+							jobsToDeliver: data.attention.deliver.map((job) => ({
+								id: job.id,
+								title: job.title,
+								startsAt: job.startsAt,
+								albums: job.albums.map((album) => album.title)
+							}))
+						}
+					: {}),
+				...(jobs && invoices
+					? {
+							jobsToInvoice: data.attention.invoice.map((job) => ({
+								id: job.id,
+								title: job.title,
+								startsAt: job.startsAt,
+								payment: job.payment
+							}))
+						}
+					: {}),
+				galleriesNotOpened: data.attention.unopened.map((album) => ({
+					id: album.id,
+					title: album.title,
+					url: `${origin}/${album.slug}`,
+					publishedAt: album.publishedAt
+				}))
+			};
 			return {
 				today: todayIso(),
-				needsAttention: {
-					overdueInvoices: data.attention.overdue.map((invoice) => ({
-						id: invoice.id,
-						number: invoice.number,
-						billTo: invoice.billToName,
-						total: money(invoice.total),
-						dueDate: invoice.dueDate
-					})),
-					jobsToDeliver: data.attention.deliver.map((job) => ({
-						id: job.id,
-						title: job.title,
-						startsAt: job.startsAt,
-						albums: job.albums.map((album) => album.title)
-					})),
-					jobsToInvoice: data.attention.invoice.map((job) => ({
-						id: job.id,
-						title: job.title,
-						startsAt: job.startsAt,
-						payment: job.payment
-					})),
-					galleriesNotOpened: data.attention.unopened.map((album) => ({
-						id: album.id,
-						title: album.title,
-						url: `${origin}/${album.slug}`,
-						publishedAt: album.publishedAt
-					}))
-				},
-				comingUp: data.comingUp.map((job) => ({
-					id: job.id,
-					title: job.title,
-					client: job.client,
-					startsAt: job.startsAt,
-					endsAt: job.endsAt,
-					location: job.location,
-					status: job.status
-				})),
-				money: {
-					outstanding: money(data.money.outstanding),
-					unpaidInvoices: data.money.unpaidCount,
-					overdue: money(data.money.overdue),
-					paidThisMonth: money(data.money.paidThisMonth),
-					paidThisTaxYear: money(data.money.paidThisTaxYear),
-					taxYear: data.money.taxYear
-				},
+				needsAttention: attention,
+				...(jobs
+					? {
+							comingUp: data.comingUp.map((job) => ({
+								id: job.id,
+								title: job.title,
+								client: job.client,
+								startsAt: job.startsAt,
+								endsAt: job.endsAt,
+								location: job.location,
+								status: job.status
+							}))
+						}
+					: {}),
+				...(invoices
+					? {
+							money: {
+								outstanding: money(data.money.outstanding),
+								unpaidInvoices: data.money.unpaidCount,
+								overdue: money(data.money.overdue),
+								paidThisMonth: money(data.money.paidThisMonth),
+								paidThisTaxYear: money(data.money.paidThisTaxYear),
+								taxYear: data.money.taxYear
+							}
+						}
+					: {}),
 				galleryActivity: {
 					lastSevenDays: data.activity.week,
 					sevenDaysBefore: data.activity.previousWeek,
@@ -534,9 +559,13 @@ export const TOOLS: Tool[] = [
 				})),
 				photosWithoutSection: photos.filter((photo) => !photo.section).length,
 				tags: await albumTags(album.id),
-				jobs: (await listBookings())
-					.filter((job) => job.albums.some((ref) => ref.id === album.id))
-					.map((job) => ({ id: job.id, title: job.title, startsAt: job.startsAt })),
+				...(featureOn('jobs')
+					? {
+							jobs: (await listBookings())
+								.filter((job) => job.albums.some((ref) => ref.id === album.id))
+								.map((job) => ({ id: job.id, title: job.title, startsAt: job.startsAt }))
+						}
+					: {}),
 				audience: await albumAudience(album.id)
 			};
 		}
@@ -597,6 +626,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'list_jobs',
+		features: ['jobs'],
 		title: 'List jobs',
 		description:
 			'Photography jobs (shoots), in date order, with their client, status, fee and payment, invoices and linked albums.',
@@ -635,6 +665,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'get_job',
+		features: ['jobs'],
 		title: 'Get job',
 		description: 'One job in full.',
 		inputSchema: {
@@ -647,6 +678,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'list_invoices',
+		features: ['invoices'],
 		title: 'List invoices',
 		description:
 			'Invoices, newest first. Money is in pence, with a formatted copy. “outstanding” is unpaid and overdue together.',
@@ -696,6 +728,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'get_invoice',
+		features: ['invoices'],
 		title: 'Get invoice',
 		description:
 			'One invoice in full, with its line items. The PDF is at pdfUrl, for someone signed in to the admin.',
@@ -736,6 +769,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'list_enquiries',
+		features: ['enquiries'],
 		title: 'List enquiries',
 		description: 'Enquiries sent from the homepage form, newest first.',
 		inputSchema: {
@@ -765,6 +799,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'list_billing_addresses',
+		features: ['invoices'],
 		title: 'List billing addresses',
 		description: 'The billing addresses jobs and invoices can use.',
 		inputSchema: { type: 'object', properties: {} },
@@ -773,6 +808,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'get_analytics',
+		features: ['analytics'],
 		title: 'Get analytics',
 		description:
 			'The analytics page for a period: income by month and stage, top clients, gallery views and downloads, where visits come from and on what device, delivery engagement, favourite photos, homepage traffic and enquiry rate, the enquiry funnel, how far ahead jobs are booked, busiest months and weekdays, earnings per hour and returning clients. Money is in pence. Academic years start in September.',
@@ -825,7 +861,7 @@ export const TOOLS: Tool[] = [
 				...result.input,
 				expiresAt: args.expiresAt === undefined ? defaultExpiresAt() : result.input.expiresAt
 			});
-			const job = integer(args, 'job');
+			const job = featureOn('jobs') ? integer(args, 'job') : undefined;
 			if (job && (await getBooking(job))) await linkAlbum(job, id);
 			return albumResult((await getAlbumById(id))!, origin);
 		}
@@ -987,6 +1023,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'create_job',
+		features: ['jobs'],
 		title: 'Create job',
 		description:
 			'Adds a photography job. Its fee comes from invoices: use create_invoice for that.',
@@ -1000,6 +1037,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'update_job',
+		features: ['jobs'],
 		title: 'Update job',
 		description: 'Changes a job. Only the fields given change. Cancel one with status “cancelled”.',
 		inputSchema: {
@@ -1018,6 +1056,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'link_album_to_job',
+		features: ['jobs'],
 		title: 'Link album to job',
 		description:
 			'Links an album to a job (the job is marked delivered once the album is public with photos), or unlinks it.',
@@ -1037,6 +1076,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'create_invoice',
+		features: ['invoices'],
 		title: 'Create invoice',
 		description:
 			'Makes an invoice, filled in from the invoice settings and its jobs (billing address, hours at the usual rate). It’s a draft unless draft is false: a draft holds the expected fee and isn’t sent. Issue it with issue_invoice. Rates are in pounds.',
@@ -1096,9 +1136,10 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'issue_invoice',
+		features: ['invoices'],
 		title: 'Issue invoice',
 		description:
-			'Marks a draft invoice as sent: it’s dated today and its due date is set. This doesn’t email anyone; send the PDF yourself.',
+			'Marks a draft invoice as sent: it’s dated today. Its due date stays as it was (there’s no default). This doesn’t email anyone; send the PDF yourself.',
 		inputSchema: {
 			type: 'object',
 			properties: { invoice: { type: 'integer' } },
@@ -1114,6 +1155,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'mark_invoice_paid',
+		features: ['invoices'],
 		title: 'Mark invoice paid',
 		description:
 			'Records an issued invoice as paid (today, or on date), or with paid false, as unpaid.',
@@ -1138,6 +1180,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'update_invoice_notes',
+		features: ['invoices'],
 		title: 'Update invoice notes',
 		description: 'Changes the notes printed on an invoice that hasn’t been paid.',
 		inputSchema: {
@@ -1163,6 +1206,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'update_enquiry',
+		features: ['enquiries'],
 		title: 'Update enquiry',
 		description: 'Marks an enquiry read or unread, or archives it.',
 		inputSchema: {
@@ -1187,6 +1231,7 @@ export const TOOLS: Tool[] = [
 	},
 	{
 		name: 'make_job_from_enquiry',
+		features: ['enquiries', 'jobs'],
 		title: 'Make job from enquiry',
 		description:
 			'Makes a tentative job from an enquiry, with their name, date, place and message, and links them. An enquiry that already has a job returns that one.',
@@ -1203,3 +1248,17 @@ export const TOOLS: Tool[] = [
 		}
 	}
 ];
+
+/**
+ * The tools on offer with these features on: the others are left out, and so is create_album's
+ * job without Jobs.
+ */
+export function availableTools(features: Features): Tool[] {
+	return TOOLS.filter((tool) => (tool.features ?? []).every((feature) => features[feature])).map(
+		(tool) => {
+			if (tool.name !== 'create_album' || features.jobs) return tool;
+			const { job: _job, ...properties } = tool.inputSchema.properties ?? {};
+			return { ...tool, inputSchema: { ...tool.inputSchema, properties } };
+		}
+	);
+}

@@ -19,5 +19,8 @@
 			? 'The gallery or photo you were looking for may have moved or is no longer available.'
 			: page.error?.message}
 	</p>
+	{#if page.error?.reference}
+		<p class="subtle text-[0.8rem]">Reference {page.error.reference}</p>
+	{/if}
 	<Button href="/">Return home</Button>
 </main>

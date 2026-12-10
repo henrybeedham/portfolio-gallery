@@ -7,6 +7,7 @@ import {
 	setEnquiryRead
 } from '#lib/server/enquiries.js';
 import { requireAdmin } from '#lib/server/guard.js';
+import { featureOn } from '#lib/server/settings.js';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -23,6 +24,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			await setEnquiryArchived(id, !!body.value);
 			return Response.json({ ok: true });
 		case 'make-job':
+			if (!featureOn('jobs')) error(404, 'Jobs are turned off under Settings → Features.');
 			return Response.json({ bookingId: await makeJobFromEnquiry(id) });
 		case 'delete':
 			await deleteEnquiry(id);

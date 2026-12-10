@@ -11,13 +11,7 @@
 	import StateBadge from '#lib/components/admin/StateBadge.svelte';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { formatMoney } from '#lib/money.js';
-	import {
-		formatShortDay,
-		invoiceDueDate,
-		invoiceLabel,
-		lastShootDay,
-		todayIso
-	} from '#lib/utils.js';
+	import { formatShortDay, invoiceLabel } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -30,14 +24,13 @@
 	const pdfUrl = $derived(`/admin/api/invoices/${invoice.id}/pdf`);
 	let issuing = $state(false);
 
-	/** Sends a draft: the server dates it today and works out the due date as for a new invoice. */
+	/** Sends a draft: the server dates it today. The due date is whatever the draft has. */
 	async function issue() {
 		if (editor?.isDirty() && !(await editor.save())) return;
-		const today = todayIso();
-		const due = invoiceDueDate(today, lastShootDay(data.linked), data.invoiceSettings);
+		const due = invoice.dueDate ? ` and due ${formatShortDay(invoice.dueDate)}` : '';
 		const ok = await feedback.confirm({
 			title: `Issue invoice ${label}?`,
-			message: `It’ll be dated today and due ${formatShortDay(due)}. You can still change the dates afterwards.`,
+			message: `It’ll be dated today${due}. You can still change the dates afterwards.`,
 			confirmLabel: 'Issue Invoice'
 		});
 		if (!ok) return;
@@ -103,7 +96,7 @@
 				{formatMoney(invoice.total)}
 				{#if !invoice.draft}· {invoice.imported ? 'dated' : 'issued'}
 					{formatShortDay(invoice.issueDate)}{/if}
-				{#each data.linked as job (job.id)}
+				{#each data.settings.features.jobs ? data.linked : [] as job (job.id)}
 					· <a href="/admin/jobs/{job.id}">{job.title}</a>
 				{/each}
 			</span>
@@ -152,6 +145,7 @@
 		clients={data.clients}
 		themes={data.themes}
 		settings={data.invoiceSettings}
+		linkJobs={data.settings.features.jobs}
 		onsaved={() => invalidate('admin:invoice')}
 	/>
 {/key}

@@ -565,6 +565,22 @@ function message(w, family, value) {
 	text(w, value, { size: 12, lines: 5, color: C.muted });
 }
 
+/**
+ * The widget a kind shows with the site's features: one whose feature is turned off shows the
+ * nearest that's on. The same as src/lib/widget-kinds.ts.
+ */
+function shownKind(kind, features) {
+	if (!features) return kind;
+	const { jobs, invoices } = features;
+	if (kind === 'jobs' && !jobs) return 'activity';
+	if (kind === 'money' && !invoices) return 'activity';
+	if (kind === 'todo' && !jobs && !invoices) return 'activity';
+	if (kind === 'overview' && !(jobs && invoices)) {
+		return jobs ? 'jobs' : invoices ? 'money' : 'activity';
+	}
+	return kind;
+}
+
 /** Builds a widget. `parameter` is “<kind> [theme]”. */
 async function build(family, parameter, result) {
 	const [kindWord, themeWord] = (parameter ?? '').trim().toLowerCase().split(/\s+/);
@@ -588,7 +604,7 @@ async function build(family, parameter, result) {
 		w.backgroundColor = C.bg;
 		w.setPadding(14, 15, 12, 15);
 	}
-	widgets[kind](w, result.data, family);
+	widgets[shownKind(kind, result.data.features)](w, result.data, family);
 
 	if (result.stale && !isLock(family)) {
 		w.addSpacer(2);

@@ -10,9 +10,7 @@ const defaultInvoiceSettings: InvoiceSettings = {
 	notes: 'Thanks very much :)',
 	itemDescription: 'Photography Services (Hourly)',
 	hourlyRate: 6000,
-	style: 'paper',
-	paymentTermsDays: 30,
-	dueOnShootDate: true
+	style: 'paper'
 };
 
 /** The stored `invoicing` settings row (JSON) over the defaults. */

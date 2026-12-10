@@ -404,3 +404,33 @@ export const ephemeral = pgTable(
 	},
 	(t) => [index('ephemeral_expires').on(t.expires_at)]
 );
+
+/**
+ * Errors the app ran into, on the server or in visitors' browsers, one row per kind of error
+ * (errors.ts), shown under Settings → Errors. Left out of backups, like `ephemeral`.
+ */
+export const error_reports = pgTable(
+	'error_reports',
+	{
+		id: id(),
+		/** What makes two errors the same kind: where it came from, its message and first frame. */
+		fingerprint: text().notNull(),
+		/** `server` or `browser`. */
+		source: text().notNull(),
+		name: text().notNull().default('Error'),
+		message: text().notNull(),
+		stack: text().notNull().default(''),
+		/** The page or endpoint of the latest one. */
+		path: text().notNull().default(''),
+		method: text().notNull().default(''),
+		user_agent: text().notNull().default(''),
+		count: integer().notNull().default(1),
+		first_seen: now(),
+		last_seen: now(),
+		resolved_at: text()
+	},
+	(t) => [
+		uniqueIndex('error_reports_fingerprint').on(t.fingerprint),
+		index('error_reports_last_seen').on(t.last_seen)
+	]
+);

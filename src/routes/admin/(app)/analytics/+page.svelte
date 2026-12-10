@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { navigating, page } from '$app/state';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
@@ -33,17 +34,23 @@
 		'Dec'
 	];
 
-	const TABS = [
-		{ id: 'income', label: 'Income' },
-		{ id: 'clients', label: 'Jobs & Clients' },
-		{ id: 'galleries', label: 'Galleries' },
-		{ id: 'portfolio', label: 'Portfolio' }
-	];
+	/** Income needs Invoices, and Jobs & Clients needs Jobs (Settings → Features). */
+	const features = $derived(data.settings.features);
+	const TABS = $derived(
+		[
+			{ id: 'income', label: 'Income', on: features.invoices },
+			{ id: 'clients', label: features.invoices ? 'Jobs & Clients' : 'Jobs', on: features.jobs },
+			{ id: 'galleries', label: 'Galleries', on: true },
+			{ id: 'portfolio', label: 'Portfolio', on: true }
+		].filter((item) => item.on)
+	);
 	// ?tab=galleries opens a tab directly, as from the dashboard.
 	let tab = $state(
-		TABS.some((item) => item.id === page.url.searchParams.get('tab'))
-			? page.url.searchParams.get('tab')!
-			: 'income'
+		untrack(() =>
+			TABS.some((item) => item.id === page.url.searchParams.get('tab'))
+				? page.url.searchParams.get('tab')!
+				: TABS[0].id
+		)
 	);
 
 	const audience = $derived(data.audience);
@@ -113,7 +120,10 @@
 				long: `${short} ${y}`,
 				sub: m === 1 || index === 0 ? String(y) : '',
 				values: { views: month.views },
-				note: month.enquiries ? plural(month.enquiries, 'enquiry', 'enquiries') : undefined
+				note:
+					features.enquiries && month.enquiries
+						? plural(month.enquiries, 'enquiry', 'enquiries')
+						: undefined
 			};
 		})
 	);
@@ -141,7 +151,7 @@
 			sub: month.year,
 			values: month.values,
 			muted: month.future,
-			note: month.jobs ? plural(month.jobs, 'job') : undefined
+			note: features.jobs && month.jobs ? plural(month.jobs, 'job') : undefined
 		}))
 	);
 
@@ -249,278 +259,317 @@
 			{/each}
 		</Tabs.List>
 
-		<Tabs.Content value="income" class="grid gap-6">
-			<section class={statClass.strip}>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Earned</span>
-					<strong class={statClass.value}>{pounds(stats.paid)}</strong>
-					{#if delta}
-						<span
-							class={[
-								'inline-flex items-center gap-[0.3rem] text-[0.78rem]',
-								delta.change > 0
-									? 'text-success'
-									: delta.change < 0
-										? 'text-destructive'
-										: 'text-subtle'
-							]}
-						>
-							{#if delta.change > 0}<TrendingUp size={13} />{:else if delta.change < 0}<TrendingDown
-									size={13}
-								/>{/if}
-							{delta.change === 0
-								? 'Same as'
-								: `${delta.change > 0 ? '+' : '−'}${pounds(Math.abs(delta.change))} vs`}
-							{delta.label}
+		{#if features.invoices}
+			<Tabs.Content value="income" class="grid gap-6">
+				<section class={statClass.strip}>
+					<div class={statClass.stat}>
+						<span class="eyebrow">Earned</span>
+						<strong class={statClass.value}>{pounds(stats.paid)}</strong>
+						{#if delta}
+							<span
+								class={[
+									'inline-flex items-center gap-[0.3rem] text-[0.78rem]',
+									delta.change > 0
+										? 'text-success'
+										: delta.change < 0
+											? 'text-destructive'
+											: 'text-subtle'
+								]}
+							>
+								{#if delta.change > 0}<TrendingUp
+										size={13}
+									/>{:else if delta.change < 0}<TrendingDown size={13} />{/if}
+								{delta.change === 0
+									? 'Same as'
+									: `${delta.change > 0 ? '+' : '−'}${pounds(Math.abs(delta.change))} vs`}
+								{delta.label}
+							</span>
+						{/if}
+					</div>
+					<div class={statClass.stat}>
+						<span class="eyebrow">Awaiting payment</span>
+						<strong class={statClass.value}>{pounds(stats.invoiced)}</strong>
+						<span class={statClass.note}>Invoiced, not yet paid</span>
+					</div>
+					<div class={statClass.stat}>
+						<span class="eyebrow">Booked</span>
+						<strong class={statClass.value}>{pounds(stats.booked)}</strong>
+						<span class={statClass.note}>
+							{features.jobs
+								? [
+										plural(stats.jobs, 'job'),
+										stats.tentative && `${pounds(stats.tentative)} tentative`
+									]
+										.filter(Boolean)
+										.join(' · ')
+								: 'Draft invoices, not sent'}
 						</span>
+					</div>
+					{#if features.jobs}
+						<div class={statClass.stat}>
+							<span class="eyebrow">Average job</span>
+							<strong class={statClass.value}>{stats.jobs ? pounds(stats.averageJob) : '—'}</strong>
+							<span class={statClass.note}>Confirmed jobs</span>
+						</div>
 					{/if}
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Awaiting payment</span>
-					<strong class={statClass.value}>{pounds(stats.invoiced)}</strong>
-					<span class={statClass.note}>Invoiced, not yet paid</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Booked</span>
-					<strong class={statClass.value}>{pounds(stats.booked)}</strong>
-					<span class={statClass.note}>
-						{[plural(stats.jobs, 'job'), stats.tentative && `${pounds(stats.tentative)} tentative`]
-							.filter(Boolean)
-							.join(' · ')}
-					</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Average job</span>
-					<strong class={statClass.value}>{stats.jobs ? pounds(stats.averageJob) : '—'}</strong>
-					<span class={statClass.note}>Confirmed jobs</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Time to get paid</span>
-					<strong class={statClass.value}>
-						{stats.daysToPayment === null ? '—' : plural(stats.daysToPayment, 'day')}
-					</strong>
-					<span class={statClass.note}>Average, invoice to payment</span>
-				</div>
-			</section>
-
-			<Card.Root tag="section" variant="panel">
-				<Card.Header>
-					<div>
-						<h2>Income by month</h2>
-						<p class="hint">By shoot date. Invoices without a job count from their invoice date.</p>
+					<div class={statClass.stat}>
+						<span class="eyebrow">Time to get paid</span>
+						<strong class={statClass.value}>
+							{stats.daysToPayment === null ? '—' : plural(stats.daysToPayment, 'day')}
+						</strong>
+						<span class={statClass.note}>Average, invoice to payment</span>
 					</div>
-				</Card.Header>
-				<Card.Content>
-					<ColumnChart
-						label="Income by month"
-						{series}
-						{columns}
-						format={formatMoney}
-						axisFormat={pounds}
-						empty="No jobs or invoices in this period yet."
-					/>
-				</Card.Content>
-			</Card.Root>
+				</section>
 
-			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
-				<Card.Root tag="section" variant="panel">
-					<Card.Header>
-						<h2>Top clients</h2>
-					</Card.Header>
-					<Card.Content>
-						<BarList
-							label="Income by client"
-							items={info.byClient}
-							format={pounds}
-							empty="No income in this period yet."
-						/>
-					</Card.Content>
-				</Card.Root>
-				<Card.Root tag="section" variant="panel">
-					<Card.Header>
-						<h2>Billed to</h2>
-					</Card.Header>
-					<Card.Content>
-						<BarList
-							label="Income by billing address"
-							items={info.byBilling}
-							format={pounds}
-							empty="No income in this period yet."
-						/>
-					</Card.Content>
-				</Card.Root>
-			</div>
-		</Tabs.Content>
-
-		<Tabs.Content value="clients" class="grid gap-6">
-			<section class={statClass.strip}>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Per hour</span>
-					<strong class={statClass.value}>
-						{business.hourly.rate === null ? '—' : pounds(business.hourly.rate)}
-					</strong>
-					<span class={statClass.note}>
-						{business.hourly.jobs
-							? `Over ${plural(business.hourly.jobs, 'job')} with times and a fee`
-							: 'Jobs need an end time and a fee'}
-					</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Returning clients</span>
-					<strong class={statClass.value}>{percent(business.clients.returningShare)}</strong>
-					<span class={statClass.note}>
-						Of income · {business.clients.returning} of {plural(business.clients.clients, 'client')}
-					</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Booked ahead</span>
-					<strong class={statClass.value}>
-						{business.leadTime.medianDays === null
-							? '—'
-							: plural(business.leadTime.medianDays, 'day')}
-					</strong>
-					<span class={statClass.note}>Typical time from adding a job to the shoot</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Enquiries that go ahead</span>
-					<strong class={statClass.value}>{conversion === null ? '—' : `${conversion}%`}</strong>
-					<span class={statClass.note}>
-						{business.enquiries.received
-							? `${business.enquiries.confirmed} of ${plural(business.enquiries.received, 'enquiry', 'enquiries')}`
-							: 'No enquiries in this period'}
-					</span>
-				</div>
-			</section>
-
-			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
 						<div>
-							<h2>Enquiries</h2>
+							<h2>Income by month</h2>
 							<p class="hint">
-								Enquiries received in this period, and how far each got.
-								{#if business.enquiries.hoursToRead !== null}
-									Typically opened {duration(business.enquiries.hoursToRead).toLowerCase()} after arriving.
-								{/if}
-								{#if business.enquiries.value}
-									The jobs they became are worth {pounds(business.enquiries.value)}.
-								{/if}
+								{features.jobs
+									? 'By shoot date. Invoices without a job count from their invoice date.'
+									: 'By invoice date.'}
 							</p>
-						</div>
-					</Card.Header>
-					<Card.Content>
-						<BarList
-							label="Enquiries and what came of them"
-							items={funnel}
-							format={count}
-							shares={false}
-							empty="No enquiries in this period."
-						/>
-					</Card.Content>
-				</Card.Root>
-				<Card.Root tag="section" variant="panel">
-					<Card.Header>
-						<div>
-							<h2>How far ahead</h2>
-							<p class="hint">
-								From the day a job was added to its date. Jobs added afterwards are left out.
-							</p>
-						</div>
-					</Card.Header>
-					<Card.Content>
-						<BarList
-							label="How far ahead jobs are booked"
-							items={business.leadTime.buckets}
-							format={(n) => plural(n, 'job')}
-							empty="No jobs booked ahead in this period."
-						/>
-					</Card.Content>
-				</Card.Root>
-			</div>
-
-			<Card.Root tag="section" variant="panel">
-				<Card.Header>
-					<div>
-						<h2>Busiest times</h2>
-						<p class="hint">Confirmed jobs in this period, by month and by day of the week.</p>
-					</div>
-				</Card.Header>
-				<Card.Content>
-					<div class="grid gap-8 min-[1000px]:grid-cols-[1fr_1fr]">
-						<div>
-							<h3 class="mb-3 font-sans label-caps text-subtle">By month</h3>
-							<ColumnChart
-								label="Jobs by month of the year"
-								series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-1)' }]}
-								columns={monthColumns}
-								format={(n) => plural(n, 'job')}
-								axisFormat={count}
-								height={220}
-								empty="No jobs in this period."
-							/>
-						</div>
-						<div>
-							<h3 class="mb-3 font-sans label-caps text-subtle">By day of the week</h3>
-							<ColumnChart
-								label="Jobs by day of the week"
-								series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-2)' }]}
-								columns={weekdayColumns}
-								format={(n) => plural(n, 'job')}
-								axisFormat={count}
-								height={220}
-								empty="No jobs in this period."
-							/>
-						</div>
-					</div>
-				</Card.Content>
-			</Card.Root>
-
-			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
-				<Card.Root tag="section" variant="panel">
-					<Card.Header>
-						<div>
-							<h2>Per hour, by client</h2>
-							<p class="hint">
-								{business.hourly.hours
-									? `${business.hourly.hours} hours of work with a fee in this period.`
-									: 'Give jobs an end time to see what they earn per hour.'}
-							</p>
-						</div>
-					</Card.Header>
-					<Card.Content>
-						<BarList
-							label="Earnings per hour by client"
-							items={business.hourly.byClient}
-							format={(n) => `${pounds(n)}/h`}
-							shares={false}
-							empty="No jobs with both times and a fee in this period."
-						/>
-					</Card.Content>
-				</Card.Root>
-				<Card.Root tag="section" variant="panel">
-					<Card.Header>
-						<div>
-							<h2>New and returning clients</h2>
-							<p class="hint">Clients each academic year, all time. Matched by client name.</p>
 						</div>
 					</Card.Header>
 					<Card.Content>
 						<ColumnChart
-							label="New and returning clients by academic year"
-							series={[
-								{ key: 'new', label: 'New', color: 'var(--viz-2)' },
-								{ key: 'returning', label: 'Returning', color: 'var(--viz-1)' }
-							]}
-							columns={clientColumns}
-							format={(n) => plural(n, 'client')}
-							axisFormat={count}
-							height={220}
-							empty="No confirmed jobs yet."
+							label="Income by month"
+							{series}
+							{columns}
+							format={formatMoney}
+							axisFormat={pounds}
+							empty={features.jobs
+								? 'No jobs or invoices in this period yet.'
+								: 'No invoices in this period yet.'}
 						/>
 					</Card.Content>
 				</Card.Root>
-			</div>
-		</Tabs.Content>
+
+				<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
+					<Card.Root tag="section" variant="panel">
+						<Card.Header>
+							<h2>Top clients</h2>
+						</Card.Header>
+						<Card.Content>
+							<BarList
+								label="Income by client"
+								items={info.byClient}
+								format={pounds}
+								empty="No income in this period yet."
+							/>
+						</Card.Content>
+					</Card.Root>
+					<Card.Root tag="section" variant="panel">
+						<Card.Header>
+							<h2>Billed to</h2>
+						</Card.Header>
+						<Card.Content>
+							<BarList
+								label="Income by billing address"
+								items={info.byBilling}
+								format={pounds}
+								empty="No income in this period yet."
+							/>
+						</Card.Content>
+					</Card.Root>
+				</div>
+			</Tabs.Content>
+		{/if}
+
+		{#if features.jobs}
+			<Tabs.Content value="clients" class="grid gap-6">
+				<section class={statClass.strip}>
+					{#if features.invoices}
+						<div class={statClass.stat}>
+							<span class="eyebrow">Per hour</span>
+							<strong class={statClass.value}>
+								{business.hourly.rate === null ? '—' : pounds(business.hourly.rate)}
+							</strong>
+							<span class={statClass.note}>
+								{business.hourly.jobs
+									? `Over ${plural(business.hourly.jobs, 'job')} with times and a fee`
+									: 'Jobs need an end time and a fee'}
+							</span>
+						</div>
+						<div class={statClass.stat}>
+							<span class="eyebrow">Returning clients</span>
+							<strong class={statClass.value}>{percent(business.clients.returningShare)}</strong>
+							<span class={statClass.note}>
+								Of income · {business.clients.returning} of {plural(
+									business.clients.clients,
+									'client'
+								)}
+							</span>
+						</div>
+					{:else}
+						<div class={statClass.stat}>
+							<span class="eyebrow">Returning clients</span>
+							<strong class={statClass.value}>{count(business.clients.returning)}</strong>
+							<span class={statClass.note}>
+								Of {plural(business.clients.clients, 'client')} in this period
+							</span>
+						</div>
+					{/if}
+					<div class={statClass.stat}>
+						<span class="eyebrow">Booked ahead</span>
+						<strong class={statClass.value}>
+							{business.leadTime.medianDays === null
+								? '—'
+								: plural(business.leadTime.medianDays, 'day')}
+						</strong>
+						<span class={statClass.note}>Typical time from adding a job to the shoot</span>
+					</div>
+					{#if features.enquiries}
+						<div class={statClass.stat}>
+							<span class="eyebrow">Enquiries that go ahead</span>
+							<strong class={statClass.value}>
+								{conversion === null ? '—' : `${conversion}%`}
+							</strong>
+							<span class={statClass.note}>
+								{business.enquiries.received
+									? `${business.enquiries.confirmed} of ${plural(business.enquiries.received, 'enquiry', 'enquiries')}`
+									: 'No enquiries in this period'}
+							</span>
+						</div>
+					{/if}
+				</section>
+
+				<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
+					{#if features.enquiries}
+						<Card.Root tag="section" variant="panel">
+							<Card.Header>
+								<div>
+									<h2>Enquiries</h2>
+									<p class="hint">
+										Enquiries received in this period, and how far each got.
+										{#if business.enquiries.hoursToRead !== null}
+											Typically opened {duration(business.enquiries.hoursToRead).toLowerCase()} after
+											arriving.
+										{/if}
+										{#if features.invoices && business.enquiries.value}
+											The jobs they became are worth {pounds(business.enquiries.value)}.
+										{/if}
+									</p>
+								</div>
+							</Card.Header>
+							<Card.Content>
+								<BarList
+									label="Enquiries and what came of them"
+									items={funnel}
+									format={count}
+									shares={false}
+									empty="No enquiries in this period."
+								/>
+							</Card.Content>
+						</Card.Root>
+					{/if}
+					<Card.Root tag="section" variant="panel">
+						<Card.Header>
+							<div>
+								<h2>How far ahead</h2>
+								<p class="hint">
+									From the day a job was added to its date. Jobs added afterwards are left out.
+								</p>
+							</div>
+						</Card.Header>
+						<Card.Content>
+							<BarList
+								label="How far ahead jobs are booked"
+								items={business.leadTime.buckets}
+								format={(n) => plural(n, 'job')}
+								empty="No jobs booked ahead in this period."
+							/>
+						</Card.Content>
+					</Card.Root>
+				</div>
+
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>Busiest times</h2>
+							<p class="hint">Confirmed jobs in this period, by month and by day of the week.</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<div class="grid gap-8 min-[1000px]:grid-cols-[1fr_1fr]">
+							<div>
+								<h3 class="mb-3 font-sans label-caps text-subtle">By month</h3>
+								<ColumnChart
+									label="Jobs by month of the year"
+									series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-1)' }]}
+									columns={monthColumns}
+									format={(n) => plural(n, 'job')}
+									axisFormat={count}
+									height={220}
+									empty="No jobs in this period."
+								/>
+							</div>
+							<div>
+								<h3 class="mb-3 font-sans label-caps text-subtle">By day of the week</h3>
+								<ColumnChart
+									label="Jobs by day of the week"
+									series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-2)' }]}
+									columns={weekdayColumns}
+									format={(n) => plural(n, 'job')}
+									axisFormat={count}
+									height={220}
+									empty="No jobs in this period."
+								/>
+							</div>
+						</div>
+					</Card.Content>
+				</Card.Root>
+
+				<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
+					{#if features.invoices}
+						<Card.Root tag="section" variant="panel">
+							<Card.Header>
+								<div>
+									<h2>Per hour, by client</h2>
+									<p class="hint">
+										{business.hourly.hours
+											? `${business.hourly.hours} hours of work with a fee in this period.`
+											: 'Give jobs an end time to see what they earn per hour.'}
+									</p>
+								</div>
+							</Card.Header>
+							<Card.Content>
+								<BarList
+									label="Earnings per hour by client"
+									items={business.hourly.byClient}
+									format={(n) => `${pounds(n)}/h`}
+									shares={false}
+									empty="No jobs with both times and a fee in this period."
+								/>
+							</Card.Content>
+						</Card.Root>
+					{/if}
+					<Card.Root tag="section" variant="panel">
+						<Card.Header>
+							<div>
+								<h2>New and returning clients</h2>
+								<p class="hint">Clients each academic year, all time. Matched by client name.</p>
+							</div>
+						</Card.Header>
+						<Card.Content>
+							<ColumnChart
+								label="New and returning clients by academic year"
+								series={[
+									{ key: 'new', label: 'New', color: 'var(--viz-2)' },
+									{ key: 'returning', label: 'Returning', color: 'var(--viz-1)' }
+								]}
+								columns={clientColumns}
+								format={(n) => plural(n, 'client')}
+								axisFormat={count}
+								height={220}
+								empty="No confirmed jobs yet."
+							/>
+						</Card.Content>
+					</Card.Root>
+				</div>
+			</Tabs.Content>
+		{/if}
 
 		<Tabs.Content value="galleries" class="grid gap-6">
 			<section class={statClass.strip}>
@@ -742,23 +791,27 @@
 							: 'Recorded from now on'}
 					</span>
 				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Enquiries</span>
-					<strong class={statClass.value}>{count(audience.portfolio.enquiries)}</strong>
-					<span class={statClass.note}>From the homepage form</span>
-				</div>
-				<div class={statClass.stat}>
-					<span class="eyebrow">Enquiry rate</span>
-					<strong class={statClass.value}>{percent(audience.portfolio.conversion)}</strong>
-					<span class={statClass.note}>Enquiries per homepage view</span>
-				</div>
+				{#if features.enquiries}
+					<div class={statClass.stat}>
+						<span class="eyebrow">Enquiries</span>
+						<strong class={statClass.value}>{count(audience.portfolio.enquiries)}</strong>
+						<span class={statClass.note}>From the homepage form</span>
+					</div>
+					<div class={statClass.stat}>
+						<span class="eyebrow">Enquiry rate</span>
+						<strong class={statClass.value}>{percent(audience.portfolio.conversion)}</strong>
+						<span class={statClass.note}>Enquiries per homepage view</span>
+					</div>
+				{/if}
 			</section>
 
 			<Card.Root tag="section" variant="panel">
 				<Card.Header>
 					<div>
 						<h2>Homepage views</h2>
-						<p class="hint">By month, with the enquiries that came in.</p>
+						<p class="hint">
+							{features.enquiries ? 'By month, with the enquiries that came in.' : 'By month.'}
+						</p>
 					</div>
 				</Card.Header>
 				<Card.Content>

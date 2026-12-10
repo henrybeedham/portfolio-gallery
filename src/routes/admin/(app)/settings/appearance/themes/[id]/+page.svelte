@@ -137,7 +137,7 @@
 			});
 			dirty = false;
 			feedback.toast(result.warnings.length ? result.warnings.join(' ') : `Saved ${name}`);
-			await goto('/admin/appearance', { invalidateAll: true });
+			await goto('/admin/settings/appearance', { invalidateAll: true });
 		} catch (error) {
 			feedback.toast((error as Error).message, 'error');
 		} finally {
@@ -175,7 +175,7 @@
 	<title>{data.id ? `Edit ${start.name}` : 'New Theme'} — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<Button href="/admin/appearance" variant="link" class="mb-6">
+<Button href="/admin/settings/appearance" variant="link" class="mb-6">
 	<ArrowLeft size={14} /> Appearance
 </Button>
 
@@ -185,7 +185,7 @@
 		<h1 class="mt-2 text-page-title">{name.trim() || (data.id ? start.name : 'New Theme')}</h1>
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<Button href="/admin/appearance" variant="secondary" size="sm">Cancel</Button>
+		<Button href="/admin/settings/appearance" variant="secondary" size="sm">Cancel</Button>
 		<Button onclick={save} disabled={saving} variant="default" size="sm">
 			{#if saving}<span class="spinner"></span>{/if} Save Theme
 		</Button>
@@ -357,8 +357,8 @@
 						</div>
 					{/each}
 					<p class="hint">
-						Charts and job stages have sensible colours when left empty. Highlight is the colour of
-						solid buttons, labels and focus rings.
+						Charts{data.settings.features.jobs ? ' and job stages' : ''} have sensible colours when left
+						empty. Highlight is the colour of solid buttons, labels and focus rings.
 					</p>
 				{/if}
 			</Card.Root>

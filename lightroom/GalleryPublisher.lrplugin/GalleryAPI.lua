@@ -85,8 +85,10 @@ function API.listAlbums(settings)
 	return API.get(settings, '/api/lightroom/albums').albums or {}
 end
 
+--- The jobs to link a new album to, and whether the site has Jobs turned on at all.
 function API.listJobs(settings)
-	return API.get(settings, '/api/lightroom/jobs').jobs or {}
+	local response = API.get(settings, '/api/lightroom/jobs')
+	return response.jobs or {}, response.enabled ~= false
 end
 
 --- The album, or nil if it has been deleted on the site.

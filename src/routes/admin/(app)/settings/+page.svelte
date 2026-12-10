@@ -29,7 +29,7 @@
 	let showContactOnHome = $state(initial.showContactOnHome);
 	let defaultPublic = $state(initial.defaultPublic);
 	let defaultShowOnHome = $state(initial.defaultShowOnHome);
-	let enquiryForm = $state(initial.enquiryForm);
+	let errorNotifications = $state(initial.errorNotifications);
 	let featuredAlbumId = $state(String(initial.featuredAlbumId ?? ''));
 	let preview = $state<string | null>(null);
 	let fileInput = $state<HTMLInputElement>();
@@ -128,8 +128,8 @@
 </svelte:head>
 
 <header class="mb-8">
-	<p class="eyebrow">Configuration</p>
-	<h1 class="mt-2 text-page-title">Settings</h1>
+	<p class="eyebrow">Settings</p>
+	<h1 class="mt-2 text-page-title">General</h1>
 </header>
 
 <form
@@ -344,12 +344,6 @@
 					description="Displayed beneath the About section."
 					bind:checked={showContactOnHome}
 				/>
-				<Toggle
-					name="enquiryForm"
-					label="Show the enquiry form on the homepage"
-					description="Visitors can send you an enquiry from the About section. They arrive under Enquiries, and you’re notified the same way as for downloads."
-					bind:checked={enquiryForm}
-				/>
 			</Card.Root>
 		</Tabs.Content>
 
@@ -362,11 +356,29 @@
 				<Card.Header>
 					<h2>Push notifications</h2>
 					<p class="hint">
-						Alerts on your phone or computer when clients download photos or full albums, or send an
-						enquiry. Each device is turned on from that device.
+						Alerts on your phone or computer when clients download photos or full albums{data
+							.settings.features.enquiries
+							? ', or send an enquiry'
+							: ''}. Each device is turned on from that device.
 					</p>
 				</Card.Header>
 				<PushSettings publicKey={data.push.publicKey} devices={data.push.devices} />
+			</Card.Root>
+
+			<Card.Root tag="section" id="error-alerts">
+				<Card.Header>
+					<h2>Errors</h2>
+					<p class="hint">
+						When something goes wrong on the site, it’s listed under
+						<a href="/admin/settings/errors">Settings → Errors</a>.
+					</p>
+				</Card.Header>
+				<Toggle
+					name="errorNotifications"
+					label="Notify me about errors"
+					description="The first time each kind of error happens, and if one comes back after you’ve marked it fixed. At most a few an hour."
+					bind:checked={errorNotifications}
+				/>
 			</Card.Root>
 
 			<Card.Root tag="section" id="discord">
@@ -471,7 +483,7 @@
 					/>
 					<Field.Description>
 						Albums following the site change with it. Each album can pick its own. The site’s theme
-						is set under <a href="/admin/appearance">Appearance</a>.
+						is set under <a href="/admin/settings/appearance">Appearance</a>.
 					</Field.Description>
 				</Field.Field>
 				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">

@@ -261,20 +261,6 @@ export function addDays(day: string, days: number): string {
 	return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
 
-/**
- * When an invoice issued on `issueDate` is due: the shoot date if it's still ahead and you've asked
- * for that, otherwise after your payment terms.
- */
-export function invoiceDueDate(
-	issueDate: string,
-	shootDay: string | null | undefined,
-	terms: { dueOnShootDate: boolean; paymentTermsDays: number }
-): string {
-	return terms.dueOnShootDate && shootDay && shootDay >= issueDate
-		? shootDay
-		: addDays(issueDate, terms.paymentTermsDays);
-}
-
 /** Records imported from a job's “paid” tick can have no number. */
 export function invoiceLabel(number: string): string {
 	return number || 'No number';
@@ -316,15 +302,6 @@ export function jobEndFromHours(startsAt: string | null | undefined, hours: numb
 	const minutes = Math.round(hours * 60);
 	if (minutes <= 0 || minutes >= 24 * 60) return null;
 	return new Date(Date.parse(`${startsAt}Z`) + minutes * 60_000).toISOString().slice(0, 16);
-}
-
-/** The latest shoot date among an invoice's jobs, which its due date follows. */
-export function lastShootDay(jobs: { startsAt: string | null }[]): string | undefined {
-	return jobs
-		.map((job) => job.startsAt?.slice(0, 10))
-		.filter((day): day is string => !!day)
-		.sort()
-		.at(-1);
 }
 
 /** “Tue 8 Dec 2026” and “18:15” (or “18:15–23:00”) from naive local YYYY-MM-DDTHH:mm values. */

@@ -1,9 +1,13 @@
-/** What the admin dashboard shows: what needs doing, what's coming up, money and gallery activity. */
+/**
+ * What the admin dashboard shows: what needs doing, what's coming up, money and gallery activity.
+ * Jobs and money are left out when their features are off (Settings → Features).
+ */
 import { all, get } from './db.js';
 import { getStats, listAdminAlbums } from './albums.js';
 import { unopenedGalleries } from './audience.js';
 import { listBookings } from './bookings.js';
 import { listInvoices } from './invoices.js';
+import { getSettings } from './settings.js';
 import { taxYearLabel, taxYearOf } from './tax-year.js';
 import { addDays, todayIso } from '#lib/utils.js';
 
@@ -28,8 +32,9 @@ async function activityBetween(from: string, to: string): Promise<Activity> {
 
 export async function dashboard() {
 	const today = todayIso();
-	const bookings = await listBookings();
-	const invoices = await listInvoices();
+	const features = getSettings().features;
+	const bookings = features.jobs ? await listBookings() : [];
+	const invoices = features.invoices ? await listInvoices() : [];
 	const confirmed = bookings.filter((b) => b.status === 'confirmed');
 	const confirmedPast = confirmed.filter((b) => !b.upcoming);
 
@@ -64,7 +69,9 @@ export async function dashboard() {
 			overdue,
 			deliver: confirmedPast.filter((b) => !b.delivered),
 			// Upcoming jobs too: invoices often go out before the shoot. Matches the jobs list's filter.
-			invoice: confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft'),
+			invoice: features.invoices
+				? confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft')
+				: [],
 			// Delivered a few days ago and nobody has opened them: worth checking the link arrived.
 			unopened: await unopenedGalleries()
 		},
