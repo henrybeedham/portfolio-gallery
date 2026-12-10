@@ -40,7 +40,8 @@ export function startJob<T>(options: {
 	items: T[];
 	concurrency?: number;
 	worker: (item: T) => Promise<void>;
-	onFinish?: () => void;
+	/** Runs once every item has been tried, with how it went. */
+	onFinish?: (job: JobStatus) => void | Promise<void>;
 }): JobStatus {
 	prune();
 	const job: Job = {
@@ -75,7 +76,9 @@ export function startJob<T>(options: {
 	};
 
 	void Promise.all(Array.from({ length: concurrency }, next))
-		.then(() => {
+		.then(async () => {
+			// Finishing (switching storage, say) happens before the job shows as done.
+			await options.onFinish?.(publicJob(job));
 			job.status = 'done';
 		})
 		.catch((error) => {
@@ -84,7 +87,6 @@ export function startJob<T>(options: {
 		})
 		.finally(() => {
 			job.finishedAt = Date.now();
-			options.onFinish?.();
 		});
 
 	return publicJob(job);

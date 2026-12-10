@@ -157,17 +157,28 @@ function plainPoster(width: number, height: number) {
 		.toBuffer();
 }
 
-/** Reads a video's details and makes its poster thumbnails. */
-export async function prepareVideo(file: string, key: string): Promise<VideoInfo> {
+/**
+ * Reads a video's details and makes its poster thumbnails. Without ffmpeg (serverless hosting), a
+ * frame and the size and length the browser read (`hint`) are used instead, or a plain poster.
+ */
+export async function prepareVideo(
+	file: string,
+	key: string,
+	hint: { poster?: Buffer; width?: number; height?: number; duration?: number | null } = {}
+): Promise<VideoInfo & { placeholder: string | null }> {
 	const info = await probeVideo(file);
 	const poster =
 		(await processing.run(() => posterFrame(file, info?.duration ?? null))) ??
-		(await plainPoster(info?.width ?? 0, info?.height ?? 0));
-	const size = await generateVariants(poster, key);
+		hint.poster ??
+		(await plainPoster(info?.width || hint.width || 0, info?.height || hint.height || 0));
+	const size = await generateVariants(poster, key).catch(async () =>
+		generateVariants(await plainPoster(hint.width ?? 0, hint.height ?? 0), key)
+	);
 	return {
-		width: info?.width || size.width,
-		height: info?.height || size.height,
-		duration: info?.duration ?? null,
-		takenAt: info?.takenAt ?? null
+		width: info?.width || hint.width || size.width,
+		height: info?.height || hint.height || size.height,
+		duration: info?.duration ?? hint.duration ?? null,
+		takenAt: info?.takenAt ?? null,
+		placeholder: size.placeholder
 	};
 }

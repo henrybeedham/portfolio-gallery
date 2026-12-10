@@ -82,8 +82,11 @@ describe('a new site', () => {
 
 		const account = await owner.form('/setup?/account', { ...ACCOUNT, confirm: ACCOUNT.password });
 		expect(account.status).toBe(303);
-		expect(account.headers.get('location')).toBe('/setup?step=passkey');
+		expect(account.headers.get('location')).toBe('/setup?step=storage');
 		expect(owner.cookies.has('gallery_session')).toBe(true);
+		// This server's disk, as a server would choose.
+		const storage = await owner.form('/setup?/storage', { kind: 'local' });
+		expect(storage.headers.get('location')).toBe('/setup?step=passkey');
 
 		// The site is open now, and the code is spent.
 		expect((await new Client(fresh.url).get('/')).status).toBe(200);

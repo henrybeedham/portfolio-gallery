@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Upload from '@lucide/svelte/icons/upload';
 	import type { AdminPhoto } from '#lib/types.js';
+	import { videoDetails } from '#lib/video-poster.js';
 
 	interface Props {
 		albumId: number;
@@ -26,10 +27,11 @@
 	const ACCEPT_EXT = /\.(jpe?g|png|webp|gif|mp4|m4v|mov|webm)$/i;
 	const CONCURRENCY = 3;
 	/**
-	 * Files go up in pieces this size, so each request stays well inside a proxy's time limit (60 s
-	 * on Traefik) and a dropped connection only costs one piece.
+	 * Files go up to the app in pieces (the size it asks for, 8 MB by default), so each request stays
+	 * well inside a proxy's time limit (60 s on Traefik) and a dropped connection only costs one
+	 * piece. With photos kept in a bucket or Blob store, files go straight there instead.
 	 */
-	const CHUNK = 8 * 1024 * 1024;
+	let chunk = 8 * 1024 * 1024;
 	const RETRIES = 4;
 
 	let dragging = $state(false);
@@ -64,7 +66,7 @@
 		section: number | null,
 		onBytes: (delta: number) => void
 	): Promise<Reply> {
-		const piece = file.slice(offset, Math.min(file.size, offset + CHUNK));
+		const piece = file.slice(offset, Math.min(file.size, offset + chunk));
 		return new Promise((resolve, reject) => {
 			const xhr = new XMLHttpRequest();
 			let sent = 0;
@@ -105,11 +107,114 @@
 		});
 	}
 
+	type Plan =
+		| { mode: 'chunks'; chunkSize: number }
+		| {
+				mode: 'direct';
+				key: string;
+				url: string;
+				method: 'PUT';
+				headers: Record<string, string>;
+				poster: boolean;
+		  }
+		| { mode: 'blob'; key: string; poster: boolean };
+
+	async function post<T>(url: string, body: unknown): Promise<T> {
+		const response = await fetch(url, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(body)
+		});
+		const reply = await response.json().catch(() => ({}));
+		if (!response.ok) throw new Error(reply?.message ?? `Upload failed (${response.status})`);
+		return reply as T;
+	}
+
+	/** A PUT straight to the storage, with progress. */
+	function putDirect(
+		file: File,
+		plan: Extract<Plan, { mode: 'direct' }>,
+		onBytes: (delta: number) => void
+	) {
+		return new Promise<void>((resolve, reject) => {
+			const xhr = new XMLHttpRequest();
+			let sent = 0;
+			xhr.open(plan.method, plan.url);
+			for (const [name, value] of Object.entries(plan.headers)) xhr.setRequestHeader(name, value);
+			xhr.upload.onprogress = (event) => {
+				onBytes(event.loaded - sent);
+				sent = event.loaded;
+			};
+			xhr.onload = () => {
+				if (xhr.status >= 200 && xhr.status < 300) {
+					onBytes(file.size - sent);
+					resolve();
+				} else {
+					onBytes(-sent);
+					reject(new Error(`${file.name}: the storage refused it (${xhr.status})`));
+				}
+			};
+			xhr.onerror = () => {
+				onBytes(-sent);
+				reject(
+					new Error(
+						`${file.name}: couldn’t reach the storage. Check its CORS settings under Settings → Storage.`
+					)
+				);
+			};
+			xhr.send(file);
+		});
+	}
+
+	/** Sends a file straight to the storage, then asks the app to take it in. */
+	async function uploadDirect(
+		file: File,
+		plan: Exclude<Plan, { mode: 'chunks' }>,
+		section: number | null,
+		onBytes: (delta: number) => void
+	): Promise<AdminPhoto> {
+		const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|mov|webm)$/i.test(file.name);
+		const video = isVideo && plan.poster ? await videoDetails(file) : undefined;
+		if (plan.mode === 'direct') {
+			await putDirect(file, plan, onBytes);
+		} else {
+			const { upload } = await import('@vercel/blob/client');
+			let sent = 0;
+			await upload(plan.key, file, {
+				access: 'private',
+				handleUploadUrl: `/admin/api/albums/${albumId}/upload/blob`,
+				contentType: file.type || undefined,
+				multipart: file.size > 64 * 1024 * 1024,
+				onUploadProgress: ({ loaded }) => {
+					onBytes(loaded - sent);
+					sent = loaded;
+				}
+			});
+			onBytes(file.size - sent);
+		}
+		const reply = await post<{ photo: AdminPhoto }>(`/admin/api/albums/${albumId}/upload/direct`, {
+			action: 'finish',
+			key: plan.key,
+			name: file.name,
+			sectionId: section,
+			video
+		});
+		return reply.photo;
+	}
+
 	async function uploadOne(
 		file: File,
 		section: number | null,
 		onBytes: (delta: number) => void
 	): Promise<AdminPhoto> {
+		const plan = await post<Plan>(`/admin/api/albums/${albumId}/upload/direct`, {
+			action: 'start',
+			name: file.name,
+			type: file.type,
+			size: file.size
+		});
+		if (plan.mode !== 'chunks') return uploadDirect(file, plan, section, onBytes);
+		chunk = plan.chunkSize;
 		const id = uploadId();
 		let offset = 0;
 		let failures = 0;

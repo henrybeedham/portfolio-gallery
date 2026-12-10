@@ -243,10 +243,10 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 
 - **`DATA_DIR`** (default `./data`) holds:
   - `postgres/` (the embedded database, when `DATABASE_URL` isn't set)
-  - `photos/{originals,thumbs,medium}/<first two chars of key>/…`
+  - `photos/{originals,thumbs,medium}/<first two chars of key>/…` (with local storage; see Storage)
   - `site/` (the hero image)
   - `tmp/` (including unfinished uploads, `upload-<id>.part`, removed after a day)
-  - `backups/` (database backups)
+  - `backups/` (database backups, with local storage)
   - `gallery.db` only on installs from the SQLite version (imported once; see below)
   - `themes/` only on installs from before themes moved into the database (nothing reads it)
   - the generated `.session-secret`, `.admin-password` and `.vapid-key.json`
@@ -290,6 +290,33 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 - **The SQLite version** (`legacy/`). `sqlite-schema.ts` keeps its old baseline and migrations,
   frozen, to bring an old database up to its last version (28) on a copy before importing it.
   Rows that break foreign keys (which SQLite let through) are dropped on the way.
+- **Storage** (`storage/`). Every file the app keeps (originals, thumbnails, video previews, the hero
+  image, backups) goes through `storage()`: `local` (DATA_DIR, as the app always used), `s3`
+  (any S3-compatible bucket, signed with aws4fetch) or `blob` (a private Vercel Blob store). Its
+  config is the `storage` settings row (never replaced by a restore; with none, a server uses
+  its disk and serverless uses Blob if `BLOB_READ_WRITE_TOKEN` is set). Keys are the paths under
+  DATA_DIR they always were (`keys.original`, `keys.variant`, `keys.preview`, `keys.hero`,
+  `keys.backup`), so local storage is the same folder and a move keeps the names.
+  - Never touch `paths.*` for these files; use `storage()` (`put`, `read`, `stream`, `stat`, `delete`,
+    `copy`, `list`). For tools that need a path (ffmpeg, exifr), `withLocalFile(key, fn)` gives the
+    file itself on local storage or a temporary download.
+  - Serving: `store.serve(request, key, options)` streams from disk with byte ranges, or redirects
+    to a signed URL (`window.ts` makes them the same for six hours, so browsers cache them). Blob
+    streams `attachment` downloads through the app, since it can't rename them. Remote storage isn't
+    asked whether a file exists on each request.
+  - Uploads: `/admin/api/albums/[id]/upload/direct` (`upload-direct.ts`) answers `start` with a plan:
+    pieces to the app for local storage (unchanged), a presigned PUT for S3, or Blob's client upload
+    (`.../upload/blob`, `handleUpload`). `finish` takes the file in with `addPhoto(albumId, {
+stored })`. `addPhoto` and `replacePhoto` take a temporary file or a stored upload (`Incoming`);
+    a temporary file is moved into place, and left alone if anything fails.
+  - The hooks add the storage's origins to the CSP (`media-src` for videos, `connect-src` for the
+    admin's uploads).
+  - Settings → Storage (`/admin/storage`, `/admin/api/storage`, `storage/move.ts`) tests new settings
+    (and sets the bucket's CORS), then copies everything across in a job and switches when it's all
+    there.
+  - Tests: `tests/unit/storage.test.ts` runs every driver through the same cases; the S3 ones, and
+    `tests/integration/storage.test.ts`, need `TEST_S3_ENDPOINT`, `TEST_S3_ACCESS_KEY` and
+    `TEST_S3_SECRET_KEY` (CI runs RustFS, which checks signatures).
 - **Site settings.**
   - They're stored as one JSON row (`settings.key = 'site'`) and cached in `settings.ts`.
   - Unknown keys are dropped when read, so a new setting needs adding to both `defaultSettings`
