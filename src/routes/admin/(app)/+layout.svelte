@@ -17,6 +17,7 @@
 	import Palette from '@lucide/svelte/icons/palette';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import FeedbackHost from '#lib/components/admin/FeedbackHost.svelte';
 	import CommandPalette from '#lib/components/admin/CommandPalette.svelte';
 	import { onMount } from 'svelte';
@@ -50,7 +51,7 @@
 	}
 
 	/** The sidebar in groups: the everyday work first, then the site, then the apps. */
-	const groups: { label?: string; links: NavLink[] }[] = [
+	const groups: { label?: string; links: NavLink[] }[] = $derived([
 		{ links: [{ href: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true }] },
 		{
 			label: 'Work',
@@ -68,7 +69,8 @@
 				{ href: '/admin/appearance', label: 'Appearance', icon: Palette },
 				{ href: '/admin/settings', label: 'Settings', icon: Settings },
 				{ href: '/admin/storage', label: 'Storage', icon: HardDrive },
-				{ href: '/admin/backups', label: 'Backups', icon: DatabaseBackup }
+				{ href: '/admin/backups', label: 'Backups', icon: DatabaseBackup },
+				...(data.updates ? [{ href: '/admin/updates', label: 'Updates', icon: RefreshCw }] : [])
 			]
 		},
 		{
@@ -79,7 +81,7 @@
 				{ href: '/admin/mcp', label: 'MCP', icon: Plug }
 			]
 		}
-	];
+	]);
 
 	const navLink =
 		'flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-3 py-[0.55rem] text-left text-[0.88rem] text-muted-foreground no-underline transition-colors duration-200 ease-editorial hover:bg-surface hover:text-foreground';
@@ -149,6 +151,9 @@
 							>
 								{data.unreadEnquiries}
 							</Badge>
+						{/if}
+						{#if link.href === '/admin/updates' && data.updates?.available}
+							<Badge class="ml-auto text-highlight">New</Badge>
 						{/if}
 					</a>
 				{/each}
