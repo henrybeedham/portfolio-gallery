@@ -13,7 +13,7 @@ A self-hosted photography portfolio and client-delivery platform. It combines a 
 - Editorial homepage with a hero image, a featured album (grid or masonry, chosen under **Settings → Homepage**), cards for every album shown on the homepage, and an About section with contact details and an optional enquiry form.
 - **Search engines** only see the albums on the homepage. Every other album, even a public one, is for people with the link: its pages and photos are marked `noindex`, and it's left out of `/sitemap.xml`.
 - Photo captions from Lightroom become their alt text, and a blurred placeholder shows while each thumbnail loads.
-- Album pages on custom slugs (`/your-album`) with Markdown descriptions, their own theme or the site’s, an optional blurred background, tag filters, sort order (oldest, newest or random), progressive “Load More” and an expiry countdown.
+- Album pages on custom slugs (`/your-album`) with Markdown descriptions, their own theme or the site’s, an optional blurred background, tag filters, sort order (oldest, newest or random), progressive “Load More” and an expiry countdown. Albums split into sections get a section picker in the toolbar, which shows the section you're in and jumps to any other.
 - A lightbox with keyboard, swipe and click-outside controls. Every photo also has its own shareable link with Open Graph/Twitter metadata.
 - Videos (MP4, MOV and WebM) alongside photos, with a poster frame as the thumbnail, the length shown on the grid, and playback in the lightbox.
 - Downloads: single originals, the whole album, or a selection as a streamed ZIP, handed to the browser's own download manager. Interrupted downloads resume where they stopped.
@@ -21,14 +21,15 @@ A self-hosted photography portfolio and client-delivery platform. It combines a 
 
 **Admin** (`/admin`)
 
-- **Dashboard**: what needs attention (overdue invoices, jobs to deliver or invoice), jobs in the next two weeks, money (outstanding, overdue, paid this month and this tax year) and gallery activity over the last week.
+- **Dashboard**: what needs attention (overdue invoices, jobs to deliver or invoice, galleries published a few days ago that nobody has opened), jobs in the next two weeks, money (outstanding, overdue, paid this month and this tax year) and gallery activity over the last week.
 - **Galleries** (`/admin/albums`): every album as a table or a grid of covers, with search and filters (public, private, password, expired).
 - **Enquiries** (`/admin/enquiries`): enquiries from the homepage form, with a notification for each, a count in the sidebar, and **Make Job** to turn one into a tentative job.
 - **Passkeys**: sign in with Face ID, Touch ID, Windows Hello or a password manager, set up under **Settings → Sign-in**. The password keeps working.
 - **Search**: ⌘K (Ctrl K) finds pages, galleries, jobs, invoices and clients from anywhere in the admin, and each list has its own search box.
 - **Lightroom Classic** (`/admin/lightroom`): a publish-service plugin, downloaded from this page with the site's address filled in. Each published collection is an album; republished edits replace photos in place, and a republish that only changes keywords, caption or capture time skips rendering and uploading the photo, sending those details from the catalogue instead. It signs in with an API token made on the same page.
 - **Widgets** (`/admin/widgets`): iPhone Home Screen and Lock Screen widgets for jobs, money, gallery activity and what needs doing, through the free Scriptable app, with live previews of each option and a read-only token.
-- Album editor with batched multi-file uploads and progress (sent in 8 MB pieces, so large videos get through proxies and a dropped connection only repeats one piece), shift-click range selection, bulk delete and tagging (keywords from Lightroom and similar tools become tags automatically), cover and background images, analytics, and sharing links.
+- **MCP** (`/admin/mcp`): an MCP server at `/mcp`, so AI assistants (Claude, ChatGPT, Codex, Cursor and others) can look things up and make changes: albums, sections, tags, jobs, invoices, enquiries and analytics. They can't delete anything. Apps that sign in (custom connectors) use OAuth and ask you to allow them; terminal and editor apps take a token made on the page, which shows the setup for Claude Code, Codex and others. Connected apps are listed there and can be disconnected.
+- Album editor with the photos grouped under their sections, as visitors see them (each can be collapsed, selected at once or uploaded into), batched multi-file uploads and progress (sent in 8 MB pieces, so large videos get through proxies and a dropped connection only repeats one piece), shift-click range selection, bulk delete and tagging (keywords from Lightroom and similar tools become tags automatically), cover and background images, analytics, and sharing links.
 - Maintenance jobs: regenerate thumbnails, re-extract metadata, and import from a server folder.
 - Settings for branding, the hero image, homepage copy, contact details, Discord and phone notifications, and defaults for new albums.
 - An Appearance page: themes with a light and a dark side (shown as System, Light or Dark), a theme editor that works from three colours, imported and exported theme files, self-hosted fonts (sixteen built in, or upload your own), corner rounding, contrast, text size and spacing, and a separate look for the admin.
@@ -61,10 +62,25 @@ A self-hosted photography portfolio and client-delivery platform. It combines a 
 - **Invoice styles** use the same themes as the site but are chosen separately: a default under
   **Invoices → Settings**, and per invoice. Invoices always print on a theme's light side, in the
   site's fonts.
-- **Analytics** (`/admin/analytics`): earnings, money awaiting payment, booked work, average job and
-  time to get paid, income by month (paid → invoiced → drafts → tentative), top clients, who you billed (by saved address),
-  and weekly gallery views and downloads. Filter by this or last academic year, the last 12 months, the calendar year, all time, or
-  any custom dates.
+- **Analytics** (`/admin/analytics`), in four tabs. Filter by this or last academic year, the last
+  12 months, the calendar year, all time, or any custom dates.
+  - **Income**: earnings, money awaiting payment, booked work, average job and time to get paid,
+    income by month (paid → invoiced → drafts → tentative), top clients and who you billed (by saved
+    address).
+  - **Jobs & Clients**: what you earn per hour (from job times and fees, overall and by client),
+    the share of income from returning clients, how far ahead jobs are booked, enquiries through to
+    jobs that went ahead and were paid (and how quickly you open them), the busiest months and
+    weekdays, and new against returning clients each academic year.
+  - **Galleries**: weekly views and downloads, the most viewed albums, how long clients take to
+    open and download from a published gallery, the share of visits that download, galleries
+    nobody has opened, where visits come from (Instagram, WhatsApp, search engines, direct…) and on
+    what device, and the favourite photos (opened in the viewer most). Add `?ref=instagram` (or
+    any name) to a link you share to name where its visits come from.
+  - **Portfolio**: homepage views by month, where they come from and on what device, and how many
+    become enquiries.
+
+  Visits are counted without cookies, and IP addresses are only held in memory for half an hour,
+  to count a visitor once. Each album's page shows its own sources, devices and favourite photos.
 
 **Themes**
 

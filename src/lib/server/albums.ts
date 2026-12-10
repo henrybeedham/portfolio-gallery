@@ -96,6 +96,9 @@ const RESERVED_SLUGS = new Set([
 	'media',
 	'site',
 	'healthz',
+	// The MCP server and its OAuth endpoints (mcp.ts, oauth.ts).
+	'mcp',
+	'oauth',
 	'_app',
 	'favicon.svg',
 	'robots.txt',

@@ -19,6 +19,10 @@ export default defineConfig({
 			// the first paint doesn't wait for a separate request queued behind the page's scripts.
 			// On a throttled phone this took the first paint of an album from 3.7 s to 1.2 s.
 			inlineStyleThreshold: 100_000,
+			// SvelteKit's own cross-site form check is off because it also refuses form posts that
+			// carry no Origin header, which is how MCP apps call the OAuth token endpoint. The same
+			// check, with that one exception, is in hooks.server.ts.
+			csrf: { trustedOrigins: ['*'] },
 			csp: {
 				mode: 'auto',
 				directives: {

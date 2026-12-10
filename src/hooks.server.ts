@@ -18,6 +18,20 @@ export const init: ServerInit = () => {
 };
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** OAuth endpoints for MCP apps, which may run in a browser on another site. Neither uses cookies. */
+const CROSS_ORIGIN_PATHS = new Set(['/oauth/register', '/oauth/token']);
+
+/** What a plain HTML form can send, which is what a cross-site form attack would use. */
+function isForm(request: Request) {
+	const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+	return (
+		!type ||
+		type === 'application/x-www-form-urlencoded' ||
+		type === 'multipart/form-data' ||
+		type === 'text/plain'
+	);
+}
 const COMPRESSIBLE = /^(?:text\/html|application\/json)\b/;
 
 /** Gzips pages and JSON. Static assets are precompressed at build time; images and ZIPs don't shrink. */
@@ -42,8 +56,10 @@ function gzip(request: Request, response: Response) {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
-	// SvelteKit already rejects cross-site form posts. JSON and binary requests (uploads, admin API)
-	// are checked here so that no state-changing request can come from another site.
+	// No state-changing request may come from another site: forms, JSON and binary requests
+	// (uploads, admin API) alike. This replaces SvelteKit's own check (off in vite.config.ts), which
+	// also refuses forms sent without an Origin header, as browsers that don't send one might; MCP
+	// apps calling the OAuth token endpoint don't send one either, and it uses no cookies.
 	if (!SAFE_METHODS.has(event.request.method)) {
 		const origin = event.request.headers.get('origin');
 		if (origin) {
@@ -53,9 +69,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 			} catch {
 				host = null;
 			}
-			if (host !== event.url.host) {
+			if (host !== event.url.host && !CROSS_ORIGIN_PATHS.has(event.url.pathname)) {
 				return new Response('Cross-site request blocked', { status: 403 });
 			}
+		} else if (isForm(event.request) && !CROSS_ORIGIN_PATHS.has(event.url.pathname)) {
+			return new Response('Cross-site form submissions are forbidden', { status: 403 });
 		}
 	}
 

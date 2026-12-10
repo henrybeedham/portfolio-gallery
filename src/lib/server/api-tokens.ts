@@ -1,12 +1,14 @@
 /**
  * Tokens for apps that talk to the site on your behalf, such as the Lightroom plugin. A token is
  * shown once when it's made; only its SHA-256 hash is stored. A 'full' token has the same power as
- * being signed in; a 'widget' token can only read the widget summary. Revoke any you no longer use.
+ * being signed in; an 'mcp' token can use the MCP server (mcp.ts), made by hand or by an app
+ * connecting through OAuth (oauth.ts); a 'widget' token can only read the widget summary. Revoke
+ * any you no longer use.
  */
 import crypto from 'node:crypto';
 import { all, get, run } from './db.js';
 
-export type TokenScope = 'full' | 'widget';
+export type TokenScope = 'full' | 'widget' | 'mcp';
 
 interface ApiToken {
 	id: number;
@@ -50,7 +52,7 @@ export function revokeApiToken(id: number, scope: TokenScope) {
 
 /**
  * The token's id if it's valid and allowed `scope`, noting when it was used. A full token can do
- * anything a widget token can.
+ * anything the others can.
  */
 export function verifyApiToken(token: string, scope: TokenScope): number | null {
 	if (!token.startsWith(PREFIX) || token.length > 200) return null;
@@ -58,7 +60,7 @@ export function verifyApiToken(token: string, scope: TokenScope): number | null 
 		'SELECT id, scope FROM api_tokens WHERE token_hash = ?',
 		hash(token)
 	);
-	if (!row || (scope === 'full' && row.scope !== 'full')) return null;
+	if (!row || (scope !== 'widget' && row.scope !== 'full' && row.scope !== scope)) return null;
 	run(
 		"UPDATE api_tokens SET last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
 		row.id

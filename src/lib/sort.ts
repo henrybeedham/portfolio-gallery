@@ -30,6 +30,8 @@ export function sortAdminPhotos(photos: AdminPhoto[], sort: AdminSort, seed = 1)
 			return list.sort((a, b) => chrono(b).localeCompare(chrono(a)) || b.id - a.id);
 		case 'downloads':
 			return list.sort((a, b) => b.downloads - a.downloads || a.id - b.id);
+		case 'opens':
+			return list.sort((a, b) => b.opens - a.opens || b.downloads - a.downloads || a.id - b.id);
 		case 'name':
 			return list.sort((a, b) =>
 				a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })

@@ -5,6 +5,7 @@
 	import Copy from '@lucide/svelte/icons/copy';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Eye from '@lucide/svelte/icons/eye';
+	import Download from '@lucide/svelte/icons/download';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -12,6 +13,7 @@
 	import Info from '@lucide/svelte/icons/info';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import LineChart from '#lib/components/charts/LineChart.svelte';
+	import BarList from '#lib/components/charts/BarList.svelte';
 	import AlbumForm from '#lib/components/admin/AlbumForm.svelte';
 	import PhotoManager from '#lib/components/admin/PhotoManager.svelte';
 	import Maintenance from '#lib/components/admin/Maintenance.svelte';
@@ -97,6 +99,25 @@
 	});
 
 	const activity = $derived(data.activity);
+	const audience = $derived(data.audience);
+
+	/** “within the hour”, “5 hours later”, “3 days later”. */
+	function later(hours: number | null) {
+		if (hours === null) return null;
+		if (hours < 1) return 'within the hour';
+		if (hours < 48) return `${plural(Math.round(hours), 'hour')} later`;
+		return `${plural(Math.round(hours / 24), 'day')} later`;
+	}
+
+	const engagement = $derived.by(() => {
+		if (!audience.publishedAt) return 'Not published yet: it needs to be public and have photos.';
+		const parts = [`Published ${formatDateTime(audience.publishedAt)}`];
+		const view = later(audience.hoursToView);
+		const download = later(audience.hoursToDownload);
+		parts.push(view ? `first opened ${view}` : 'not opened yet');
+		if (download) parts.push(`first downloaded from ${download}`);
+		return parts.join(', ') + '.';
+	});
 	const viewPoints = $derived(
 		activity.map((d) => ({ key: d.day, label: formatShortDay(d.day), value: d.views }))
 	);
@@ -395,6 +416,49 @@
 						/>
 					</div>
 				</div>
+				<p class="engagement">{engagement}</p>
+				<div class="charts">
+					<div>
+						<h4 class="chart-title">Where visits come from <span>All time</span></h4>
+						<BarList
+							label="Visits by source"
+							items={audience.sources}
+							format={(n) => plural(n, 'visit')}
+							empty="No visits recorded yet."
+						/>
+					</div>
+					<div>
+						<h4 class="chart-title">Devices <span>All time</span></h4>
+						<BarList
+							label="Visits by device"
+							items={audience.devices}
+							format={(n) => plural(n, 'visit')}
+							color="var(--viz-2)"
+							empty="No visits recorded yet."
+						/>
+					</div>
+				</div>
+				{#if audience.favourites.length}
+					<div>
+						<h4 class="chart-title">Favourite photos <span>Opened most, then downloaded</span></h4>
+						<ol class="favourites">
+							{#each audience.favourites as photo (photo.id)}
+								<li title={photo.name}>
+									<img
+										src={mediaUrl({ ...photo, w: 0, h: 0 }, 'thumb')}
+										alt=""
+										loading="lazy"
+										decoding="async"
+									/>
+									<span class="subtle fav-counts">
+										<span title="Opened in the viewer"><Eye size={11} /> {photo.opens}</span>
+										<span title="Downloads"><Download size={11} /> {photo.downloads}</span>
+									</span>
+								</li>
+							{/each}
+						</ol>
+					</div>
+				{/if}
 				<p class="hint">
 					Visits and downloads made while you're signed in aren't counted. Created {formatDateTime(
 						album.createdAt
@@ -668,6 +732,45 @@
 		.metrics {
 			grid-template-columns: 1fr;
 		}
+	}
+
+	.engagement {
+		margin: 0;
+		font-size: 0.9rem;
+	}
+
+	.favourites {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.favourites li {
+		display: grid;
+		gap: 0.3rem;
+		font-size: 0.75rem;
+	}
+
+	.fav-counts {
+		display: flex;
+		gap: 0.6rem;
+	}
+
+	.fav-counts span {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+	}
+
+	.favourites img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: var(--photo-radius);
+		background: var(--placeholder);
 	}
 
 	.charts {

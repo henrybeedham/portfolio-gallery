@@ -48,6 +48,7 @@ export interface PhotoRow {
 	/** A tiny blurred copy as a data URL (placeholders.ts), or null until it's made. */
 	placeholder: string | null;
 	downloads: number;
+	opens: number;
 	version: number;
 	created_at: string;
 }
@@ -177,6 +178,7 @@ export function adminPhotos(albumId: number): AdminPhoto[] {
 		tags: tags.get(row.id) ?? [],
 		size: row.size,
 		downloads: row.downloads,
+		opens: row.opens,
 		takenAt: row.taken_at,
 		createdAt: row.created_at
 	}));
@@ -274,6 +276,7 @@ export async function addPhoto(
 			),
 			size: row.size,
 			downloads: 0,
+			opens: 0,
 			takenAt: row.taken_at,
 			createdAt: row.created_at
 		};
@@ -429,6 +432,8 @@ export async function deletePhotos(albumId: number, ids: number[]) {
 export async function deleteAlbum(albumId: number) {
 	const rows = photosForAlbum(albumId);
 	run('DELETE FROM albums WHERE id = ?', albumId);
+	// Traffic rows aren't a foreign key (album 0 is the homepage).
+	run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
 	for (const row of rows) await removePhotoFiles(row.key, row.ext);
 }
 

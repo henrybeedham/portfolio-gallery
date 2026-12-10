@@ -2,6 +2,7 @@
 	import { goto, afterNavigate, preloadData } from '$app/navigation';
 	import Lightbox from '#lib/components/Lightbox.svelte';
 	import { mediaUrl, viewQuery } from '#lib/utils.js';
+	import { sendBeacon } from '#lib/beacon.js';
 	import type { PhotoItem } from '#lib/types.js';
 	import type { PageProps } from './$types';
 
@@ -86,4 +87,7 @@
 	total={data.total}
 	onclose={close}
 	onnavigate={navigate}
+	onseen={(photo) => {
+		if (!data.isAdmin) sendBeacon(`/${album.slug}/view`, { photo: photo.id });
+	}}
 />

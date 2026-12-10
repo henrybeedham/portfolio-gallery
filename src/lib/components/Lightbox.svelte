@@ -18,11 +18,21 @@
 		offset?: number;
 		onclose: () => void;
 		onnavigate: (index: number) => void;
+		/** Called once a photo has been on screen for a moment (for the favourite photos count). */
+		onseen?: (photo: PhotoItem) => void;
 	}
 
-	let { photos, index, total, offset = 0, onclose, onnavigate }: Props = $props();
+	let { photos, index, total, offset = 0, onclose, onnavigate, onseen }: Props = $props();
 
 	const photo = $derived(photos[index]);
+
+	// Flicking past a photo doesn't count as looking at it.
+	$effect(() => {
+		const shown = photo;
+		if (!shown || !onseen) return;
+		const timer = setTimeout(() => onseen(shown), 1500);
+		return () => clearTimeout(timer);
+	});
 	let direction = $state(1);
 	let touchStart: { x: number; y: number } | null = null;
 

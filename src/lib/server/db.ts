@@ -277,7 +277,34 @@ const MIGRATIONS: Migration[] = [
 	`ALTER TABLE albums ADD COLUMN photo_gap INTEGER;`,
 	// 27: photo spacing became one site-wide setting (Appearance → Space between photos), so the
 	// per-album column from 26 goes.
-	`ALTER TABLE albums DROP COLUMN photo_gap;`
+	`ALTER TABLE albums DROP COLUMN photo_gap;`,
+	// 28: more analytics (analytics.ts). When an album was first published (public with photos),
+	// first viewed and first downloaded; how often each photo is opened in the viewer; visits that
+	// downloaded something; and where visits come from and on what device, for albums and the
+	// homepage (album_id 0). Existing albums are filled in from their daily stats, to the day.
+	`ALTER TABLE albums ADD COLUMN published_at TEXT;
+	 ALTER TABLE albums ADD COLUMN first_viewed_at TEXT;
+	 ALTER TABLE albums ADD COLUMN first_download_at TEXT;
+	 ALTER TABLE photos ADD COLUMN opens INTEGER NOT NULL DEFAULT 0;
+	 ALTER TABLE album_daily_stats ADD COLUMN downloaders INTEGER NOT NULL DEFAULT 0;
+	 CREATE TABLE traffic_daily (
+		-- 0 is the homepage. Rows for a deleted album are removed with it (clearTraffic).
+		album_id INTEGER NOT NULL,
+		day TEXT NOT NULL,
+		-- 'source' (instagram, whatsapp, search, …) or 'device' (phone, tablet, computer).
+		dimension TEXT NOT NULL,
+		value TEXT NOT NULL,
+		views INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (album_id, day, dimension, value)
+	 );
+	 CREATE INDEX traffic_daily_day ON traffic_daily(day);
+	 UPDATE albums SET published_at = created_at
+		WHERE is_public = 1 AND EXISTS (SELECT 1 FROM photos p WHERE p.album_id = albums.id);
+	 UPDATE albums SET first_viewed_at = (
+		SELECT MIN(day) FROM album_daily_stats s WHERE s.album_id = albums.id AND s.views > 0);
+	 UPDATE albums SET first_download_at = (
+		SELECT MIN(day) FROM album_daily_stats s
+		WHERE s.album_id = albums.id AND s.photo_downloads + s.album_downloads > 0);`
 ];
 
 /**

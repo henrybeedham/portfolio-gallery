@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { navigating } from '$app/state';
+	import { navigating, page } from '$app/state';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
 	import ColumnChart, { type Column } from '#lib/components/charts/ColumnChart.svelte';
@@ -12,8 +12,110 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Chip } from '#lib/components/ui/chip/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import { mediaUrl } from '#lib/utils.js';
 
 	let { data }: PageProps = $props();
+
+	const MONTHS = [
+		'Jan',
+		'Feb',
+		'Mar',
+		'Apr',
+		'May',
+		'Jun',
+		'Jul',
+		'Aug',
+		'Sep',
+		'Oct',
+		'Nov',
+		'Dec'
+	];
+
+	const TABS = [
+		{ id: 'income', label: 'Income' },
+		{ id: 'clients', label: 'Jobs & Clients' },
+		{ id: 'galleries', label: 'Galleries' },
+		{ id: 'portfolio', label: 'Portfolio' }
+	];
+	// ?tab=galleries opens a tab directly, as from the dashboard.
+	let tab = $state(
+		TABS.some((item) => item.id === page.url.searchParams.get('tab'))
+			? page.url.searchParams.get('tab')!
+			: 'income'
+	);
+
+	const audience = $derived(data.audience);
+	const business = $derived(data.business);
+
+	/** “Under an hour”, “5 hours”, “3 days”. */
+	function duration(hours: number | null) {
+		if (hours === null) return '—';
+		if (hours < 1) return 'Under an hour';
+		if (hours < 48) return plural(Math.round(hours), 'hour');
+		return plural(Math.round(hours / 24), 'day');
+	}
+
+	const percent = (value: number | null) => (value === null ? '—' : `${value}%`);
+	const count = (n: number) => n.toLocaleString('en-GB');
+
+	/** Each stage against the enquiries received, which is what the share means here. */
+	const funnel = $derived.by(() => {
+		const e = business.enquiries;
+		const of = (n: number) => (e.received ? `${Math.round((n / e.received) * 100)}%` : undefined);
+		return [
+			{ key: 'received', label: 'Enquiries received', value: e.received },
+			{ key: 'read', label: 'Opened', value: e.read, note: of(e.read) },
+			{ key: 'jobs', label: 'Made into jobs', value: e.jobs, note: of(e.jobs) },
+			{ key: 'confirmed', label: 'Went ahead', value: e.confirmed, note: of(e.confirmed) },
+			{ key: 'paid', label: 'Paid', value: e.paid, note: of(e.paid) }
+		];
+	});
+	const conversion = $derived(
+		business.enquiries.received
+			? Math.round((business.enquiries.confirmed / business.enquiries.received) * 100)
+			: null
+	);
+
+	const monthColumns: Column[] = $derived(
+		business.seasonality.months.map((month) => ({
+			key: month.key,
+			short: month.label,
+			long: month.label,
+			values: { jobs: month.jobs },
+			note: month.money ? `${pounds(month.money)} booked` : undefined
+		}))
+	);
+	const weekdayColumns: Column[] = $derived(
+		business.seasonality.weekdays.map((day) => ({
+			key: day.key,
+			short: day.label,
+			long: day.label,
+			values: { jobs: day.jobs }
+		}))
+	);
+	const clientColumns: Column[] = $derived(
+		business.clients.byYear.map((year) => ({
+			key: year.key,
+			short: year.label,
+			long: `Academic year ${year.label}`,
+			values: { new: year.new, returning: year.returning }
+		}))
+	);
+	const homeColumns: Column[] = $derived(
+		audience.portfolio.months.map((month, index) => {
+			const [y, m] = month.month.split('-').map(Number);
+			const short = MONTHS[m - 1];
+			return {
+				key: month.month,
+				short,
+				long: `${short} ${y}`,
+				sub: m === 1 || index === 0 ? String(y) : '',
+				values: { views: month.views },
+				note: month.enquiries ? plural(month.enquiries, 'enquiry', 'enquiries') : undefined
+			};
+		})
+	);
 
 	const info = $derived(data.insights);
 	let customOpen = $state(false);
@@ -128,159 +230,545 @@
 </div>
 
 <div class="body" class:loading={!!navigating.to}>
-	<section class="ui-stats">
-		<div class="ui-stat">
-			<span class="eyebrow">Earned</span>
-			<strong>{pounds(stats.paid)}</strong>
-			{#if delta}
-				<span class="ui-note delta" class:up={delta.change > 0} class:down={delta.change < 0}>
-					{#if delta.change > 0}<TrendingUp size={13} />{:else if delta.change < 0}<TrendingDown
-							size={13}
-						/>{/if}
-					{delta.change === 0
-						? 'Same as'
-						: `${delta.change > 0 ? '+' : '−'}${pounds(Math.abs(delta.change))} vs`}
-					{delta.label}
-				</span>
-			{/if}
-		</div>
-		<div class="ui-stat">
-			<span class="eyebrow">Awaiting payment</span>
-			<strong>{pounds(stats.invoiced)}</strong>
-			<span class="ui-note">Invoiced, not yet paid</span>
-		</div>
-		<div class="ui-stat">
-			<span class="eyebrow">Booked</span>
-			<strong>{pounds(stats.booked)}</strong>
-			<span class="ui-note">
-				{[plural(stats.jobs, 'job'), stats.tentative && `${pounds(stats.tentative)} tentative`]
-					.filter(Boolean)
-					.join(' · ')}
-			</span>
-		</div>
-		<div class="ui-stat">
-			<span class="eyebrow">Average job</span>
-			<strong>{stats.jobs ? pounds(stats.averageJob) : '—'}</strong>
-			<span class="ui-note">Confirmed jobs</span>
-		</div>
-		<div class="ui-stat">
-			<span class="eyebrow">Time to get paid</span>
-			<strong>{stats.daysToPayment === null ? '—' : plural(stats.daysToPayment, 'day')}</strong>
-			<span class="ui-note">Average, invoice to payment</span>
-		</div>
-	</section>
+	<Tabs.Root bind:value={tab}>
+		<Tabs.List variant="line" class="mb-6">
+			{#each TABS as item (item.id)}
+				<Tabs.Trigger value={item.id}>{item.label}</Tabs.Trigger>
+			{/each}
+		</Tabs.List>
 
-	<Card.Root tag="section" variant="panel">
-		<Card.Header>
-			<div>
-				<h2>Income by month</h2>
-				<p class="hint">By shoot date. Invoices without a job count from their invoice date.</p>
-			</div>
-		</Card.Header>
-		<Card.Content>
-			<ColumnChart
-				label="Income by month"
-				{series}
-				{columns}
-				format={formatMoney}
-				axisFormat={pounds}
-				empty="No jobs or invoices in this period yet."
-			/>
-		</Card.Content>
-	</Card.Root>
-
-	<div class="pair">
-		<Card.Root tag="section" variant="panel">
-			<Card.Header>
-				<h2>Top clients</h2>
-			</Card.Header>
-			<Card.Content>
-				<BarList
-					label="Income by client"
-					items={info.byClient}
-					format={pounds}
-					empty="No income in this period yet."
-				/>
-			</Card.Content>
-		</Card.Root>
-		<Card.Root tag="section" variant="panel">
-			<Card.Header>
-				<h2>Billed to</h2>
-			</Card.Header>
-			<Card.Content>
-				<BarList
-					label="Income by billing address"
-					items={info.byBilling}
-					format={pounds}
-					empty="No income in this period yet."
-				/>
-			</Card.Content>
-		</Card.Root>
-	</div>
-
-	<Card.Root tag="section" variant="panel">
-		<Card.Header>
-			<div>
-				<h2>Galleries</h2>
-				<p class="hint">
-					{#if info.gallery.trackingSince}
-						Weekly views and photo downloads, recorded since {formatShortDay(
-							info.gallery.trackingSince
-						)}. All-time totals are on the <a href="/admin">dashboard</a>.
-					{:else}
-						Views and downloads are recorded from now on. All-time totals are on the
-						<a href="/admin">dashboard</a>.
+		<Tabs.Content value="income" class="panel">
+			<section class="ui-stats">
+				<div class="ui-stat">
+					<span class="eyebrow">Earned</span>
+					<strong>{pounds(stats.paid)}</strong>
+					{#if delta}
+						<span class="ui-note delta" class:up={delta.change > 0} class:down={delta.change < 0}>
+							{#if delta.change > 0}<TrendingUp size={13} />{:else if delta.change < 0}<TrendingDown
+									size={13}
+								/>{/if}
+							{delta.change === 0
+								? 'Same as'
+								: `${delta.change > 0 ? '+' : '−'}${pounds(Math.abs(delta.change))} vs`}
+							{delta.label}
+						</span>
 					{/if}
-				</p>
-			</div>
-			<div class="totals">
-				<span><strong>{info.gallery.totals.views.toLocaleString('en-GB')}</strong> views</span>
-				<span>
-					<strong>{info.gallery.totals.photos.toLocaleString('en-GB')}</strong> photos downloaded
-				</span>
-				<span>
-					<strong>{info.gallery.totals.albums.toLocaleString('en-GB')}</strong> full albums
-				</span>
-			</div>
-		</Card.Header>
-		<Card.Content>
-			<div class="pair inner">
-				<div>
-					<h3 class="chart-title">Views</h3>
-					<LineChart
-						label="Gallery views per week"
-						unit="views"
-						points={views}
-						empty="A chart appears after the first two weeks of visits."
-					/>
 				</div>
-				<div>
-					<h3 class="chart-title">Photo downloads</h3>
-					<LineChart
-						label="Photos downloaded per week"
-						unit="photos downloaded"
-						points={downloads}
-						empty="A chart appears after the first two weeks of downloads."
-					/>
+				<div class="ui-stat">
+					<span class="eyebrow">Awaiting payment</span>
+					<strong>{pounds(stats.invoiced)}</strong>
+					<span class="ui-note">Invoiced, not yet paid</span>
 				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Booked</span>
+					<strong>{pounds(stats.booked)}</strong>
+					<span class="ui-note">
+						{[plural(stats.jobs, 'job'), stats.tentative && `${pounds(stats.tentative)} tentative`]
+							.filter(Boolean)
+							.join(' · ')}
+					</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Average job</span>
+					<strong>{stats.jobs ? pounds(stats.averageJob) : '—'}</strong>
+					<span class="ui-note">Confirmed jobs</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Time to get paid</span>
+					<strong>{stats.daysToPayment === null ? '—' : plural(stats.daysToPayment, 'day')}</strong>
+					<span class="ui-note">Average, invoice to payment</span>
+				</div>
+			</section>
+
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
+					<div>
+						<h2>Income by month</h2>
+						<p class="hint">By shoot date. Invoices without a job count from their invoice date.</p>
+					</div>
+				</Card.Header>
+				<Card.Content>
+					<ColumnChart
+						label="Income by month"
+						{series}
+						{columns}
+						format={formatMoney}
+						axisFormat={pounds}
+						empty="No jobs or invoices in this period yet."
+					/>
+				</Card.Content>
+			</Card.Root>
+
+			<div class="pair">
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<h2>Top clients</h2>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Income by client"
+							items={info.byClient}
+							format={pounds}
+							empty="No income in this period yet."
+						/>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<h2>Billed to</h2>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Income by billing address"
+							items={info.byBilling}
+							format={pounds}
+							empty="No income in this period yet."
+						/>
+					</Card.Content>
+				</Card.Root>
 			</div>
-			<div>
-				<h3 class="chart-title">Most viewed albums</h3>
-				<BarList
-					label="Most viewed albums"
-					items={info.gallery.top.map((album) => ({
-						key: String(album.id),
-						label: album.title,
-						value: album.views,
-						href: `/admin/albums/${album.id}`,
-						note: `${plural(album.photos, 'photo')} downloaded${album.albums ? ` · ${plural(album.albums, 'full download')}` : ''}`
-					}))}
-					format={(n) => plural(n, 'view')}
-					empty="No gallery visits in this period yet."
-				/>
+		</Tabs.Content>
+
+		<Tabs.Content value="clients" class="panel">
+			<section class="ui-stats">
+				<div class="ui-stat">
+					<span class="eyebrow">Per hour</span>
+					<strong>{business.hourly.rate === null ? '—' : pounds(business.hourly.rate)}</strong>
+					<span class="ui-note">
+						{business.hourly.jobs
+							? `Over ${plural(business.hourly.jobs, 'job')} with times and a fee`
+							: 'Jobs need an end time and a fee'}
+					</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Returning clients</span>
+					<strong>{percent(business.clients.returningShare)}</strong>
+					<span class="ui-note">
+						Of income · {business.clients.returning} of {plural(business.clients.clients, 'client')}
+					</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Booked ahead</span>
+					<strong>
+						{business.leadTime.medianDays === null
+							? '—'
+							: plural(business.leadTime.medianDays, 'day')}
+					</strong>
+					<span class="ui-note">Typical time from adding a job to the shoot</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Enquiries that go ahead</span>
+					<strong>{conversion === null ? '—' : `${conversion}%`}</strong>
+					<span class="ui-note">
+						{business.enquiries.received
+							? `${business.enquiries.confirmed} of ${plural(business.enquiries.received, 'enquiry', 'enquiries')}`
+							: 'No enquiries in this period'}
+					</span>
+				</div>
+			</section>
+
+			<div class="pair">
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>Enquiries</h2>
+							<p class="hint">
+								Enquiries received in this period, and how far each got.
+								{#if business.enquiries.hoursToRead !== null}
+									Typically opened {duration(business.enquiries.hoursToRead).toLowerCase()} after arriving.
+								{/if}
+								{#if business.enquiries.value}
+									The jobs they became are worth {pounds(business.enquiries.value)}.
+								{/if}
+							</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Enquiries and what came of them"
+							items={funnel}
+							format={count}
+							shares={false}
+							empty="No enquiries in this period."
+						/>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>How far ahead</h2>
+							<p class="hint">
+								From the day a job was added to its date. Jobs added afterwards are left out.
+							</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="How far ahead jobs are booked"
+							items={business.leadTime.buckets}
+							format={(n) => plural(n, 'job')}
+							empty="No jobs booked ahead in this period."
+						/>
+					</Card.Content>
+				</Card.Root>
 			</div>
-		</Card.Content>
-	</Card.Root>
+
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
+					<div>
+						<h2>Busiest times</h2>
+						<p class="hint">Confirmed jobs in this period, by month and by day of the week.</p>
+					</div>
+				</Card.Header>
+				<Card.Content>
+					<div class="pair inner">
+						<div>
+							<h3 class="chart-title">By month</h3>
+							<ColumnChart
+								label="Jobs by month of the year"
+								series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-1)' }]}
+								columns={monthColumns}
+								format={(n) => plural(n, 'job')}
+								axisFormat={count}
+								height={220}
+								empty="No jobs in this period."
+							/>
+						</div>
+						<div>
+							<h3 class="chart-title">By day of the week</h3>
+							<ColumnChart
+								label="Jobs by day of the week"
+								series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-2)' }]}
+								columns={weekdayColumns}
+								format={(n) => plural(n, 'job')}
+								axisFormat={count}
+								height={220}
+								empty="No jobs in this period."
+							/>
+						</div>
+					</div>
+				</Card.Content>
+			</Card.Root>
+
+			<div class="pair">
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>Per hour, by client</h2>
+							<p class="hint">
+								{business.hourly.hours
+									? `${business.hourly.hours} hours of work with a fee in this period.`
+									: 'Give jobs an end time to see what they earn per hour.'}
+							</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Earnings per hour by client"
+							items={business.hourly.byClient}
+							format={(n) => `${pounds(n)}/h`}
+							shares={false}
+							empty="No jobs with both times and a fee in this period."
+						/>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>New and returning clients</h2>
+							<p class="hint">Clients each academic year, all time. Matched by client name.</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<ColumnChart
+							label="New and returning clients by academic year"
+							series={[
+								{ key: 'new', label: 'New', color: 'var(--viz-2)' },
+								{ key: 'returning', label: 'Returning', color: 'var(--viz-1)' }
+							]}
+							columns={clientColumns}
+							format={(n) => plural(n, 'client')}
+							axisFormat={count}
+							height={220}
+							empty="No confirmed jobs yet."
+						/>
+					</Card.Content>
+				</Card.Root>
+			</div>
+		</Tabs.Content>
+
+		<Tabs.Content value="galleries" class="panel">
+			<section class="ui-stats">
+				<div class="ui-stat">
+					<span class="eyebrow">Opened</span>
+					<strong>
+						{audience.delivery.published
+							? `${audience.delivery.opened} of ${audience.delivery.published}`
+							: '—'}
+					</strong>
+					<span class="ui-note">Galleries published in this period</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">First view</span>
+					<strong>{duration(audience.delivery.hoursToView)}</strong>
+					<span class="ui-note">Typically, after publishing</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">First download</span>
+					<strong>{duration(audience.delivery.hoursToDownload)}</strong>
+					<span class="ui-note">Typically, after publishing</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Visits that download</span>
+					<strong>{percent(audience.delivery.downloadRate)}</strong>
+					<span class="ui-note">
+						{audience.delivery.downloadRateSince
+							? `Recorded since ${formatShortDay(audience.delivery.downloadRateSince)}`
+							: 'Recorded from now on'}
+					</span>
+				</div>
+			</section>
+
+			{#if audience.delivery.unopened.length}
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>Not opened yet</h2>
+							<p class="hint">Published at least three days ago, and nobody has looked.</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<ul class="plain-list">
+							{#each audience.delivery.unopened as album (album.id)}
+								<li>
+									<a href="/admin/albums/{album.id}">{album.title}</a>
+									<span class="subtle">
+										Published {formatShortDay(album.publishedAt.slice(0, 10))}
+									</span>
+								</li>
+							{/each}
+						</ul>
+					</Card.Content>
+				</Card.Root>
+			{/if}
+
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
+					<div>
+						<h2>Galleries</h2>
+						<p class="hint">
+							{#if info.gallery.trackingSince}
+								Weekly views and photo downloads, recorded since {formatShortDay(
+									info.gallery.trackingSince
+								)}. All-time totals are on the <a href="/admin">dashboard</a>.
+							{:else}
+								Views and downloads are recorded from now on. All-time totals are on the
+								<a href="/admin">dashboard</a>.
+							{/if}
+						</p>
+					</div>
+					<div class="totals">
+						<span><strong>{info.gallery.totals.views.toLocaleString('en-GB')}</strong> views</span>
+						<span>
+							<strong>{info.gallery.totals.photos.toLocaleString('en-GB')}</strong> photos downloaded
+						</span>
+						<span>
+							<strong>{info.gallery.totals.albums.toLocaleString('en-GB')}</strong> full albums
+						</span>
+					</div>
+				</Card.Header>
+				<Card.Content>
+					<div class="pair inner">
+						<div>
+							<h3 class="chart-title">Views</h3>
+							<LineChart
+								label="Gallery views per week"
+								unit="views"
+								points={views}
+								empty="A chart appears after the first two weeks of visits."
+							/>
+						</div>
+						<div>
+							<h3 class="chart-title">Photo downloads</h3>
+							<LineChart
+								label="Photos downloaded per week"
+								unit="photos downloaded"
+								points={downloads}
+								empty="A chart appears after the first two weeks of downloads."
+							/>
+						</div>
+					</div>
+					<div>
+						<h3 class="chart-title">Most viewed albums</h3>
+						<BarList
+							label="Most viewed albums"
+							items={info.gallery.top.map((album) => ({
+								key: String(album.id),
+								label: album.title,
+								value: album.views,
+								href: `/admin/albums/${album.id}`,
+								note: `${plural(album.photos, 'photo')} downloaded${album.albums ? ` · ${plural(album.albums, 'full download')}` : ''}`
+							}))}
+							format={(n) => plural(n, 'view')}
+							empty="No gallery visits in this period yet."
+						/>
+					</div>
+				</Card.Content>
+			</Card.Root>
+
+			<div class="pair">
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<div>
+							<h2>Where visits come from</h2>
+							<p class="hint">
+								Links opened in Instagram, WhatsApp and other apps often arrive without saying where
+								from, so they count as direct. Add <code>?ref=instagram</code> to a link you share to
+								name it.
+							</p>
+						</div>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Gallery visits by source"
+							items={audience.galleries.sources}
+							format={(n) => plural(n, 'visit')}
+							empty={audience.trafficSince
+								? 'No gallery visits in this period.'
+								: 'Sources are recorded from now on.'}
+						/>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<h2>Devices</h2>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Gallery visits by device"
+							items={audience.galleries.devices}
+							format={(n) => plural(n, 'visit')}
+							color="var(--viz-2)"
+							empty={audience.trafficSince
+								? 'No gallery visits in this period.'
+								: 'Devices are recorded from now on.'}
+						/>
+					</Card.Content>
+				</Card.Root>
+			</div>
+
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
+					<div>
+						<h2>Favourite photos</h2>
+						<p class="hint">
+							Opened in the viewer most, then downloaded most. All time, across every gallery.
+						</p>
+					</div>
+				</Card.Header>
+				<Card.Content>
+					{#if audience.favourites.length}
+						<ol class="favourites">
+							{#each audience.favourites as photo (photo.id)}
+								<li>
+									<a href="/admin/albums/{photo.albumId}" title="{photo.name} · {photo.albumTitle}">
+										<img
+											src={mediaUrl({ ...photo, w: 0, h: 0 }, 'thumb')}
+											alt=""
+											loading="lazy"
+											decoding="async"
+										/>
+									</a>
+									<span class="fav-meta">
+										<span class="fav-album">{photo.albumTitle}</span>
+										<span class="subtle">
+											{plural(photo.opens, 'open')} · {plural(photo.downloads, 'download')}
+										</span>
+									</span>
+								</li>
+							{/each}
+						</ol>
+					{:else}
+						<p class="subtle">Photos opened in the viewer are counted from now on.</p>
+					{/if}
+				</Card.Content>
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="portfolio" class="panel">
+			<section class="ui-stats">
+				<div class="ui-stat">
+					<span class="eyebrow">Homepage views</span>
+					<strong>{count(audience.portfolio.views)}</strong>
+					<span class="ui-note">
+						{audience.trafficSince
+							? `Recorded since ${formatShortDay(audience.trafficSince)}`
+							: 'Recorded from now on'}
+					</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Enquiries</span>
+					<strong>{count(audience.portfolio.enquiries)}</strong>
+					<span class="ui-note">From the homepage form</span>
+				</div>
+				<div class="ui-stat">
+					<span class="eyebrow">Enquiry rate</span>
+					<strong>{percent(audience.portfolio.conversion)}</strong>
+					<span class="ui-note">Enquiries per homepage view</span>
+				</div>
+			</section>
+
+			<Card.Root tag="section" variant="panel">
+				<Card.Header>
+					<div>
+						<h2>Homepage views</h2>
+						<p class="hint">By month, with the enquiries that came in.</p>
+					</div>
+				</Card.Header>
+				<Card.Content>
+					<ColumnChart
+						label="Homepage views by month"
+						series={[{ key: 'views', label: 'Views', color: 'var(--viz-1)' }]}
+						columns={homeColumns}
+						format={(n) => plural(n, 'view')}
+						axisFormat={count}
+						height={240}
+						empty="Homepage views are recorded from now on."
+					/>
+				</Card.Content>
+			</Card.Root>
+
+			<div class="pair">
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<h2>Where visits come from</h2>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Homepage visits by source"
+							items={audience.portfolio.sources}
+							format={(n) => plural(n, 'visit')}
+							empty="No homepage visits recorded in this period."
+						/>
+					</Card.Content>
+				</Card.Root>
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<h2>Devices</h2>
+					</Card.Header>
+					<Card.Content>
+						<BarList
+							label="Homepage visits by device"
+							items={audience.portfolio.devices}
+							format={(n) => plural(n, 'visit')}
+							color="var(--viz-2)"
+							empty="No homepage visits recorded in this period."
+						/>
+					</Card.Content>
+				</Card.Root>
+			</div>
+		</Tabs.Content>
+	</Tabs.Root>
 </div>
 
 <style>
@@ -316,6 +804,68 @@
 
 	.body :global(.ui-stats) {
 		margin-bottom: 0;
+	}
+
+	.body :global(.panel) {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	.plain-list {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.plain-list li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+		font-size: 0.9rem;
+	}
+
+	.favourites {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.favourites li {
+		display: grid;
+		gap: 0.45rem;
+		min-width: 0;
+	}
+
+	.favourites a {
+		display: block;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: var(--photo-radius);
+		background: var(--placeholder);
+	}
+
+	.favourites img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.fav-meta {
+		display: grid;
+		min-width: 0;
+		font-size: 0.78rem;
+	}
+
+	.fav-album {
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 
 	.body :global([data-slot='card'] + [data-slot='card']) {

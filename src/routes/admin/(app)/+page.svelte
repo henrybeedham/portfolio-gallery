@@ -31,7 +31,10 @@
 	const monthName = new Date().toLocaleDateString('en-GB', { month: 'long' });
 
 	const attentionCount = $derived(
-		data.attention.overdue.length + data.attention.deliver.length + data.attention.invoice.length
+		data.attention.overdue.length +
+			data.attention.deliver.length +
+			data.attention.invoice.length +
+			data.attention.unopened.length
 	);
 
 	/** “Today”, “Tomorrow”, “In 3 days”. */
@@ -246,12 +249,39 @@
 							</ul>
 						</div>
 					{/if}
+
+					{#if data.attention.unopened.length}
+						<div class="group">
+							{@render group(
+								'deliver',
+								'Not opened yet',
+								data.attention.unopened.length,
+								'/admin/analytics?tab=galleries'
+							)}
+							<ul class="items stage-deliver">
+								{#each data.attention.unopened.slice(0, LIMIT) as album (album.id)}
+									<li>
+										<a class="item" href="/admin/albums/{album.id}">
+											<span class="item-title">{album.title}</span>
+											<span class="ui-sub">
+												Published {formatShortDay(album.publishedAt.slice(0, 10))}, no visits yet
+											</span>
+										</a>
+										<a class="action" href="/{album.slug}" target="_blank" rel="noopener">
+											Check Link
+										</a>
+									</li>
+								{/each}
+								{@render more(data.attention.unopened.length, '/admin/analytics?tab=galleries')}
+							</ul>
+						</div>
+					{/if}
 				</div>
 			{:else}
 				<div class="ui-empty compact">
 					<CircleCheckBig size={26} strokeWidth={1} />
 					<h3>All caught up</h3>
-					<p>Nothing to deliver, invoice or chase.</p>
+					<p>Nothing to deliver, invoice, chase or check on.</p>
 				</div>
 			{/if}
 		</Card.Root>

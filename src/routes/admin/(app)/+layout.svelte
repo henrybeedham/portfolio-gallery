@@ -12,6 +12,7 @@
 	import DatabaseBackup from '@lucide/svelte/icons/database-backup';
 	import Aperture from '@lucide/svelte/icons/aperture';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
+	import Plug from '@lucide/svelte/icons/plug';
 	import Palette from '@lucide/svelte/icons/palette';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
@@ -73,7 +74,8 @@
 			label: 'Apps',
 			links: [
 				{ href: '/admin/lightroom', label: 'Lightroom', icon: Aperture },
-				{ href: '/admin/widgets', label: 'Widgets', icon: Smartphone }
+				{ href: '/admin/widgets', label: 'Widgets', icon: Smartphone },
+				{ href: '/admin/mcp', label: 'MCP', icon: Plug }
 			]
 		}
 	];
