@@ -21,7 +21,7 @@ import {
 } from '#lib/types.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, depends }) => {
+export const load: PageServerLoad = async ({ locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:push');
 	depends('admin:passkeys');
@@ -32,10 +32,10 @@ export const load: PageServerLoad = ({ locals, depends }) => {
 			theme: getTheme(current.theme).id,
 			defaultAlbumTheme: hasTheme(current.defaultAlbumTheme) ? current.defaultAlbumTheme : ''
 		},
-		featurable: listFeaturableAlbums(),
+		featurable: await listFeaturableAlbums(),
 		themes: themeSummaries(),
-		push: { publicKey: vapidPublicKey(), devices: listPushDevices() },
-		passkeys: listPasskeys()
+		push: { publicKey: vapidPublicKey(), devices: await listPushDevices() },
+		passkeys: await listPasskeys()
 	};
 };
 
@@ -78,7 +78,7 @@ export const actions: Actions = {
 		const albumScheme = text(data, 'defaultAlbumScheme');
 		const expiryDays = Math.round(Number(text(data, 'defaultExpiryDays')));
 		const featuredId = Number(text(data, 'featuredAlbumId')) || null;
-		const featurable = listFeaturableAlbums().some((album) => album.id === featuredId);
+		const featurable = (await listFeaturableAlbums()).some((album) => album.id === featuredId);
 
 		const patch: Partial<SiteSettings> = {
 			siteTitle: text(data, 'siteTitle', 120) || current.siteTitle,
@@ -126,14 +126,14 @@ export const actions: Actions = {
 			}
 		}
 
-		updateSettings(patch);
+		await updateSettings(patch);
 		return { saved: true };
 	},
 
 	removeHero: async ({ locals }) => {
 		requireAdmin(locals);
 		await removeHeroImage();
-		updateSettings({ heroImage: null });
+		await updateSettings({ heroImage: null });
 		return { saved: true };
 	},
 

@@ -10,14 +10,15 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 	switch (body?.action) {
 		case 'subscribe': {
 			const userAgent = request.headers.get('user-agent') ?? '';
-			if (!savePushSubscription(body.subscription, userAgent, url.origin)) {
+			if (!(await savePushSubscription(body.subscription, userAgent, url.origin))) {
 				error(400, 'This browser’s push subscription wasn’t recognised.');
 			}
 			return Response.json({ ok: true });
 		}
 		case 'unsubscribe':
-			if (typeof body.endpoint === 'string') removePushSubscription({ endpoint: body.endpoint });
-			else if (typeof body.id === 'number') removePushSubscription({ id: body.id });
+			if (typeof body.endpoint === 'string')
+				await removePushSubscription({ endpoint: body.endpoint });
+			else if (typeof body.id === 'number') await removePushSubscription({ id: body.id });
 			else error(400, 'Nothing to remove');
 			return Response.json({ ok: true });
 		case 'test': {

@@ -56,6 +56,10 @@ export async function startServer(env: Record<string, string> = {}): Promise<Tes
 				ADMIN_USERNAME: TEST_ADMIN.username,
 				ADMIN_PASSWORD: TEST_ADMIN.password,
 				SESSION_SECRET: 'integration-test-session-secret',
+				// A real Postgres when TEST_DATABASE_URL is set (CI), otherwise the embedded one in
+				// DATA_DIR. Never a DATABASE_URL from the developer's own environment.
+				DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+				POSTGRES_URL: '',
 				ORIGIN: '',
 				...env
 			},

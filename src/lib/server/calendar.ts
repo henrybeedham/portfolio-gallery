@@ -12,15 +12,16 @@ import { addDays, formatJobDate } from '#lib/utils.js';
 
 const TOKEN_KEY = 'calendar-token';
 
-function storedToken() {
+async function storedToken() {
 	return (
-		get<{ value: string }>('SELECT value FROM settings WHERE key = ?', TOKEN_KEY)?.value ?? null
+		(await get<{ value: string }>('SELECT value FROM settings WHERE key = ?', TOKEN_KEY))?.value ??
+		null
 	);
 }
 
-export function resetCalendarToken(): string {
+export async function resetCalendarToken(): Promise<string> {
 	const token = crypto.randomBytes(32).toString('base64url');
-	run(
+	await run(
 		`INSERT INTO settings (key, value) VALUES (?, ?)
 		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
 		TOKEN_KEY,
@@ -29,12 +30,12 @@ export function resetCalendarToken(): string {
 	return token;
 }
 
-export function calendarToken(): string {
-	return storedToken() ?? resetCalendarToken();
+export async function calendarToken(): Promise<string> {
+	return (await storedToken()) ?? (await resetCalendarToken());
 }
 
-export function isCalendarToken(candidate: string): boolean {
-	const token = storedToken();
+export async function isCalendarToken(candidate: string): Promise<boolean> {
+	const token = await storedToken();
 	return !!token && safeEqual(candidate, token);
 }
 
@@ -108,7 +109,7 @@ function eventLines(booking: Booking, startsAt: string, origin: string, stamp: s
 }
 
 /** Every dated job that isn't cancelled. Fees and payment details stay out of it. */
-export function calendarFeed(origin: string): string {
+export async function calendarFeed(origin: string): Promise<string> {
 	const stamp = new Date().toISOString().replace(/[-:]|\.\d{3}/g, '');
 	const lines = [
 		'BEGIN:VCALENDAR',
@@ -119,7 +120,7 @@ export function calendarFeed(origin: string): string {
 		`X-WR-CALNAME:${escapeText(`${getSettings().siteTitle} — Jobs`)}`,
 		'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
 		'X-PUBLISHED-TTL:PT1H',
-		...listBookings().flatMap((booking) =>
+		...(await listBookings()).flatMap((booking) =>
 			booking.startsAt && booking.status !== 'cancelled'
 				? eventLines(booking, booking.startsAt, origin, stamp)
 				: []

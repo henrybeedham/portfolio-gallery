@@ -54,23 +54,23 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		case 'settings': {
 			const patch = appearancePatch(body.patch ?? {});
 			if (!Object.keys(patch).length) error(400, 'Nothing to change.');
-			updateSettings(patch);
+			await updateSettings(patch);
 			return Response.json({ ok: true });
 		}
 		case 'save-theme': {
 			const id = typeof body.id === 'string' && hasTheme(body.id) ? body.id : null;
 			const check = checkDraft(body.draft);
 			if (!check.ok) error(400, check.error);
-			return Response.json({ id: saveTheme(id, check.draft), warnings: check.warnings });
+			return Response.json({ id: await saveTheme(id, check.draft), warnings: check.warnings });
 		}
 		case 'duplicate-theme': {
-			const id = duplicateTheme(String(body.id ?? ''));
+			const id = await duplicateTheme(String(body.id ?? ''));
 			if (!id) error(404, 'Theme not found');
 			return Response.json({ id });
 		}
 		case 'delete-theme': {
 			const id = String(body.id ?? '');
-			const result = deleteTheme(id);
+			const result = await deleteTheme(id);
 			if (result === 'not-found') error(404, 'Theme not found');
 			if (result === 'last') error(400, 'The site needs at least one theme.');
 			// Anything still naming it falls back on its own (getTheme), but the settings shouldn't
@@ -81,12 +81,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				if (settings.theme === id) patch.theme = listThemes()[0].id;
 				if (settings.adminTheme === id) patch.adminTheme = '';
 				if (settings.defaultAlbumTheme === id) patch.defaultAlbumTheme = '';
-				if (Object.keys(patch).length) updateSettings(patch);
+				if (Object.keys(patch).length) await updateSettings(patch);
 			}
 			return Response.json({ ok: true });
 		}
 		case 'restore-built-ins':
-			restoreBuiltIns();
+			await restoreBuiltIns();
 			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');

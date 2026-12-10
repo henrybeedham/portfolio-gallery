@@ -5,6 +5,7 @@
 	import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
+	import Upload from '@lucide/svelte/icons/upload';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { formatBytes, formatDateTime } from '#lib/utils.js';
 	import type { PageProps } from './$types';
@@ -20,7 +21,8 @@
 	const REASONS: Record<Backup['reason'], string> = {
 		update: 'Before an update',
 		manual: 'Made by hand',
-		restore: 'Before a restore'
+		restore: 'Before a restore',
+		upload: 'Uploaded'
 	};
 
 	async function send(action: string, name: string | null, message: string) {
@@ -49,6 +51,35 @@
 		if (ok) await send('restore', backup.name, 'Backup restored');
 	}
 
+	let fileInput = $state<HTMLInputElement>();
+
+	/** Adds a backup file from elsewhere (another install, or the SQLite version), then offers to restore it. */
+	async function upload(file: File) {
+		busy = 'upload';
+		try {
+			const response = await fetch('/admin/api/backups/upload', {
+				method: 'POST',
+				headers: { 'content-type': 'application/octet-stream' },
+				body: file
+			});
+			const data = await response.json().catch(() => null);
+			if (!response.ok) throw new Error(data?.message ?? `Upload failed (${response.status})`);
+			await invalidate('admin:backups');
+			busy = null;
+			const backup = data && (await findBackup(data.name));
+			if (backup) await restore(backup);
+		} catch (error) {
+			feedback.toast((error as Error).message, 'error');
+		} finally {
+			busy = null;
+			if (fileInput) fileInput.value = '';
+		}
+	}
+
+	async function findBackup(name: string) {
+		return data.backups.find((backup) => backup.name === name);
+	}
+
 	async function remove(backup: Backup) {
 		const ok = await feedback.confirm({
 			title: 'Delete this backup?',
@@ -70,6 +101,20 @@
 		<h1 class="mt-2 text-page-title">Backups</h1>
 	</div>
 	<div class="flex flex-wrap gap-2">
+		<input
+			bind:this={fileInput}
+			type="file"
+			accept=".gz,.db,application/gzip"
+			class="hidden"
+			onchange={(event) => {
+				const file = event.currentTarget.files?.[0];
+				if (file) void upload(file);
+			}}
+		/>
+		<Button onclick={() => fileInput?.click()} disabled={!!busy} variant="secondary">
+			{#if busy === 'upload'}<span class="spinner"></span>{:else}<Upload size={14} />{/if}
+			Restore From a File
+		</Button>
 		<Button href="/admin/api/backups/everything" download variant="secondary">
 			<HardDriveDownload size={14} /> Download Everything
 		</Button>
@@ -95,6 +140,11 @@
 		a full copy to keep somewhere else: the database plus {formatBytes(data.originalBytes)} of original
 		photos and videos.
 	</p>
+	<p>
+		A backup restores into any installation of the app, whatever database it uses, so it’s also how
+		to move a site. Restore From a File takes one downloaded here or elsewhere, or a
+		<code>gallery.db</code> from before the move to Postgres.
+	</p>
 </div>
 
 <Card.Root tag="section" variant="panel">
@@ -114,7 +164,10 @@
 				{#each data.backups as backup (backup.name)}
 					<Table.Row>
 						<Table.Cell class="whitespace-nowrap">{formatDateTime(backup.createdAt)}</Table.Cell>
-						<Table.Cell>{REASONS[backup.reason]}</Table.Cell>
+						<Table.Cell>
+							{REASONS[backup.reason]}{#if backup.legacy}
+								<span class="text-muted-foreground"> · SQLite</span>{/if}
+						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 							{formatBytes(backup.size)}
 						</Table.Cell>

@@ -9,15 +9,15 @@ import { slugify } from '#lib/utils.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** ?job=<id> starts the album from a job and links them once it's created. */
-function jobFrom(url: URL) {
+async function jobFrom(url: URL) {
 	const id = Number(url.searchParams.get('job'));
-	return id ? getBooking(id) : undefined;
+	return id ? await getBooking(id) : undefined;
 }
 
-export const load: PageServerLoad = ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	requireAdmin(locals);
 	const settings = getSettings();
-	const job = jobFrom(url);
+	const job = await jobFrom(url);
 	return {
 		origin: url.origin,
 		job: job ? { id: job.id, title: job.title } : null,
@@ -45,14 +45,14 @@ export const load: PageServerLoad = ({ locals, url }) => {
 export const actions: Actions = {
 	default: async ({ request, locals, url }) => {
 		requireAdmin(locals);
-		const result = parseAlbumForm(await request.formData());
+		const result = await parseAlbumForm(await request.formData());
 		if (!result.ok) return fail(400, { error: result.error, field: result.field ?? null });
-		const id = createAlbum({
+		const id = await createAlbum({
 			...result.input,
 			expiresAt: result.input.expiresAt ?? defaultExpiresAt()
 		});
-		const job = jobFrom(url);
-		if (job) linkAlbum(job.id, id);
+		const job = await jobFrom(url);
+		if (job) await linkAlbum(job.id, id);
 		redirect(303, `/admin/albums/${id}`);
 	}
 };

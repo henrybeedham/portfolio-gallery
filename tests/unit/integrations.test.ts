@@ -185,16 +185,16 @@ describe('Web Push', () => {
 });
 
 describe('backups', () => {
-	test('make, list, restore and delete', () => {
-		const keep = makeAlbum({ title: 'Before Backup' });
-		const name = createBackup();
+	test('make, list, restore and delete', async () => {
+		const keep = await makeAlbum({ title: 'Before Backup' });
+		const name = await createBackup();
 		expect(listBackups().map((b) => b.name)).toContain(path.basename(name));
-		const later = makeAlbum({ title: 'After Backup' });
-		updateSettings({ siteTitle: 'Changed After Backup' });
+		const later = await makeAlbum({ title: 'After Backup' });
+		await updateSettings({ siteTitle: 'Changed After Backup' });
 
-		expect(restoreBackup(path.basename(name))).toBeNull();
-		expect(get('SELECT 1 FROM albums WHERE id = ?', keep.id)).toBeTruthy();
-		expect(get('SELECT 1 FROM albums WHERE id = ?', later.id)).toBeUndefined();
+		expect(await restoreBackup(path.basename(name))).toBeNull();
+		expect(await get('SELECT 1 FROM albums WHERE id = ?', keep.id)).toBeTruthy();
+		expect(await get('SELECT 1 FROM albums WHERE id = ?', later.id)).toBeUndefined();
 		expect(getSettings().siteTitle).not.toBe('Changed After Backup');
 		// The restore backed up what was there first.
 		expect(listBackups().some((b) => b.reason === 'restore')).toBe(true);
@@ -203,18 +203,21 @@ describe('backups', () => {
 		expect(backupPath(path.basename(name))).toBeNull();
 	});
 
-	test('names can’t reach other files', () => {
+	test('names can’t reach other files', async () => {
 		expect(backupPath('../gallery.db')).toBeNull();
 		expect(backupPath('/etc/passwd')).toBeNull();
 		expect(deleteBackup('../gallery.db')).toBe(false);
-		expect(fs.existsSync(paths.db)).toBe(true);
-		expect(restoreBackup('nope.db')).toMatch(/no longer exists/);
+		expect(await restoreBackup('nope.db')).toMatch(/no longer exists/);
 	});
 
-	test('a damaged backup is refused', () => {
-		const name = path.basename(createBackup());
+	test('a damaged backup is refused', async () => {
+		const name = path.basename(await createBackup());
 		fs.writeFileSync(path.join(paths.backups, name), 'not a database');
-		expect(restoreBackup(name)).toMatch(/damaged|couldn’t be read/);
+		expect(await restoreBackup(name)).toMatch(/isn’t a gallery backup/);
+		// Cut short: still gzip, but not a whole backup.
+		const good = fs.readFileSync(path.join(paths.backups, path.basename(await createBackup())));
+		fs.writeFileSync(path.join(paths.backups, name), good.subarray(0, good.length / 2));
+		expect(await restoreBackup(name)).toMatch(/isn’t a gallery backup|damaged/);
 	});
 });
 
@@ -253,9 +256,9 @@ describe('enquiries', () => {
 		expect(long.ok && long.input.message.length).toBe(5000);
 	});
 
-	test('new enquiries are unread until read or archived, and make one job', () => {
-		const before = unreadEnquiryCount();
-		const id = createEnquiry(
+	test('new enquiries are unread until read or archived, and make one job', async () => {
+		const before = await unreadEnquiryCount();
+		const id = await createEnquiry(
 			{
 				name: 'Bo',
 				email: 'bo@example.com',
@@ -266,25 +269,25 @@ describe('enquiries', () => {
 			},
 			'https://x'
 		);
-		expect(unreadEnquiryCount()).toBe(before + 1);
-		expect(listEnquiries()[0].id).toBe(id);
-		setEnquiryArchived(id, true);
-		expect(unreadEnquiryCount()).toBe(before);
-		const job = makeJobFromEnquiry(id)!;
-		expect(makeJobFromEnquiry(id)).toBe(job);
-		expect(getEnquiry(id)?.bookingId).toBe(job);
-		expect(makeJobFromEnquiry(999_999)).toBeUndefined();
+		expect(await unreadEnquiryCount()).toBe(before + 1);
+		expect((await listEnquiries())[0].id).toBe(id);
+		await setEnquiryArchived(id, true);
+		expect(await unreadEnquiryCount()).toBe(before);
+		const job = (await makeJobFromEnquiry(id))!;
+		expect(await makeJobFromEnquiry(id)).toBe(job);
+		expect((await getEnquiry(id))?.bookingId).toBe(job);
+		expect(await makeJobFromEnquiry(999_999)).toBeUndefined();
 	});
 });
 
 describe('settings', () => {
-	test('the Discord webhook never reaches the browser', () => {
-		updateSettings({ discordWebhook: 'https://discord.com/api/webhooks/secret' });
+	test('the Discord webhook never reaches the browser', async () => {
+		await updateSettings({ discordWebhook: 'https://discord.com/api/webhooks/secret' });
 		expect(JSON.stringify(publicSettings())).not.toContain('secret');
 	});
 
-	test('unknown stored keys are dropped', () => {
-		updateSettings({ siteTitle: 'Known' });
+	test('unknown stored keys are dropped', async () => {
+		await updateSettings({ siteTitle: 'Known' });
 		expect(Object.keys(getSettings())).not.toContain('accentColour');
 	});
 });

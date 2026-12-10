@@ -17,9 +17,9 @@ import type { RequestHandler } from './$types';
  * an upload, `x-render-fingerprint` records what Lightroom rendered it from.
  */
 export const POST: RequestHandler = async (event) => {
-	requireToken(event);
-	const album = requireAlbumId(event.params.id);
-	const row = photoToReplace(album.id, event.params.photo);
+	await requireToken(event);
+	const album = await requireAlbumId(event.params.id);
+	const row = await photoToReplace(album.id, event.params.photo);
 	if (!row) error(404, 'Photo not found');
 	const hash = event.request.headers.get('x-image-hash') ?? '';
 	if (!/^[0-9a-f]{32}$/i.test(hash)) error(400, 'Missing image hash');
@@ -34,6 +34,6 @@ export const POST: RequestHandler = async (event) => {
 		);
 	}
 	const fingerprint = event.request.headers.get('x-render-fingerprint');
-	if (isFingerprint(fingerprint)) setRenderFingerprint(updated.id, fingerprint);
-	return Response.json({ photo: photoSummary(event.url.origin, updated) });
+	if (isFingerprint(fingerprint)) await setRenderFingerprint(updated.id, fingerprint);
+	return Response.json({ photo: await photoSummary(event.url.origin, updated) });
 };

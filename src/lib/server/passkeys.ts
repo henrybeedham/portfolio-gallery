@@ -138,8 +138,8 @@ function readAuthData(authData: Buffer, rpId: string) {
 
 /* -------------------------------------------------------------- registration */
 
-export function listPasskeys(): Passkey[] {
-	return all<PasskeyRow>('SELECT * FROM passkeys ORDER BY created_at').map((row) => ({
+export async function listPasskeys(): Promise<Passkey[]> {
+	return (await all<PasskeyRow>('SELECT * FROM passkeys ORDER BY created_at')).map((row) => ({
 		id: row.id,
 		name: row.name,
 		createdAt: row.created_at,
@@ -147,12 +147,12 @@ export function listPasskeys(): Passkey[] {
 	}));
 }
 
-export function hasPasskeys() {
-	return !!get('SELECT 1 FROM passkeys LIMIT 1');
+export async function hasPasskeys() {
+	return !!(await get('SELECT 1 FROM passkeys LIMIT 1'));
 }
 
 /** What the browser needs for `navigator.credentials.create()`, as JSON with base64url bytes. */
-export function registrationOptions(event: Pick<RequestEvent, 'cookies' | 'url'>) {
+export async function registrationOptions(event: Pick<RequestEvent, 'cookies' | 'url'>) {
 	const rp = relyingParty(event);
 	const { username } = adminCredentials();
 	return {
@@ -167,8 +167,8 @@ export function registrationOptions(event: Pick<RequestEvent, 'cookies' | 'url'>
 		timeout: CHALLENGE_SECONDS * 1000,
 		attestation: 'none',
 		authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
-		excludeCredentials: all<{ id: string; transports: string }>(
-			'SELECT id, transports FROM passkeys'
+		excludeCredentials: (
+			await all<{ id: string; transports: string }>('SELECT id, transports FROM passkeys')
 		).map((row) => ({
 			type: 'public-key',
 			id: row.id,
@@ -186,11 +186,11 @@ export interface RegistrationResponse {
 	transports?: string[];
 }
 
-export function registerPasskey(
+export async function registerPasskey(
 	event: Pick<RequestEvent, 'cookies' | 'url'>,
 	response: RegistrationResponse,
 	name: string
-): Passkey {
+): Promise<Passkey> {
 	const challenge = takeChallenge(event, 'register');
 	if (!challenge) throw new PasskeyError('That passkey request has expired. Please try again.');
 	const rp = relyingParty(event);
@@ -216,13 +216,13 @@ export function registerPasskey(
 	}
 	const id = b64url(decode(response.id, 'credential id'));
 	if (!id) throw new PasskeyError('Missing credential id.');
-	if (get('SELECT 1 FROM passkeys WHERE id = ?', id)) {
+	if (await get('SELECT 1 FROM passkeys WHERE id = ?', id)) {
 		throw new PasskeyError('That passkey has already been added.');
 	}
 	const transports = (response.transports ?? [])
 		.filter((item) => typeof item === 'string' && /^[a-z-]{1,20}$/.test(item))
 		.join(',');
-	run(
+	await run(
 		`INSERT INTO passkeys (id, public_key, algorithm, sign_count, name, transports)
 		 VALUES (?, ?, ?, ?, ?, ?)`,
 		id,
@@ -232,11 +232,11 @@ export function registerPasskey(
 		name.trim().slice(0, 60) || 'Passkey',
 		transports
 	);
-	return listPasskeys().find((passkey) => passkey.id === id)!;
+	return (await listPasskeys()).find((passkey) => passkey.id === id)!;
 }
 
-export function deletePasskey(id: string) {
-	return run('DELETE FROM passkeys WHERE id = ?', id).changes > 0;
+export async function deletePasskey(id: string) {
+	return (await run('DELETE FROM passkeys WHERE id = ?', id)).changes > 0;
 }
 
 /* ------------------------------------------------------------------- sign-in */
@@ -260,11 +260,14 @@ export interface LoginResponse {
 }
 
 /** Verifies a passkey sign-in. Throws a PasskeyError saying what's wrong. */
-export function verifyLogin(event: Pick<RequestEvent, 'cookies' | 'url'>, response: LoginResponse) {
+export async function verifyLogin(
+	event: Pick<RequestEvent, 'cookies' | 'url'>,
+	response: LoginResponse
+) {
 	const challenge = takeChallenge(event, 'login');
 	if (!challenge) throw new PasskeyError('That passkey request has expired. Please try again.');
 	const id = b64url(decode(response.id, 'credential id'));
-	const row = get<PasskeyRow>('SELECT * FROM passkeys WHERE id = ?', id);
+	const row = await get<PasskeyRow>('SELECT * FROM passkeys WHERE id = ?', id);
 	if (!row)
 		throw new PasskeyError('That passkey isn’t set up for this site. Sign in with your password.');
 
@@ -293,8 +296,8 @@ export function verifyLogin(event: Pick<RequestEvent, 'cookies' | 'url'>, respon
 			'This passkey may have been copied. Sign in with your password and remove it.'
 		);
 	}
-	run(
-		`UPDATE passkeys SET sign_count = ?, last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
+	await run(
+		`UPDATE passkeys SET sign_count = ?, last_used_at = iso_now() WHERE id = ?`,
 		signCount,
 		id
 	);

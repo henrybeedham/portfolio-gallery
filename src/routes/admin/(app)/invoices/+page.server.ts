@@ -3,10 +3,10 @@ import { listInvoices } from '#lib/server/invoices.js';
 import { todayIso } from '#lib/utils.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, depends }) => {
+export const load: PageServerLoad = async ({ locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:invoices');
-	const invoices = listInvoices();
+	const invoices = await listInvoices();
 	const year = todayIso().slice(0, 4);
 	const sum = (list: typeof invoices) => list.reduce((total, invoice) => total + invoice.total, 0);
 	const unpaid = invoices.filter(

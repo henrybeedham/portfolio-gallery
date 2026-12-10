@@ -8,10 +8,10 @@ import { formatJobDate, formatShortDay, invoiceLabel, plural } from '#lib/utils.
 
 const INVOICE_STATES = { draft: 'Draft', paid: 'Paid', unpaid: 'Unpaid', overdue: 'Overdue' };
 
-export function searchIndex(): SearchEntry[] {
+export async function searchIndex(): Promise<SearchEntry[]> {
 	const entries: SearchEntry[] = [];
 
-	for (const album of listAdminAlbums()) {
+	for (const album of await listAdminAlbums()) {
 		entries.push({
 			kind: 'gallery',
 			title: album.title,
@@ -22,7 +22,7 @@ export function searchIndex(): SearchEntry[] {
 	}
 
 	// Upcoming jobs first (soonest first), then past ones (most recent first).
-	const bookings = listBookings();
+	const bookings = await listBookings();
 	const jobs = [
 		...bookings.filter((b) => b.upcoming),
 		...bookings.filter((b) => !b.upcoming).reverse()
@@ -51,7 +51,7 @@ export function searchIndex(): SearchEntry[] {
 		}
 	}
 
-	for (const invoice of listInvoices()) {
+	for (const invoice of await listInvoices()) {
 		entries.push({
 			kind: 'invoice',
 			title: `${invoiceLabel(invoice.number)} — ${invoice.billToName || 'No client'}`,

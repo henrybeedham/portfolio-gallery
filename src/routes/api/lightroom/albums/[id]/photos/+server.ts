@@ -22,16 +22,16 @@ import type { RequestHandler } from './$types';
  * (`../../metadata/+server.ts`).
  */
 export const POST: RequestHandler = async (event) => {
-	requireToken(event);
-	const album = requireAlbumId(event.params.id);
-	const replacing = photoToReplace(album.id, event.request.headers.get('x-replace-photo'));
+	await requireToken(event);
+	const album = await requireAlbumId(event.params.id);
+	const replacing = await photoToReplace(album.id, event.request.headers.get('x-replace-photo'));
 	const fingerprint = event.request.headers.get('x-render-fingerprint');
 	return receiveUpload(event.request, async (file, name, type) => {
 		const row = replacing
 			? await replacePhoto(replacing, file, name, type)
-			: getPhoto((await addPhoto(album.id, file, name, type)).id)!;
+			: (await getPhoto((await addPhoto(album.id, file, name, type)).id))!;
 		if (isFingerprint(fingerprint) && row.kind === 'photo')
-			setRenderFingerprint(row.id, fingerprint);
-		return Response.json({ photo: photoSummary(event.url.origin, row) });
+			await setRenderFingerprint(row.id, fingerprint);
+		return Response.json({ photo: await photoSummary(event.url.origin, row) });
 	});
 };

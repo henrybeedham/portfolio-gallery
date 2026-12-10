@@ -3,7 +3,7 @@
  * photo is in at most one. Photos without a section come first on the album page, with no
  * heading; the album's sort order applies within each section.
  */
-import { all, get, placeholders, run, transaction } from './db.js';
+import { all, get, placeholders, run, transaction, insert } from './db.js';
 import type { AdminSection, Section } from '#lib/types.js';
 
 const SECTION_TITLE_MAX = 80;
@@ -22,23 +22,27 @@ function toSection(row: SectionRow): Section {
 }
 
 /** In display order. */
-export function albumSections(albumId: number): Section[] {
-	return all<SectionRow>(
-		'SELECT * FROM sections WHERE album_id = ? ORDER BY position, id',
-		albumId
+export async function albumSections(albumId: number): Promise<Section[]> {
+	return (
+		await all<SectionRow>(
+			'SELECT * FROM sections WHERE album_id = ? ORDER BY position, id',
+			albumId
+		)
 	).map(toSection);
 }
 
-export function adminSections(albumId: number): AdminSection[] {
-	return all<SectionRow & { count: number }>(
-		`SELECT s.*, (SELECT COUNT(*) FROM photos p WHERE p.section_id = s.id) AS count
+export async function adminSections(albumId: number): Promise<AdminSection[]> {
+	return (
+		await all<SectionRow & { count: number }>(
+			`SELECT s.*, (SELECT COUNT(*) FROM photos p WHERE p.section_id = s.id) AS count
 		 FROM sections s WHERE s.album_id = ? ORDER BY s.position, s.id`,
-		albumId
+			albumId
+		)
 	).map((row) => ({ ...toSection(row), count: row.count }));
 }
 
-export function getSection(albumId: number, sectionId: number): Section | undefined {
-	const row = get<SectionRow>(
+export async function getSection(albumId: number, sectionId: number): Promise<Section | undefined> {
+	const row = await get<SectionRow>(
 		'SELECT * FROM sections WHERE id = ? AND album_id = ?',
 		sectionId,
 		albumId
@@ -58,71 +62,80 @@ function clean(input: { title?: unknown; description?: unknown }) {
 }
 
 /** Added at the end. Returns null when the title is empty. */
-export function createSection(
+export async function createSection(
 	albumId: number,
 	input: { title?: unknown; description?: unknown }
-): Section | null {
+): Promise<Section | null> {
 	const { title, description } = clean(input);
 	if (!title) return null;
-	const { next } = get<{ next: number }>(
+	const { next } = (await get<{ next: number }>(
 		'SELECT COALESCE(MAX(position), -1) + 1 AS next FROM sections WHERE album_id = ?',
 		albumId
-	)!;
-	const result = run(
+	))!;
+	const newId = await insert(
 		'INSERT INTO sections (album_id, title, description, position) VALUES (?, ?, ?, ?)',
 		albumId,
 		title,
 		description,
 		next
 	);
-	return { id: result.lastInsertRowid, title, description };
+	return { id: newId, title, description };
 }
 
 /** Returns false when the section isn't in the album or the title is empty. */
-export function updateSection(
+export async function updateSection(
 	albumId: number,
 	sectionId: number,
 	input: { title?: unknown; description?: unknown }
-): boolean {
+): Promise<boolean> {
 	const { title, description } = clean(input);
 	if (!title) return false;
 	return (
-		run(
-			'UPDATE sections SET title = ?, description = ? WHERE id = ? AND album_id = ?',
-			title,
-			description,
-			sectionId,
-			albumId
+		(
+			await run(
+				'UPDATE sections SET title = ?, description = ? WHERE id = ? AND album_id = ?',
+				title,
+				description,
+				sectionId,
+				albumId
+			)
 		).changes > 0
 	);
 }
 
 /** The photos stay in the album, without a section. */
-export function deleteSection(albumId: number, sectionId: number) {
-	run('DELETE FROM sections WHERE id = ? AND album_id = ?', sectionId, albumId);
+export async function deleteSection(albumId: number, sectionId: number) {
+	await run('DELETE FROM sections WHERE id = ? AND album_id = ?', sectionId, albumId);
 }
 
 /** Sets the order from a list of the album's section ids; any left out keep their place after them. */
-export function reorderSections(albumId: number, ids: number[]) {
-	const current = albumSections(albumId).map((section) => section.id);
+export async function reorderSections(albumId: number, ids: number[]) {
+	const current = (await albumSections(albumId)).map((section) => section.id);
 	const known = new Set(current);
 	const listed = ids.filter((id) => known.has(id));
 	const order = [...new Set(listed), ...current.filter((id) => !listed.includes(id))];
-	transaction(() => {
-		order.forEach((id, position) =>
-			run('UPDATE sections SET position = ? WHERE id = ? AND album_id = ?', position, id, albumId)
-		);
+	await transaction(async () => {
+		for (const [position, id] of order.entries()) {
+			await run(
+				'UPDATE sections SET position = ? WHERE id = ? AND album_id = ?',
+				position,
+				id,
+				albumId
+			);
+		}
 	});
 }
 
 /** Moves the album's photos into a section, or out of any with `null`. Returns how many moved. */
-export function assignSection(albumId: number, sectionId: number | null, photoIds: number[]) {
+export async function assignSection(albumId: number, sectionId: number | null, photoIds: number[]) {
 	if (!photoIds.length) return 0;
-	if (sectionId !== null && !getSection(albumId, sectionId)) return 0;
-	return run(
-		`UPDATE photos SET section_id = ? WHERE album_id = ? AND id IN (${placeholders(photoIds.length)})`,
-		sectionId,
-		albumId,
-		...photoIds
+	if (sectionId !== null && !(await getSection(albumId, sectionId))) return 0;
+	return (
+		await run(
+			`UPDATE photos SET section_id = ? WHERE album_id = ? AND id IN (${placeholders(photoIds.length)})`,
+			sectionId,
+			albumId,
+			...photoIds
+		)
 	).changes;
 }

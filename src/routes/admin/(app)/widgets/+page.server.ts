@@ -5,13 +5,13 @@ import { widgetData } from '#lib/server/widget.js';
 import { widgetScript } from '#lib/server/widget-script.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, depends, url }) => {
+export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	requireAdmin(locals);
 	depends('admin:widgets');
 	return {
-		tokens: listApiTokens('widget'),
+		tokens: await listApiTokens('widget'),
 		// The same summary the widgets fetch, for the previews.
-		widget: widgetData(url.origin),
+		widget: await widgetData(url.origin),
 		script: widgetScript(url.origin, getSettings().siteTitle)
 	};
 };

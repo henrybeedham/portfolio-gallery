@@ -24,12 +24,15 @@ export function contentDisposition(filename: string, type: 'attachment' | 'inlin
 	return `${type}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
-export interface ZipFile {
-	/** Path inside the archive. */
-	name: string;
-	/** Path on disk. */
-	file: string;
-}
+/** A file for the archive: one on disk, or one already in memory. */
+export type ZipFile =
+	| {
+			/** Path inside the archive. */
+			name: string;
+			/** Path on disk. */
+			file: string;
+	  }
+	| { name: string; data: Buffer };
 
 /**
  * Original files named as they were uploaded, with duplicates numbered. `folder` puts a file in a
@@ -88,10 +91,13 @@ export async function zipResponse(
 ): Promise<Response> {
 	const entries = (
 		await Promise.all(
-			files.map(async ({ name, file }) => {
+			files.map(async (entry) => {
+				if ('data' in entry) {
+					return { ...entry, size: entry.data.length, mtime: new Date() };
+				}
 				try {
-					const stat = await fsp.stat(file);
-					return stat.isFile() ? { name, file, size: stat.size, mtime: stat.mtime } : null;
+					const stat = await fsp.stat(entry.file);
+					return stat.isFile() ? { ...entry, size: stat.size, mtime: stat.mtime } : null;
 				} catch {
 					return null;
 				}
@@ -101,6 +107,10 @@ export async function zipResponse(
 
 	const zip = new yazl.ZipFile();
 	for (const entry of entries) {
+		if ('data' in entry) {
+			zip.addBuffer(entry.data, entry.name, { mtime: entry.mtime, compress: false });
+			continue;
+		}
 		zip.addReadStreamLazy(
 			entry.name,
 			{ size: entry.size, mtime: entry.mtime, compress: false },

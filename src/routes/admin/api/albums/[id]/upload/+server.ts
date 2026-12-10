@@ -11,10 +11,10 @@ import type { RequestHandler } from './$types';
  */
 export const POST: RequestHandler = async ({ request, params, locals }) => {
 	requireAdmin(locals);
-	const album = requireAlbum(params.id);
+	const album = await requireAlbum(params.id);
 	const sectionHeader = request.headers.get('x-section-id');
 	const sectionId = sectionHeader ? Number(sectionHeader) : null;
-	if (sectionId !== null && !getSection(album.id, sectionId)) {
+	if (sectionId !== null && !(await getSection(album.id, sectionId))) {
 		error(404, 'That section no longer exists. Choose another and upload again.');
 	}
 	return receiveUpload(request, async (file, name, type) =>

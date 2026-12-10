@@ -89,15 +89,15 @@ function whenLabel(days: number) {
 	return `In ${days} days`;
 }
 
-export function widgetData(origin: string): WidgetData {
+export async function widgetData(origin: string): Promise<WidgetData> {
 	const settings = getSettings();
 	const today = todayIso();
-	const board = dashboard();
+	const board = await dashboard();
 	const theme = getTheme(settings.theme);
 	const variant = defaultVariant(settings.scheme);
 
 	// Today's jobs stay on the widget all day, not just until they start.
-	const jobs = listBookings()
+	const jobs = (await listBookings())
 		.filter((b) => b.status !== 'cancelled' && b.startsAt && b.startsAt.slice(0, 10) >= today)
 		.slice(0, 8)
 		.map((b): WidgetJob => {
@@ -125,7 +125,7 @@ export function widgetData(origin: string): WidgetData {
 		});
 
 	const from = addDays(today, -13);
-	const rows = all<{ day: string; views: number; downloads: number }>(
+	const rows = await all<{ day: string; views: number; downloads: number }>(
 		`SELECT day, SUM(views) AS views, SUM(photo_downloads + album_downloads) AS downloads
 		 FROM album_daily_stats WHERE day BETWEEN ? AND ? GROUP BY day`,
 		from,

@@ -15,15 +15,15 @@ import { siteInitials } from '#lib/utils.js';
 /** The heading font as fontkit can read it (not WOFF2), or the default when an upload is only WOFF2. */
 const fonts = new Map<string, fontkit.Font>();
 
-function headingFont(): { id: string; font: fontkit.Font } {
+async function headingFont(): Promise<{ id: string; font: fontkit.Font }> {
 	// Uploaded fonts can be replaced under the same id, so the stamp is part of the key.
 	const id = `${getSettings().headingFont}:${fontsStamp()}`;
 	let font = fonts.get(id);
 	if (!font) {
 		if (fonts.size > 20) fonts.clear();
 		const data =
-			fontForPdf(getSettings().headingFont, 400, DEFAULT_HEADING_FONT) ??
-			defaultFontForPdf('heading', 400);
+			(await fontForPdf(getSettings().headingFont, 400, DEFAULT_HEADING_FONT)) ??
+			(await defaultFontForPdf('heading', 400));
 		font = fontkit.create(data) as fontkit.Font;
 		fonts.set(id, font);
 	}
@@ -39,8 +39,8 @@ const TRACKING = -30;
 const monograms = new Map<string, string>();
 
 /** The initials as one SVG path on the 64-unit square, centred on their capital height. */
-function monogramPath(initials: string): string {
-	const { id, font } = headingFont();
+async function monogramPath(initials: string): Promise<string> {
+	const { id, font } = await headingFont();
 	const key = `${id}:${initials}`;
 	let d = monograms.get(key);
 	if (d === undefined) {
@@ -93,7 +93,7 @@ function iconColors(colors: Record<string, string>) {
 }
 
 /** The icon as SVG. A `system` icon carries both variants and follows the device's appearance. */
-export function iconSvg(theme: Theme, scheme: Scheme, rounded: boolean): string {
+export async function iconSvg(theme: Theme, scheme: Scheme, rounded: boolean): Promise<string> {
 	const light = iconColors(theme.colors[scheme === 'dark' ? 'dark' : 'light']);
 	const dark = iconColors(theme.colors.dark);
 	const rules = (c: ReturnType<typeof iconColors>) =>
@@ -108,20 +108,20 @@ export function iconSvg(theme: Theme, scheme: Scheme, rounded: boolean): string 
 		`<style>${style}</style>` +
 		`<rect class="b" width="64" height="64" rx="${rounded ? 12 : 0}"/>` +
 		`<rect class="f" x="${inset}" y="${inset}" width="${64 - inset * 2}" height="${64 - inset * 2}" rx="${rounded ? 9 : 8}" fill="none" stroke-width="1"/>` +
-		`<path class="t" d="${monogramPath(iconInitials())}"/>` +
+		`<path class="t" d="${await monogramPath(iconInitials())}"/>` +
 		`</svg>`
 	);
 }
 
 const pngs = new Map<string, Promise<Buffer>>();
 
-export function iconPng(theme: Theme, variant: Variant, size: number): Promise<Buffer> {
+export async function iconPng(theme: Theme, variant: Variant, size: number): Promise<Buffer> {
 	const key = `${theme.id}:${variant}:${appearanceVersion()}:${iconInitials()}:${size}`;
 	let png = pngs.get(key);
 	if (!png) {
 		// Old versions of a theme are never asked for again once pages reload, so start afresh.
 		if (pngs.size > 60) pngs.clear();
-		png = sharp(Buffer.from(iconSvg(theme, variant, false)), { density: (72 * size) / 64 })
+		png = sharp(Buffer.from(await iconSvg(theme, variant, false)), { density: (72 * size) / 64 })
 			.resize(size, size)
 			.flatten({ background: theme.colors[variant].bg ?? '#ffffff' })
 			.png()

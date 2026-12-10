@@ -19,8 +19,31 @@ services:
         required: false
     environment:
       DATA_DIR: /data
+      DATABASE_URL: postgres://gallery:${POSTGRES_PASSWORD:-gallery}@db:5432/gallery
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
-      # Database, original photos, generated thumbnails and the hero image.
+      # Original photos, generated thumbnails, the hero image and backups. (Also the old SQLite
+      # gallery.db from before the move to Postgres, which is imported the first time this starts.)
       - ./data:/data
       # Drop images here (or in a sub-folder named after an album's slug) to import them.
       - ./import:/data/import
+
+  # The database: albums, jobs, invoices, settings and analytics. Only the gallery can reach it.
+  db:
+    image: postgres:17-alpine
+    container_name: gallery-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: gallery
+      # Set POSTGRES_PASSWORD in .env to use your own.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gallery}
+      POSTGRES_DB: gallery
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gallery -d gallery']
+      interval: 5s
+      timeout: 5s
+      retries: 20

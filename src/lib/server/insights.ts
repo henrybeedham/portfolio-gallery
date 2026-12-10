@@ -47,9 +47,9 @@ interface Entry {
  * Every amount of money, all of it from invoices. Dated by the job's shoot, or the invoice date for
  * invoices without a job. An invoice shared between jobs is counted as each job's share of it.
  */
-function entries(): Entry[] {
+async function entries(): Promise<Entry[]> {
 	const out: Entry[] = [];
-	for (const booking of listBookings()) {
+	for (const booking of await listBookings()) {
 		if (booking.status === 'cancelled' || !booking.startsAt) continue;
 		const day = booking.startsAt.slice(0, 10);
 		const base = {
@@ -70,7 +70,7 @@ function entries(): Entry[] {
 			out.push({ ...base, stage, amount: invoice.share });
 		}
 	}
-	for (const invoice of all<{
+	for (const invoice of await all<{
 		issue_date: string;
 		total: number;
 		paid_at: string | null;
@@ -94,7 +94,7 @@ function entries(): Entry[] {
 	return out;
 }
 
-export function rangeFor(period: Preset, today = todayIso()): Range {
+export async function rangeFor(period: Preset, today = todayIso()): Promise<Range> {
 	const [y, m] = today.split('-').map(Number);
 	const academicStart = m >= 9 ? y : y - 1;
 	switch (period) {
@@ -125,7 +125,7 @@ export function rangeFor(period: Preset, today = todayIso()): Range {
 				previous: { from: `${y - 1}-01-01`, to: `${y - 1}-12-31`, label: String(y - 1) }
 			};
 		case 'all': {
-			const span = entries().map((entry) => entry.day);
+			const span = (await entries()).map((entry) => entry.day);
 			const first = span.length ? span.reduce((a, b) => (a < b ? a : b)) : today;
 			const last = span.length ? span.reduce((a, b) => (a > b ? a : b)) : today;
 			return {
@@ -209,28 +209,34 @@ function moneyStats(list: Entry[]) {
 	};
 }
 
-function daysToPayment(range: Pick<Range, 'from' | 'to'>) {
-	const row = get<{ days: number | null; n: number }>(
-		`SELECT AVG(julianday(paid_at) - julianday(issue_date)) AS days, COUNT(*) AS n
+async function daysToPayment(range: Pick<Range, 'from' | 'to'>) {
+	const row = (await get<{ days: number | null; n: number }>(
+		`SELECT AVG(EXTRACT(EPOCH FROM paid_at::timestamptz - issue_date::timestamptz) / 86400) AS days, COUNT(*) AS n
 		 FROM invoices WHERE paid_at IS NOT NULL AND imported = 0 AND issue_date BETWEEN ? AND ?`,
 		range.from,
 		range.to
-	)!;
+	))!;
 	return row.n ? Math.max(0, Math.round(row.days ?? 0)) : null;
 }
 
 /** Gallery activity per week (Monday start), from the daily log. */
-function galleryActivity(range: Range) {
-	const tracking = get<{ first: string | null }>(
+async function galleryActivity(range: Range) {
+	const tracking = (await get<{ first: string | null }>(
 		'SELECT MIN(day) AS first FROM album_daily_stats'
-	)!;
-	const rows = all<{ day: string; views: number; photos: number; albums: number }>(
+	))!;
+	const rows = await all<{ day: string; views: number; photos: number; albums: number }>(
 		`SELECT day, SUM(views) AS views, SUM(photo_downloads) AS photos, SUM(album_downloads) AS albums
 		 FROM album_daily_stats WHERE day BETWEEN ? AND ? GROUP BY day ORDER BY day`,
 		range.from,
 		range.to
 	);
-	const top = all<{ id: number; title: string; views: number; photos: number; albums: number }>(
+	const top = await all<{
+		id: number;
+		title: string;
+		views: number;
+		photos: number;
+		albums: number;
+	}>(
 		`SELECT a.id, a.title, SUM(s.views) AS views, SUM(s.photo_downloads) AS photos,
 			SUM(s.album_downloads) AS albums
 		 FROM album_daily_stats s JOIN albums a ON a.id = s.album_id
@@ -280,8 +286,8 @@ function galleryActivity(range: Range) {
 	};
 }
 
-export function insights(range: Range) {
-	const everything = entries();
+export async function insights(range: Range) {
+	const everything = await entries();
 	const inRange = (r: Pick<Range, 'from' | 'to'>) =>
 		everything.filter((entry) => entry.day >= r.from && entry.day <= r.to);
 	const current = inRange(range);
@@ -336,7 +342,7 @@ export function insights(range: Range) {
 
 	return {
 		range,
-		stats: { ...stats, daysToPayment: daysToPayment(range) },
+		stats: { ...stats, daysToPayment: await daysToPayment(range) },
 		previous: previous && range.previous ? { ...previous, label: range.previous.label } : null,
 		monthly,
 		byClient: ranked(
@@ -355,6 +361,6 @@ export function insights(range: Range) {
 			),
 			5
 		),
-		gallery: galleryActivity(range)
+		gallery: await galleryActivity(range)
 	};
 }

@@ -13,11 +13,11 @@ const escapeXml = (value: string) =>
  * The homepage and the albums reachable from it (`isIndexable`), with their photos as image entries.
  * Link-only albums are left out, so the sitemap never reveals them.
  */
-export const GET: RequestHandler = ({ url }) => {
-	const albums = listIndexableAlbums();
+export const GET: RequestHandler = async ({ url }) => {
+	const albums = await listIndexableAlbums();
 	const slugs = albums.map((album) => album.slug);
 	const photos = slugs.length
-		? all<{ slug: string; key: string; version: number }>(
+		? await all<{ slug: string; key: string; version: number }>(
 				`SELECT a.slug, p.key, p.version FROM photos p JOIN albums a ON a.id = p.album_id
 				 WHERE a.slug IN (${placeholders(slugs.length)})
 				 ORDER BY COALESCE(p.taken_at, p.created_at), p.id`,

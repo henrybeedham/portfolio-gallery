@@ -10,8 +10,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 const FEATURED_LIMIT = 24;
 
-export const load: PageServerLoad = ({ cookies, locals }) => {
-	const album = getFeaturedAlbum();
+export const load: PageServerLoad = async ({ cookies, locals }) => {
+	const album = await getFeaturedAlbum();
 	let featured = null;
 
 	if (album) {
@@ -21,8 +21,8 @@ export const load: PageServerLoad = ({ cookies, locals }) => {
 			tag: null,
 			seed: album.sortOrder === 'random' ? randomSeed() : null
 		};
-		const ids = orderedPhotoIds(album.id, view);
-		const coverId = effectiveCoverId(album.id);
+		const ids = await orderedPhotoIds(album.id, view);
+		const coverId = await effectiveCoverId(album.id);
 		featured = {
 			slug: album.slug,
 			title: album.title,
@@ -33,14 +33,14 @@ export const load: PageServerLoad = ({ cookies, locals }) => {
 			total: locked ? 0 : ids.length,
 			locked,
 			view,
-			photos: locked ? [] : photoItems(ids.slice(0, FEATURED_LIMIT)),
-			cover: locked && coverId ? (photoItems([coverId])[0] ?? null) : null
+			photos: locked ? [] : await photoItems(ids.slice(0, FEATURED_LIMIT)),
+			cover: locked && coverId ? ((await photoItems([coverId]))[0] ?? null) : null
 		};
 	}
 
 	return {
 		featured,
-		albums: listHomeAlbums()
+		albums: await listHomeAlbums()
 	};
 };
 
@@ -70,7 +70,7 @@ export const actions: Actions = {
 		if (!parsed.ok) {
 			return fail(400, { enquiry: { error: parsed.error, field: parsed.field, values } });
 		}
-		createEnquiry(parsed.input, event.url.origin);
+		await createEnquiry(parsed.input, event.url.origin);
 		return { enquiry: { sent: true } };
 	}
 };
