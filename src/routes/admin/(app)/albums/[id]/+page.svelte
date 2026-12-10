@@ -41,12 +41,14 @@
 	const album = $derived(data.album);
 	const publicUrl = $derived(`${data.origin}/${album.slug}`);
 
-	const tabs: { id: Tab; label: string }[] = [
+	/** Charts, sources and favourites, unless Analytics is off (Settings → Features). */
+	const analytics = $derived(data.settings.features.analytics);
+	const tabs: { id: Tab; label: string }[] = $derived([
 		{ id: 'photos', label: 'Photos' },
 		{ id: 'details', label: 'Details' },
-		{ id: 'sharing', label: 'Sharing & analytics' },
+		{ id: 'sharing', label: analytics ? 'Sharing & analytics' : 'Sharing' },
 		{ id: 'maintenance', label: 'Maintenance' }
-	];
+	]);
 
 	const cover = $derived(data.photos.find((photo) => photo.id === album.effectiveCoverId));
 	const chosenCover = $derived(
@@ -244,7 +246,7 @@
 				{#if album.isPublic && !album.listed}<Badge>Unlisted</Badge>{/if}
 				{#if album.hasPassword}<Badge><Lock /> Password</Badge>{/if}
 				{#if album.expired}<Badge variant="warning">Expired</Badge>{/if}
-				{#each data.bookings as booking (booking.id)}
+				{#each data.settings.features.jobs ? data.bookings : [] as booking (booking.id)}
 					<Badge href="/admin/jobs/{booking.id}" title="Linked job">
 						<Briefcase />
 						{booking.title}
@@ -400,109 +402,113 @@
 				{/if}
 			</section>
 
-			<section class={card}>
-				<div class="flex items-baseline justify-between">
-					<h3>Analytics</h3>
-					<Button onclick={clearAnalytics} variant="link">Clear Analytics</Button>
-				</div>
-				<div
-					class="grid grid-cols-[repeat(3,1fr)] gap-px rounded-md border bg-border max-[560px]:grid-cols-[1fr] [&_strong]:font-serif [&_strong]:text-[2rem] [&_strong]:leading-none [&_strong]:font-normal [&>div]:grid [&>div]:gap-[0.4rem] [&>div]:bg-background [&>div]:p-[1.1rem]"
-				>
-					<div>
-						<strong>{album.views.toLocaleString('en-GB')}</strong><span class="eyebrow">
-							Page views
-						</span>
+			{#if analytics}
+				<section class={card}>
+					<div class="flex items-baseline justify-between">
+						<h3>Analytics</h3>
+						<Button onclick={clearAnalytics} variant="link">Clear Analytics</Button>
 					</div>
-					<div>
-						<strong>{album.photoDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
-							Photo downloads
-						</span>
+					<div
+						class="grid grid-cols-[repeat(3,1fr)] gap-px rounded-md border bg-border max-[560px]:grid-cols-[1fr] [&_strong]:font-serif [&_strong]:text-[2rem] [&_strong]:leading-none [&_strong]:font-normal [&>div]:grid [&>div]:gap-[0.4rem] [&>div]:bg-background [&>div]:p-[1.1rem]"
+					>
+						<div>
+							<strong>{album.views.toLocaleString('en-GB')}</strong><span class="eyebrow">
+								Page views
+							</span>
+						</div>
+						<div>
+							<strong>{album.photoDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
+								Photo downloads
+							</span>
+						</div>
+						<div>
+							<strong>{album.albumDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
+								Album downloads
+							</span>
+						</div>
 					</div>
-					<div>
-						<strong>{album.albumDownloads.toLocaleString('en-GB')}</strong><span class="eyebrow">
-							Album downloads
-						</span>
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
+						<div>
+							<h4 class={chartTitle}>
+								Views <span>{periodLabel} · {plural(periodViews, 'view')}</span>
+							</h4>
+							<LineChart
+								label="Views per day, {periodLabel.toLowerCase()}"
+								unit="views"
+								points={viewPoints}
+								height={170}
+								empty="A chart appears after the album’s second day."
+							/>
+						</div>
+						<div>
+							<h4 class={chartTitle}>
+								Downloads <span>{periodLabel} · {plural(periodDownloads, 'download')}</span>
+							</h4>
+							<LineChart
+								label="Downloads per day, {periodLabel.toLowerCase()}"
+								unit="downloads"
+								points={downloadPoints}
+								color="var(--viz-2)"
+								height={170}
+								empty="A chart appears after the album’s second day."
+							/>
+						</div>
 					</div>
-				</div>
-				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
-					<div>
-						<h4 class={chartTitle}>
-							Views <span>{periodLabel} · {plural(periodViews, 'view')}</span>
-						</h4>
-						<LineChart
-							label="Views per day, {periodLabel.toLowerCase()}"
-							unit="views"
-							points={viewPoints}
-							height={170}
-							empty="A chart appears after the album’s second day."
-						/>
+					<p class="m-0 text-[0.9rem]">{engagement}</p>
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
+						<div>
+							<h4 class={chartTitle}>Where visits come from <span>All time</span></h4>
+							<BarList
+								label="Visits by source"
+								items={audience.sources}
+								format={(n) => plural(n, 'visit')}
+								empty="No visits recorded yet."
+							/>
+						</div>
+						<div>
+							<h4 class={chartTitle}>Devices <span>All time</span></h4>
+							<BarList
+								label="Visits by device"
+								items={audience.devices}
+								format={(n) => plural(n, 'visit')}
+								color="var(--viz-2)"
+								empty="No visits recorded yet."
+							/>
+						</div>
 					</div>
-					<div>
-						<h4 class={chartTitle}>
-							Downloads <span>{periodLabel} · {plural(periodDownloads, 'download')}</span>
-						</h4>
-						<LineChart
-							label="Downloads per day, {periodLabel.toLowerCase()}"
-							unit="downloads"
-							points={downloadPoints}
-							color="var(--viz-2)"
-							height={170}
-							empty="A chart appears after the album’s second day."
-						/>
-					</div>
-				</div>
-				<p class="m-0 text-[0.9rem]">{engagement}</p>
-				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
-					<div>
-						<h4 class={chartTitle}>Where visits come from <span>All time</span></h4>
-						<BarList
-							label="Visits by source"
-							items={audience.sources}
-							format={(n) => plural(n, 'visit')}
-							empty="No visits recorded yet."
-						/>
-					</div>
-					<div>
-						<h4 class={chartTitle}>Devices <span>All time</span></h4>
-						<BarList
-							label="Visits by device"
-							items={audience.devices}
-							format={(n) => plural(n, 'visit')}
-							color="var(--viz-2)"
-							empty="No visits recorded yet."
-						/>
-					</div>
-				</div>
-				{#if audience.favourites.length}
-					<div>
-						<h4 class={chartTitle}>Favourite photos <span>Opened most, then downloaded</span></h4>
-						<ol class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-3 p-0">
-							{#each audience.favourites as photo (photo.id)}
-								<li class="grid gap-[0.3rem] text-[0.75rem]" title={photo.name}>
-									<img
-										class="aspect-square w-full rounded-(--photo-radius) bg-placeholder object-cover"
-										src={mediaUrl({ ...photo, w: 0, h: 0 }, 'thumb')}
-										alt=""
-										loading="lazy"
-										decoding="async"
-									/>
-									<span
-										class="subtle flex gap-[0.6rem] [&>span]:inline-flex [&>span]:items-center [&>span]:gap-[0.2rem]"
-									>
-										<span title="Opened in the viewer"><Eye size={11} /> {photo.opens}</span>
-										<span title="Downloads"><Download size={11} /> {photo.downloads}</span>
-									</span>
-								</li>
-							{/each}
-						</ol>
-					</div>
-				{/if}
-				<p class="hint">
-					Visits and downloads made while you're signed in aren't counted. Created {formatDateTime(
-						album.createdAt
-					)}.
-				</p>
-			</section>
+					{#if audience.favourites.length}
+						<div>
+							<h4 class={chartTitle}>Favourite photos <span>Opened most, then downloaded</span></h4>
+							<ol
+								class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-3 p-0"
+							>
+								{#each audience.favourites as photo (photo.id)}
+									<li class="grid gap-[0.3rem] text-[0.75rem]" title={photo.name}>
+										<img
+											class="aspect-square w-full rounded-(--photo-radius) bg-placeholder object-cover"
+											src={mediaUrl({ ...photo, w: 0, h: 0 }, 'thumb')}
+											alt=""
+											loading="lazy"
+											decoding="async"
+										/>
+										<span
+											class="subtle flex gap-[0.6rem] [&>span]:inline-flex [&>span]:items-center [&>span]:gap-[0.2rem]"
+										>
+											<span title="Opened in the viewer"><Eye size={11} /> {photo.opens}</span>
+											<span title="Downloads"><Download size={11} /> {photo.downloads}</span>
+										</span>
+									</li>
+								{/each}
+							</ol>
+						</div>
+					{/if}
+					<p class="hint">
+						Visits and downloads made while you're signed in aren't counted. Created {formatDateTime(
+							album.createdAt
+						)}.
+					</p>
+				</section>
+			{/if}
 		</Tabs.Content>
 
 		<Tabs.Content value="maintenance" class="max-w-[820px]">

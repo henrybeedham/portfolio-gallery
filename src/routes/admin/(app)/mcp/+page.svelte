@@ -108,9 +108,11 @@
 	<h1 class="mt-2 mb-4 text-page-title">MCP</h1>
 	<p class="muted leading-[1.7]">
 		Use the site from AI assistants that support MCP, the Model Context Protocol: Claude, ChatGPT,
-		Codex, Cursor and others. They can look things up and make changes for you, such as finding
-		unpaid invoices, making a gallery for a new job or sorting photos into sections. They can’t
-		delete anything.
+		Codex, Cursor and others. They can look things up and make changes for you, such as {data
+			.settings.features.invoices
+			? 'finding unpaid invoices, '
+			: ''}{data.settings.features.jobs ? 'making a gallery for a new job' : 'making a gallery'} or sorting
+		photos into sections. They can’t delete anything.
 	</p>
 </header>
 

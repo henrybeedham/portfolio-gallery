@@ -13,6 +13,7 @@
 	import * as Table from '#lib/components/ui/table/index.js';
 	import { Segmented } from '#lib/components/ui/segmented/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import { shownKind } from '#lib/widget-kinds.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 
 	let { data }: PageProps = $props();
@@ -28,7 +29,7 @@
 	/** '' is the site's theme, which the widget uses when the parameter doesn't name one. */
 	let theme = $state('');
 
-	const kinds: { id: WidgetKind; name: string; description: string }[] = [
+	const allKinds: { id: WidgetKind; name: string; description: string }[] = [
 		{
 			id: 'overview',
 			name: 'Overview',
@@ -55,6 +56,23 @@
 			description: 'Overdue invoices, jobs to deliver and jobs to invoice, as on the dashboard.'
 		}
 	];
+	/** Only the kinds whose features are on (Settings → Features). */
+	const kinds = $derived(
+		allKinds
+			.filter((kind) => shownKind(kind.id, data.widget.features) === kind.id)
+			.map((kind) =>
+				kind.id === 'todo'
+					? {
+							...kind,
+							description: data.widget.features.invoices
+								? data.widget.features.jobs
+									? kind.description
+									: 'Overdue invoices, as on the dashboard.'
+								: 'Jobs to deliver, as on the dashboard.'
+						}
+					: kind
+			)
+	);
 
 	const sizes: { id: WidgetFamily | 'lock'; label: string }[] = [
 		{ id: 'small', label: 'Small' },
@@ -129,8 +147,15 @@
 	<p class="eyebrow">Apps</p>
 	<h1 class="mt-2 mb-4 text-page-title">Widgets</h1>
 	<p class="muted leading-[1.7]">
-		Put your jobs, money and gallery activity on your iPhone’s Home Screen and Lock Screen. The
-		widgets run in Scriptable, a free app, and refresh every 15 minutes or so.
+		Put your {[
+			data.widget.features.jobs && 'jobs',
+			data.widget.features.invoices && 'money',
+			'gallery activity'
+		]
+			.filter(Boolean)
+			.join(', ')
+			.replace(/, ([^,]*)$/, ' and $1')} on your iPhone’s Home Screen and Lock Screen. The widgets run
+		in Scriptable, a free app, and refresh every 15 minutes or so.
 	</p>
 </header>
 

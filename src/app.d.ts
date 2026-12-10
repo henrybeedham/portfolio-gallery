@@ -2,7 +2,11 @@
 // for information about these interfaces
 declare global {
 	namespace App {
-		// interface Error {}
+		interface Error {
+			message: string;
+			/** A short reference for an unexpected error, also on its row under Settings → Errors. */
+			reference?: string;
+		}
 		interface Locals {
 			isAdmin: boolean;
 		}

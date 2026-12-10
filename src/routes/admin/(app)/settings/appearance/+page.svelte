@@ -102,7 +102,7 @@
 				action: 'duplicate-theme',
 				id: theme.id
 			});
-			await goto(`/admin/appearance/themes/${id}`);
+			await goto(`/admin/settings/appearance/themes/${id}`);
 		} catch (error) {
 			feedback.toast((error as Error).message, 'error');
 		} finally {
@@ -144,7 +144,7 @@
 		const lastOne = data.themes.length === 1 && theme.source !== 'replaced';
 		return [
 			...(theme.source !== 'built-in'
-				? [{ label: 'Edit', icon: Pencil, href: `/admin/appearance/themes/${theme.id}` }]
+				? [{ label: 'Edit', icon: Pencil, href: `/admin/settings/appearance/themes/${theme.id}` }]
 				: []),
 			{
 				label: 'Duplicate',
@@ -285,7 +285,7 @@
 
 <header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
-		<p class="eyebrow">Configuration</p>
+		<p class="eyebrow">Settings</p>
 		<h1 class="mt-2 text-page-title">Appearance</h1>
 	</div>
 </header>
@@ -319,7 +319,7 @@
 				</p>
 			</div>
 			<div class="flex flex-wrap gap-2">
-				<Button href="/admin/appearance/themes/new" variant="secondary" size="sm">
+				<Button href="/admin/settings/appearance/themes/new" variant="secondary" size="sm">
 					<Plus size={13} /> Create Theme
 				</Button>
 				<input
@@ -363,9 +363,11 @@
 			{/snippet}
 		</ThemePicker>
 		<p class="hint">
-			Built-in themes can’t be edited; duplicate one to make it your own. Invoices choose their
-			style under <a href="/admin/invoices/settings">Invoices → Settings</a> and always print on its
-			light side.
+			Built-in themes can’t be edited; duplicate one to make it your own.
+			{#if data.settings.features.invoices}
+				Invoices choose their style under <a href="/admin/invoices/settings">Invoices → Settings</a>
+				and always print on its light side.
+			{/if}
 			{#if data.hiddenBuiltIns}
 				<Button type="button" onclick={restoreBuiltIns} variant="link">
 					Restore Built-in Themes ({data.hiddenBuiltIns})
@@ -638,7 +640,9 @@
 		{/if}
 		<p class="hint">
 			Upload .woff2, .woff, .ttf or .otf files; files of one family are grouped together, so upload
-			its regular, italic and bold styles. Invoices need a .woff, .ttf or .otf file of a family.
+			its regular, italic and bold styles.{data.settings.features.invoices
+				? ' Invoices need a .woff, .ttf or .otf file of a family.'
+				: ''}
 		</p>
 	</section>
 

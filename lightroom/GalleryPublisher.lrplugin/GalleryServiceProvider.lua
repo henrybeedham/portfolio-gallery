@@ -173,6 +173,9 @@ end
 
 -- Collections (albums) ------------------------------------------------------
 
+local NOTE = 'The album is made when you first publish.'
+local NOTE_WITH_JOBS = 'The album is made when you first publish. Linking a job marks it delivered once\nthe album is public and has photos in it.'
+
 --- Fills the album and job menus once the site has answered.
 local function loadChoices(publishSettings, context)
 	LrTasks.startAsyncTask(function()
@@ -190,7 +193,10 @@ local function loadChoices(publishSettings, context)
 		end
 		context.albumItems = albumItems
 
-		local jobsOk, jobs = LrTasks.pcall(API.listJobs, publishSettings)
+		local jobsOk, jobs, jobsOn = LrTasks.pcall(API.listJobs, publishSettings)
+		-- With Jobs turned off on the site, the job menu and its note are hidden.
+		context.jobsOn = not jobsOk or jobsOn
+		context.albumNote = context.jobsOn and NOTE_WITH_JOBS or NOTE
 		local jobItems = { { title = 'No job', value = 0 } }
 		if jobsOk then
 			for _, job in ipairs(jobs) do
@@ -238,6 +244,8 @@ function provider.viewForCollectionSettings(f, publishSettings, info)
 	if settings.visibility == nil then settings.visibility = 'default' end
 	context.albumItems = { { title = 'Loading albums…', value = settings.albumId } }
 	context.jobItems = { { title = 'Loading jobs…', value = settings.jobId } }
+	context.jobsOn = true
+	context.albumNote = NOTE_WITH_JOBS
 	context.loadError = ''
 	loadChoices(publishSettings, context)
 
@@ -260,6 +268,7 @@ function provider.viewForCollectionSettings(f, publishSettings, info)
 			},
 		},
 		f:row {
+			visible = bind { key = 'jobsOn', object = context },
 			f:static_text { title = 'Job:', alignment = 'right', width = share 'collectionLabel' },
 			f:popup_menu {
 				items = bind { key = 'jobItems', object = context },
@@ -283,7 +292,8 @@ function provider.viewForCollectionSettings(f, publishSettings, info)
 		f:row {
 			f:static_text { title = '', width = share 'collectionLabel' },
 			f:static_text {
-				title = 'The album is made when you first publish. Linking a job marks it delivered once\nthe album is public and has photos in it.',
+				title = bind { key = 'albumNote', object = context },
+				height_in_lines = 2,
 				size = 'small',
 			},
 		},

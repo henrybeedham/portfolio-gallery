@@ -16,9 +16,12 @@ const PAGES = [
 	'/admin/invoices/tax-year',
 	'/admin/enquiries',
 	'/admin/analytics',
-	'/admin/appearance',
+	'/admin/settings/appearance',
 	'/admin/settings',
-	'/admin/backups',
+	'/admin/settings/backups',
+	'/admin/settings/storage',
+	'/admin/settings/features',
+	'/admin/settings/errors',
 	'/admin/lightroom',
 	'/admin/widgets',
 	'/admin/mcp'
@@ -109,13 +112,12 @@ test('a job, its invoice and the PDF', async ({ page }, testInfo) => {
 });
 
 test('an enquiry from the homepage becomes a job', async ({ page, browser }, testInfo) => {
-	// Turn the enquiry form on.
-	await page.goto('/admin/settings');
-	await page.getByRole('tab', { name: 'Contact' }).click();
-	const toggle = page.getByRole('switch', { name: 'Show the enquiry form on the homepage' });
+	// Turn enquiries on.
+	await page.goto('/admin/settings/features');
+	const toggle = page.getByRole('switch', { name: 'Enquiries' });
 	if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click();
-	await page.getByRole('button', { name: 'Save Settings' }).click();
-	await expect(page.getByText('Settings saved')).toBeVisible();
+	await page.getByRole('button', { name: 'Save Features' }).click();
+	await expect(page.getByText('Features saved')).toBeVisible();
 
 	// A visitor sends one.
 	const name = unique(testInfo, 'Grace Hopper');
@@ -136,6 +138,54 @@ test('an enquiry from the homepage becomes a job', async ({ page, browser }, tes
 	await card.getByRole('button', { name: 'Make Job' }).click();
 	await expect(page).toHaveURL(/\/admin\/jobs\/\d+$/);
 	await expect(page.getByText(name).first()).toBeVisible();
+});
+
+test('sidebar sections fold away and remember it', async ({ page }) => {
+	await page.context().clearCookies({ name: 'admin-nav' });
+	await page.goto('/admin');
+	const nav = page.getByRole('navigation', { name: 'Admin' }).first();
+	const work = nav.getByRole('button', { name: 'Work' });
+	const apps = nav.getByRole('button', { name: 'Apps' });
+	// Work starts open, the rest closed.
+	await expect(work).toHaveAttribute('aria-expanded', 'true');
+	await expect(apps).toHaveAttribute('aria-expanded', 'false');
+	await expect(nav.getByRole('link', { name: 'Galleries' })).toBeVisible();
+	await expect(nav.getByRole('link', { name: 'Lightroom' })).toBeHidden();
+
+	await apps.click();
+	await expect(nav.getByRole('link', { name: 'Lightroom' })).toBeVisible();
+	await page.reload();
+	await expect(nav.getByRole('button', { name: 'Apps' })).toHaveAttribute('aria-expanded', 'true');
+
+	// Arriving on a page under Settings opens that section.
+	await page.goto('/admin/settings/backups');
+	await expect(nav.getByRole('button', { name: 'Settings' })).toHaveAttribute(
+		'aria-expanded',
+		'true'
+	);
+	await expect(nav.getByRole('link', { name: 'Backups' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('turning a feature off takes it out of the admin', async ({ page }) => {
+	await page.goto('/admin/settings/features');
+	const invoices = page.getByRole('switch', { name: 'Invoices' });
+	await expect(invoices).toHaveAttribute('aria-checked', 'true');
+	await invoices.click();
+	await page.getByRole('button', { name: 'Save Features' }).click();
+	await expect(page.getByText('Features saved')).toBeVisible();
+	try {
+		const nav = page.getByRole('navigation', { name: 'Admin' }).first();
+		await expect(nav.getByRole('link', { name: 'Invoices' })).toHaveCount(0);
+		await page.goto('/admin');
+		await expect(page.getByRole('link', { name: 'New Invoice' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Money' })).toHaveCount(0);
+		expect((await page.goto('/admin/invoices'))?.status()).toBe(404);
+	} finally {
+		await page.goto('/admin/settings/features');
+		await page.getByRole('switch', { name: 'Invoices' }).click();
+		await page.getByRole('button', { name: 'Save Features' }).click();
+		await expect(page.getByText('Features saved')).toBeVisible();
+	}
 });
 
 test('changing the site title shows on the homepage', async ({ page }, testInfo) => {

@@ -1,9 +1,12 @@
 <!--
 	Admin-wide search, opened with ⌘K / Ctrl+K or the sidebar button. Finds pages, galleries, jobs,
-	invoices and clients. The index is fetched each time it opens and filtered as you type.
+	invoices and clients (only those whose features are on). The index is fetched each time it opens
+	and filtered as you type.
 -->
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import type { Feature } from '#lib/features.js';
 	import CornerDownLeft from '@lucide/svelte/icons/corner-down-left';
 	import Images from '@lucide/svelte/icons/images';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
@@ -18,26 +21,48 @@
 
 	type Entry = Omit<SearchEntry, 'kind'> & { kind: SearchEntry['kind'] | 'page' };
 
-	const PAGES: Entry[] = [
+	const ALL_PAGES: [string, string, Feature?][] = [
 		['Dashboard', '/admin'],
 		['Galleries', '/admin/albums'],
 		['New Album', '/admin/albums/new'],
-		['Jobs', '/admin/jobs'],
-		['New Job', '/admin/jobs/new'],
-		['Calendar Feed', '/admin/jobs/calendar'],
-		['Enquiries', '/admin/enquiries'],
-		['Invoices', '/admin/invoices'],
-		['New Invoice', '/admin/invoices/new'],
-		['Invoice Settings', '/admin/invoices/settings'],
-		['Tax Year Export', '/admin/invoices/tax-year'],
-		['Analytics', '/admin/analytics'],
-		['Lightroom', '/admin/lightroom'],
-		['Storage', '/admin/storage'],
-		['Backups', '/admin/backups'],
-		['Appearance', '/admin/appearance'],
-		['New Theme', '/admin/appearance/themes/new'],
-		['Settings', '/admin/settings']
-	].map(([title, href]) => ({ kind: 'page', title, detail: '', href, keywords: '' }));
+		['Jobs', '/admin/jobs', 'jobs'],
+		['New Job', '/admin/jobs/new', 'jobs'],
+		['Calendar Feed', '/admin/jobs/calendar', 'jobs'],
+		['Enquiries', '/admin/enquiries', 'enquiries'],
+		['Invoices', '/admin/invoices', 'invoices'],
+		['New Invoice', '/admin/invoices/new', 'invoices'],
+		['Invoice Settings', '/admin/invoices/settings', 'invoices'],
+		['Tax Year Export', '/admin/invoices/tax-year', 'invoices'],
+		['Analytics', '/admin/analytics', 'analytics'],
+		['Lightroom', '/admin/lightroom', 'lightroom'],
+		['Widgets', '/admin/widgets', 'widgets'],
+		['MCP', '/admin/mcp', 'mcp'],
+		['Settings', '/admin/settings'],
+		['Features', '/admin/settings/features'],
+		['Appearance', '/admin/settings/appearance'],
+		['New Theme', '/admin/settings/appearance/themes/new'],
+		['Storage', '/admin/settings/storage'],
+		['Backups', '/admin/settings/backups'],
+		['Errors', '/admin/settings/errors']
+	];
+
+	const PAGES: Entry[] = $derived(
+		ALL_PAGES.filter(([, , feature]) => !feature || page.data.settings?.features[feature]).map(
+			([title, href]) => ({ kind: 'page', title, detail: '', href, keywords: '' })
+		)
+	);
+
+	/** “galleries, jobs, invoices and clients”, without the features that are off. */
+	const searchable = $derived.by(() => {
+		const features = page.data.settings?.features;
+		const kinds = [
+			'galleries',
+			features?.jobs && 'jobs',
+			features?.invoices && 'invoices',
+			(features?.jobs || features?.invoices) && 'clients'
+		].filter(Boolean);
+		return kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)}` : 'galleries';
+	});
 
 	const GROUPS: { kind: Entry['kind']; label: string; limit: number }[] = [
 		{ kind: 'page', label: 'Pages', limit: 4 },
@@ -108,16 +133,11 @@
 <svelte:window onkeydown={onwindowkeydown} />
 
 <!-- Results are filtered here (matchesSearch, a few per group), so the command list doesn't filter. -->
-<Command.Dialog
-	bind:open
-	shouldFilter={false}
-	title="Search"
-	description="Search galleries, jobs, invoices and clients"
->
+<Command.Dialog bind:open shouldFilter={false} title="Search" description="Search {searchable}">
 	<Command.Input
 		bind:value={query}
-		placeholder="Search galleries, jobs, invoices, clients…"
-		aria-label="Search galleries, jobs, invoices and clients"
+		placeholder="Search {searchable}…"
+		aria-label="Search {searchable}"
 		autocomplete="off"
 		spellcheck="false"
 	/>

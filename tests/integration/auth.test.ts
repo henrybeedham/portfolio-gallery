@@ -162,10 +162,13 @@ describe('signed in', () => {
 			'/admin/enquiries',
 			'/admin/analytics',
 			'/admin/analytics?tab=audience',
-			'/admin/appearance',
-			'/admin/appearance/themes/paper',
+			'/admin/settings/appearance',
+			'/admin/settings/appearance/themes/paper',
 			'/admin/settings',
-			'/admin/backups',
+			'/admin/settings/backups',
+			'/admin/settings/storage',
+			'/admin/settings/features',
+			'/admin/settings/errors',
 			'/admin/lightroom',
 			'/admin/widgets',
 			'/admin/mcp'
@@ -174,6 +177,33 @@ describe('signed in', () => {
 			expect(response.status, page).toBe(200);
 			expect(await response.text(), page).toContain('</html>');
 		}
+	});
+
+	test('pages that moved under Settings redirect from their old addresses', async () => {
+		const client = await admin();
+		const response = await client.get('/admin/appearance/themes/paper?x=1');
+		expect(response.status).toBe(308);
+		expect(response.headers.get('location')).toBe('/admin/settings/appearance/themes/paper?x=1');
+		expect((await client.get('/admin/backups')).headers.get('location')).toBe(
+			'/admin/settings/backups'
+		);
+	});
+
+	test('errors are reported and can be marked fixed', async () => {
+		const client = await admin();
+		const visitor = new Client();
+		const browser = await visitor.json('/site/errors', {
+			name: 'TypeError',
+			message: 'Integration browser error',
+			stack: 'TypeError: Integration browser error\n    at x (/_app/a.js:1:1)',
+			path: '/somewhere'
+		});
+		expect(browser.status).toBe(204);
+		expect((await client.json('/admin/api/errors', { action: 'test' })).status).toBe(200);
+		const page = await (await client.get('/admin/settings/errors')).text();
+		expect(page).toContain('Integration browser error');
+		expect(page).toContain('A test error');
+		expect((await client.json('/admin/api/errors', { action: 'resolve-all' })).status).toBe(200);
 	});
 
 	test('the admin search index answers', async () => {

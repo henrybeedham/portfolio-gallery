@@ -93,6 +93,27 @@ describe('a new site', () => {
 		expect((await new Client(fresh.url).get('/')).status).toBe(200);
 		expect((await owner.get('/setup?step=passkey')).status).toBe(200);
 
+		// Galleries only: every other feature off, and gone from the site.
+		const features = await owner.form('/setup?/features', {});
+		expect(features.headers.get('location')).toBe('/setup?step=site');
+		expect((await owner.get('/admin/jobs')).status).toBe(404);
+		expect((await owner.get('/admin/invoices/new')).status).toBe(404);
+		expect((await owner.json('/admin/api/enquiries', { id: 1, action: 'set-read' })).status).toBe(
+			404
+		);
+		expect((await owner.json('/mcp', { jsonrpc: '2.0', id: 1, method: 'ping' })).status).toBe(404);
+		expect((await owner.get('/.well-known/oauth-authorization-server')).status).toBe(404);
+		expect((await owner.get('/api/widget')).status).toBe(404);
+		expect((await owner.get('/admin/albums')).status).toBe(200);
+		const everything = Object.fromEntries(
+			['jobs', 'invoices', 'enquiries', 'analytics', 'lightroom', 'widgets', 'mcp'].map((id) => [
+				id,
+				'on'
+			])
+		);
+		expect((await owner.form('/setup?/features', everything)).status).toBe(303);
+		expect((await owner.get('/admin/jobs')).status).toBe(200);
+
 		expect(
 			(await owner.form('/setup?/site', { siteTitle: 'Wizard Studio', ownerName: 'Sam' })).status
 		).toBe(303);

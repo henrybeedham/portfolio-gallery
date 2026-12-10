@@ -25,6 +25,20 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data }: PageProps = $props();
+	const features = $derived(data.settings.features);
+	/** Where “Not opened yet” leads: the gallery chart, or the albums when Analytics is off. */
+	const unopenedHref = $derived(
+		features.analytics ? '/admin/analytics?tab=galleries' : '/admin/albums'
+	);
+	const caughtUp = $derived(
+		features.jobs && features.invoices
+			? 'Nothing to deliver, invoice, chase or check on.'
+			: features.jobs
+				? 'Nothing to deliver or check on.'
+				: features.invoices
+					? 'Nothing to chase or check on.'
+					: 'No galleries waiting to be opened.'
+	);
 
 	/** How many of each “needs attention” group to list before linking to the rest. */
 	const LIMIT = 5;
@@ -130,23 +144,31 @@
 		<h1 class="mt-2 text-page-title">Dashboard</h1>
 	</div>
 	<div class="flex flex-wrap gap-2">
-		<Button href="/admin/albums/new" variant="secondary"><ImagePlus size={14} /> New Album</Button>
-		<Button href="/admin/invoices/new" variant="secondary">
-			<FilePlus size={14} /> New Invoice
+		<Button href="/admin/albums/new" variant={features.jobs ? 'secondary' : 'default'}>
+			<ImagePlus size={14} /> New Album
 		</Button>
-		<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
+		{#if features.invoices}
+			<Button href="/admin/invoices/new" variant="secondary">
+				<FilePlus size={14} /> New Invoice
+			</Button>
+		{/if}
+		{#if features.jobs}
+			<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
+		{/if}
 	</div>
 </header>
 
-<section class="{statClass.strip} mb-8" aria-label="Money">
-	{#each money as stat (stat.label)}
-		<a class={statClass.link} href={stat.href}>
-			<span class="eyebrow">{stat.label}</span>
-			<strong class={[statClass.value, stat.danger && 'text-destructive']}>{stat.value}</strong>
-			<span class={statClass.note}>{stat.note}</span>
-		</a>
-	{/each}
-</section>
+{#if features.invoices}
+	<section class="{statClass.strip} mb-8" aria-label="Money">
+		{#each money as stat (stat.label)}
+			<a class={statClass.link} href={stat.href}>
+				<span class="eyebrow">{stat.label}</span>
+				<strong class={[statClass.value, stat.danger && 'text-destructive']}>{stat.value}</strong>
+				<span class={statClass.note}>{stat.note}</span>
+			</a>
+		{/each}
+	</section>
+{/if}
 
 {#snippet group(stage: Stage, title: string, count: number, href: string)}
 	<div class="stage-{stage} flex items-center gap-[0.6rem] px-6 pt-4 pb-[0.4rem] max-[520px]:px-4">
@@ -292,7 +314,7 @@
 								'deliver',
 								'Not opened yet',
 								data.attention.unopened.length,
-								'/admin/analytics?tab=galleries'
+								unopenedHref
 							)}
 							<ul class="m-0 list-none p-0 pb-3 stage-deliver">
 								{#each data.attention.unopened.slice(0, LIMIT) as album (album.id)}
@@ -312,7 +334,7 @@
 										</a>
 									</li>
 								{/each}
-								{@render more(data.attention.unopened.length, '/admin/analytics?tab=galleries')}
+								{@render more(data.attention.unopened.length, unopenedHref)}
 							</ul>
 						</div>
 					{/if}
@@ -323,73 +345,75 @@
 				>
 					<CircleCheckBig size={26} strokeWidth={1} />
 					<h3 class={heading}>All caught up</h3>
-					<p>Nothing to deliver, invoice, chase or check on.</p>
+					<p>{caughtUp}</p>
 				</div>
 			{/if}
 		</Card.Root>
 
-		<Card.Root tag="section" variant="panel">
-			<Card.Header class="items-baseline">
-				<h2>Coming up</h2>
-				<span class="block text-[0.78rem] leading-normal text-subtle">
-					Next {data.aheadDays} days
-				</span>
-			</Card.Header>
-			{#if data.comingUp.length}
-				<ul class="m-0 list-none p-0">
-					{#each data.comingUp as job (job.id)}
-						{@const when = tile(job.startsAt!)}
-						{@const time = formatJobDate(job.startsAt, job.endsAt).time}
-						<li class="flex items-center gap-4 border-b px-6 py-[0.85rem] last:border-b-0">
-							<div
-								class={[
-									'grid w-[52px] flex-none justify-items-center border border-border-strong py-[0.35rem] text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase',
-									job.status === 'tentative' && 'border-dashed'
-								]}
-								aria-hidden="true"
-							>
-								<span>{when.weekday}</span>
-								<strong
-									class="font-serif text-[1.35rem] leading-[1.1] font-normal tracking-normal text-foreground lining-nums"
+		{#if features.jobs}
+			<Card.Root tag="section" variant="panel">
+				<Card.Header class="items-baseline">
+					<h2>Coming up</h2>
+					<span class="block text-[0.78rem] leading-normal text-subtle">
+						Next {data.aheadDays} days
+					</span>
+				</Card.Header>
+				{#if data.comingUp.length}
+					<ul class="m-0 list-none p-0">
+						{#each data.comingUp as job (job.id)}
+							{@const when = tile(job.startsAt!)}
+							{@const time = formatJobDate(job.startsAt, job.endsAt).time}
+							<li class="flex items-center gap-4 border-b px-6 py-[0.85rem] last:border-b-0">
+								<div
+									class={[
+										'grid w-[52px] flex-none justify-items-center border border-border-strong py-[0.35rem] text-[0.6rem] tracking-[0.14em] text-muted-foreground uppercase',
+										job.status === 'tentative' && 'border-dashed'
+									]}
+									aria-hidden="true"
 								>
-									{when.day}
-								</strong>
-								<span>{when.month}</span>
-							</div>
-							<div class="min-w-0 flex-1">
-								<a
-									class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
-									href="/admin/jobs/{job.id}"
-								>
-									{job.title}
-								</a>
-								<span class="block text-[0.78rem] leading-normal text-subtle">
-									{[relativeDay(job.startsAt!), time, job.client, job.location]
-										.filter(Boolean)
-										.join(' · ')}
-								</span>
-							</div>
-							{#if job.status === 'tentative'}<StateBadge state="tentative" />{/if}
-						</li>
-					{/each}
-				</ul>
-			{:else}
-				<div
-					class="grid justify-items-center gap-[0.85rem] px-6 py-10 text-center text-muted-foreground [&_a]:text-foreground [&_a]:underline-offset-3"
-				>
-					<h3 class={heading}>A quiet fortnight</h3>
-					{#if data.nextAfter}
-						<p>
-							Nothing booked in the next {data.aheadDays} days. Next up:
-							<a href="/admin/jobs/{data.nextAfter.id}">{data.nextAfter.title}</a>,
-							{formatJobDate(data.nextAfter.startsAt).day}.
-						</p>
-					{:else}
-						<p>No upcoming jobs.</p>
-					{/if}
-				</div>
-			{/if}
-		</Card.Root>
+									<span>{when.weekday}</span>
+									<strong
+										class="font-serif text-[1.35rem] leading-[1.1] font-normal tracking-normal text-foreground lining-nums"
+									>
+										{when.day}
+									</strong>
+									<span>{when.month}</span>
+								</div>
+								<div class="min-w-0 flex-1">
+									<a
+										class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+										href="/admin/jobs/{job.id}"
+									>
+										{job.title}
+									</a>
+									<span class="block text-[0.78rem] leading-normal text-subtle">
+										{[relativeDay(job.startsAt!), time, job.client, job.location]
+											.filter(Boolean)
+											.join(' · ')}
+									</span>
+								</div>
+								{#if job.status === 'tentative'}<StateBadge state="tentative" />{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<div
+						class="grid justify-items-center gap-[0.85rem] px-6 py-10 text-center text-muted-foreground [&_a]:text-foreground [&_a]:underline-offset-3"
+					>
+						<h3 class={heading}>A quiet fortnight</h3>
+						{#if data.nextAfter}
+							<p>
+								Nothing booked in the next {data.aheadDays} days. Next up:
+								<a href="/admin/jobs/{data.nextAfter.id}">{data.nextAfter.title}</a>,
+								{formatJobDate(data.nextAfter.startsAt).day}.
+							</p>
+						{:else}
+							<p>No upcoming jobs.</p>
+						{/if}
+					</div>
+				{/if}
+			</Card.Root>
+		{/if}
 	</div>
 
 	<div class="grid min-w-0 gap-6">
@@ -490,7 +514,7 @@
 					data.activity.totals.photoDownloads + data.activity.totals.albumDownloads,
 					'download'
 				)}.
-				<a href="/admin/analytics">Analytics</a>
+				{#if features.analytics}<a href="/admin/analytics">Analytics</a>{/if}
 			</p>
 		</Card.Root>
 	</div>

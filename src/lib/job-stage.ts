@@ -15,13 +15,17 @@ export const stageLabels: Record<Stage, string> = {
 	done: 'Done'
 };
 
-/** Most pressing first. Cancelled jobs have no stage. */
-export function stageOf(b: Booking): Stage | null {
+/**
+ * Most pressing first. Cancelled jobs have no stage. Without invoices (Settings → Features), a job
+ * is done once it's delivered.
+ */
+export function stageOf(b: Booking, invoices = true): Stage | null {
 	if (b.status === 'cancelled') return null;
-	if (b.payment === 'overdue') return 'overdue';
+	if (invoices && b.payment === 'overdue') return 'overdue';
 	if (b.status === 'tentative') return 'tentative';
 	if (b.upcoming) return 'upcoming';
 	if (!b.delivered) return 'deliver';
+	if (!invoices) return 'done';
 	if (b.payment === 'not-invoiced' || b.payment === 'draft') return 'invoice';
 	if (b.payment !== 'paid') return 'awaiting';
 	return 'done';

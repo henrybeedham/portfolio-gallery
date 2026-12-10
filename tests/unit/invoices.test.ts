@@ -235,14 +235,22 @@ describe('invoices', () => {
 		expect((await getInvoice(draft.id))!.paidAt).toBeNull();
 	});
 
-	test('issuing a draft dates it today and sets the due date from the terms', async () => {
+	test('issuing a draft dates it today and leaves the due date alone', async () => {
 		const job = await makeBooking({ startsAt: `${addDays(todayIso(), 10)}T12:00`, endsAt: null });
-		const draft = await makeInvoice({ draft: true, bookingIds: [job.id], issueDate: '2020-01-01' });
+		const draft = await makeInvoice({
+			draft: true,
+			bookingIds: [job.id],
+			issueDate: '2020-01-01',
+			dueDate: null
+		});
 		const { issueDate, dueDate } = await issueInvoice(draft);
 		expect(issueDate).toBe(todayIso());
-		expect(dueDate >= issueDate).toBe(true);
-		const issued = (await getInvoice(draft.id))!;
-		expect(issued).toMatchObject({ draft: false, issueDate, dueDate });
+		expect(dueDate).toBeNull();
+		expect(await getInvoice(draft.id)).toMatchObject({ draft: false, issueDate, dueDate: null });
+
+		const chosen = await makeInvoice({ draft: true, dueDate: '2030-01-31' });
+		await issueInvoice(chosen);
+		expect((await getInvoice(chosen.id))!.dueDate).toBe('2030-01-31');
 	});
 
 	test('a new invoice prefills the job’s hours and client', async () => {
@@ -254,6 +262,8 @@ describe('invoices', () => {
 		const input = await newInvoice([job]);
 		expect(input).toMatchObject({ billToName: 'Ada', bookingIds: [job.id], draft: false });
 		expect(input.items[0].quantity).toBe(3.5);
+		// There's no default due date.
+		expect(input.dueDate).toBeNull();
 	});
 
 	test('“Invoiced Elsewhere” replaces the draft, keeping its fee when no amount is given', async () => {

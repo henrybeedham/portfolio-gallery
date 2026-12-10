@@ -275,7 +275,7 @@
 					{/if}
 				</ul>
 			{/if}
-			{#if settings.enquiryForm}
+			{#if settings.features.enquiries}
 				<EnquiryForm result={form?.enquiry} />
 			{/if}
 		</div>

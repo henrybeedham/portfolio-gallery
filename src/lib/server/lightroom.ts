@@ -89,8 +89,10 @@ export async function createAlbumFor(input: {
 }) {
 	const settings = getSettings();
 	const title = input.title.trim().slice(0, 200) || 'Untitled';
-	const job = input.jobId ? await getBooking(input.jobId) : undefined;
-	if (input.jobId && !job) error(404, 'Job not found');
+	// A plugin set up before Jobs was turned off may still send one; it's ignored.
+	const jobId = settings.features.jobs ? input.jobId : null;
+	const job = jobId ? await getBooking(jobId) : undefined;
+	if (jobId && !job) error(404, 'Job not found');
 	const id = await createAlbum({
 		title,
 		slug: await uniqueSlug(title),

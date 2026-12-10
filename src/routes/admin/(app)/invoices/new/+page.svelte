@@ -38,5 +38,6 @@
 		clients={data.clients}
 		themes={data.themes}
 		settings={data.invoiceSettings}
+		linkJobs={data.settings.features.jobs}
 	/>
 {/key}
