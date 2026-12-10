@@ -18,6 +18,9 @@ fail() {
 	exit 1
 }
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
+# The body of a page. Read in full before it is searched: piping curl into `grep -q` fails under
+# pipefail, because grep stops reading at the first match and curl can't write the rest.
+fetch() { curl -fsS "$URL$1"; }
 trap cleanup EXIT
 
 docker run -d --name "$NAME" -p "127.0.0.1:$PORT:3000" \
@@ -29,7 +32,7 @@ for _ in $(seq 1 60); do
 	[ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = "true" ] || fail "the container exited"
 	sleep 1
 done
-curl -fsS "$URL/healthz" | grep -qx ok || fail "/healthz didn't answer ok"
+[ "$(fetch /healthz)" = "ok" ] || fail "/healthz didn't answer ok"
 echo "✓ /healthz answers"
 
 echo "Waiting for Docker's health check…"
@@ -42,8 +45,8 @@ done
 [ "$status" = "healthy" ] || fail "the health check never passed (status: $status)"
 echo "✓ healthy"
 
-curl -fsS "$URL/" | grep -qi '<!doctype html>' || fail "the homepage isn't HTML"
-curl -fsS "$URL/robots.txt" | grep -q 'Disallow: /admin' || fail "robots.txt is wrong"
+grep -qi "<!doctype html>" <<<"$(fetch /)" || fail "the homepage isn't HTML"
+grep -q "Disallow: /admin" <<<"$(fetch /robots.txt)" || fail "robots.txt is wrong"
 echo "✓ public pages"
 
 status="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/admin/login" \
