@@ -11,6 +11,7 @@ import { ensureDirs } from './config.js';
 import { openDatabase, run } from './db.js';
 import { importLegacyDatabaseIfPresent } from './legacy/import.js';
 import { prepareAccount } from './account.js';
+import { background, serverless } from './runtime.js';
 import { loadSnapshot, setting } from './snapshot.js';
 
 let starting: Promise<void> | undefined;
@@ -24,7 +25,7 @@ export function ready(): Promise<void> {
 }
 
 async function start() {
-	ensureDirs();
+	if (!serverless) ensureDirs();
 	await openDatabase();
 	await importLegacyDatabaseIfPresent();
 	await loadSnapshot();
@@ -50,9 +51,12 @@ async function recordVersion() {
 				version
 			);
 	if (changes && stored) {
-		await writeBackup('update').catch((error) =>
+		const backup = writeBackup('update').catch((error) =>
 			console.warn('[gallery] Couldn’t back up the database after the update:', error)
 		);
+		// A serverless instance carries on with the request and finishes the backup after it.
+		if (serverless) background(backup);
+		else await backup;
 	}
 	await loadSnapshot();
 }

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 /**
  * The first-run wizard, on servers of their own started without ADMIN_PASSWORD, as a new install
  * would be.
@@ -120,10 +121,17 @@ describe('a new site', () => {
 
 		const mover = new Client(second.url);
 		await unlock(mover, second);
+		// In pieces, as the wizard sends it (one is enough for a small backup).
 		const restored = await mover.fetch('/setup/restore', {
 			method: 'POST',
-			body: backup,
-			headers: { 'content-type': 'application/octet-stream' }
+			body: new Uint8Array(backup),
+			headers: {
+				'content-type': 'application/octet-stream',
+				'x-upload-id': crypto.randomBytes(16).toString('hex'),
+				'x-upload-offset': '0',
+				'x-upload-size': String(backup.length),
+				'x-filename': 'backup.json.gz'
+			}
 		});
 		expect(restored.status, await restored.clone().text()).toBe(200);
 		// The backup had an account, so setup is over: sign in with it.

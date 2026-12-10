@@ -506,7 +506,12 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="maintenance" class="max-w-[820px]">
-			<Maintenance albumId={album.id} photoCount={data.stats.count} initialJob={data.job} />
+			<Maintenance
+				albumId={album.id}
+				photoCount={data.stats.count}
+				initialJob={data.job}
+				canImport={!data.serverless}
+			/>
 
 			<section
 				class="{card} mt-5 grid-cols-[minmax(0,1fr)_auto] items-center border-destructive/45 [&_h3]:text-destructive"

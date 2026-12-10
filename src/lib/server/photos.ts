@@ -238,14 +238,14 @@ export interface VideoHint {
 async function readIncoming(source: Incoming, key: string, type: MediaType, hint?: VideoHint) {
 	const work = async (file: string) => {
 		const [details, stat] = await Promise.all([
-			type.kind === 'video' ? await videoDetails(file, key, hint) : await photoDetails(file, key),
+			type.kind === 'video' ? videoDetails(file, key, hint) : photoDetails(file, key),
 			fsp.stat(file)
 		]);
 		return { ...details, size: stat.size };
 	};
 	if (typeof source === 'string') return work(source);
 	// Already downloaded by the caller, or fetched for the tools here.
-	return source.file ? work(source.file) : withLocalFile(source.stored, work);
+	return source.file ? await work(source.file) : await withLocalFile(source.stored, work);
 }
 
 /** Puts the incoming file in place as the original. */
@@ -304,7 +304,7 @@ export async function addPhoto(
 		});
 		const row = (await getPhoto(photoId))!;
 		if (row.kind === 'video') queuePreview(row.id);
-		if (!row.placeholder) await queuePlaceholder(row.id);
+		if (!row.placeholder) queuePlaceholder(row.id);
 		return {
 			...toItem(row),
 			tags: (
@@ -366,7 +366,7 @@ export async function replacePhoto(
 	await removePhotoFiles(row.key, row.ext);
 	if (type.kind === 'video') queuePreview(row.id);
 	const updated = (await getPhoto(row.id))!;
-	if (!updated.placeholder) await queuePlaceholder(row.id);
+	if (!updated.placeholder) queuePlaceholder(row.id);
 	return updated;
 }
 
@@ -479,7 +479,7 @@ export async function bumpVersion(photoId: number, fields: { width: number; heig
 		fields.height,
 		photoId
 	);
-	await queuePlaceholder(photoId);
+	queuePlaceholder(photoId);
 }
 
 /**

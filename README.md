@@ -98,7 +98,7 @@ page, photo pages and password screen are shown in it.
 
 ## Deployment
 
-The app is one container that keeps your photos and videos on a persistent disk mounted at `/data`, with its database either in a Postgres server (the compose file runs one beside it) or, when `DATABASE_URL` isn't set, embedded in `/data` too. Anywhere that can run a Docker image with a persistent volume can host it. A ready-built image for amd64 and arm64 (including a Raspberry Pi or an Apple Silicon Mac) is published with every change:
+The app is one container that keeps your photos and videos on a persistent disk mounted at `/data`, with its database either in a Postgres server (the compose file runs one beside it) or, when `DATABASE_URL` isn't set, embedded in `/data` too. Anywhere that can run a Docker image with a persistent volume can host it. A ready-built image for amd64 and arm64 (including a Raspberry Pi or an Apple Silicon Mac) is published with every change: The embedded database needs about 1 GB of memory (mostly the first time it starts); on a small machine such as a Raspberry Pi, use the compose file, whose Postgres needs far less.
 
 ```
 ghcr.io/henrybeedham/portfolio-gallery:latest
@@ -110,7 +110,7 @@ ghcr.io/henrybeedham/portfolio-gallery:latest
 | [Docker on your own machine](#docker) | A home server, NAS or a quick local look   | Free                                 |
 | [Docker Compose](#docker-compose)     | A VPS or home server you'll keep running   | Your server                          |
 | [Coolify](#coolify)                   | A server already managed by Coolify        | Your server                          |
-| [Vercel, Netlify, …](#why-not-vercel) | Not supported                              | —                                    |
+| [Vercel](#vercel-one-click)           | Hosting without a server, on a free plan   | Free tier, then usage-based          |
 
 ### Railway (one click)
 
@@ -163,9 +163,37 @@ Create a resource from this repository using the **Docker Compose** build pack, 
 
 Versions before the move to Postgres kept the database in `/data/gallery.db`. The first time this version starts with an empty database and finds that file, it imports it: albums, photos, jobs, invoices, settings, analytics, API tokens and passkeys all carry over, and the file itself is left as it was. The admin account is made from your `ADMIN_PASSWORD` (or `data/.admin-password`), and the session secret and push keys are carried over, so you stay signed in and apps keep working. With the compose file that just means pulling and starting it again. You can also restore a `gallery.db` (or any backup) into a running site from **Backups → Restore From a File**.
 
-### Why not Vercel?
+### Vercel (one click)
 
-Vercel, Netlify, Cloudflare Pages and similar hosts run apps as short-lived functions with no disk that survives between requests. This app needs a long-running server: the SQLite database and every original photo live on disk, thumbnails and video previews are made in the background with `sharp` and ffmpeg, and full-album ZIPs stream for as long as a download takes. So there's no Vercel button. For the same reason, Heroku, Google Cloud Run and DigitalOcean App Platform won't work without a persistent volume. Railway, Fly.io, Render (with a disk) or any VPS will.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fhenrybeedham%2Fportfolio-gallery&project-name=portfolio-gallery&repository-name=portfolio-gallery&products=%5B%7B%22type%22%3A%22integration%22%2C%22group%22%3A%22postgres%22%7D%5D&stores=%5B%7B%22type%22%3A%22blob%22%2C%22access%22%3A%22private%22%7D%5D)
+
+The button copies the repository to your GitHub account and creates a Vercel project with a Postgres database (choose **Neon**) and a **private** Blob store for photos. Both set their environment variables (`DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`) themselves, so there's nothing to fill in.
+
+1. Click the button and follow the steps. Keep the Blob store private: visitors get short-lived links to each photo, so private and expiring albums stay private. When connecting it, tick the option to add a read-write token: uploads then go straight from your browser to the store (without it they go through the app in pieces, which is slower).
+2. Open the new site. The [setup wizard](#first-run) asks for a code: find it in the project's **Logs** tab (reload the page if it has scrolled away).
+3. Create your account, and pick Vercel Blob for storage when asked (it's already chosen).
+
+Updates are a push to the repository (or **Sync fork** on GitHub). On Vercel the app runs as functions rather than a server, which changes a few things:
+
+- **Videos** play as uploaded: there's no ffmpeg to make the smaller browser copies. The poster frame is taken in your browser as you upload.
+- **Import from a server folder** isn't available (there's no folder).
+- **Large uploads** go straight from your browser to the Blob store, and the Lightroom plugin sends 4 MB pieces (Vercel takes at most 4.5 MB per request). Large hero images are made smaller in the browser before they're sent.
+- **Maintenance jobs** (regenerating thumbnails, moving storage) move along while their page is open, a few seconds at a time.
+- **Album ZIPs** stream for up to five minutes per request. Browsers carry on where a download stopped, so very large albums still arrive.
+
+An S3 bucket works on Vercel too (choose it in the wizard or under Storage), and so does any Postgres: set `DATABASE_URL` yourself instead of adding Neon.
+
+### Moving a site to Vercel
+
+To move an existing site (on Docker, say) without losing anything:
+
+1. Update the existing site to this version, so it's on Postgres (a `gallery.db` is imported automatically; see [Updating from the SQLite version](#updating-from-the-sqlite-version)).
+2. Deploy to Vercel with the button above, but don't set it up yet.
+3. On the existing site, open **Storage**, choose **Vercel Blob**, paste the new Blob store's read-write token (Vercel → Storage → your store → `.env.local`), and **Copy and Switch**. Every photo is copied to the Blob store and checked; the old site carries on serving them from there.
+4. On the existing site, **Backups → Back Up Now**, and download it.
+5. On the Vercel site, enter the setup code, choose **Restore a Backup** and give it that file. Albums, jobs, invoices, settings, analytics, your account and passkeys come across, and the photos are already in the Blob store. Sign in as before.
+
+Then point your domain at Vercel. The same works the other way, or between any two installations: copy the photos to shared storage, then restore a backup.
 
 ### Data
 
@@ -198,20 +226,21 @@ Put images in `./import`, or in `./import/<album-slug>` to target one album. The
 
 ### Configuration
 
-| Variable               | Default        | Description                                                                                               |
-| ---------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`         | embedded       | Postgres URL (`postgres://user:password@host:5432/db`). Unset, an embedded Postgres is kept in `/data`    |
-| `ADMIN_USERNAME`       | `admin`        | With `ADMIN_PASSWORD`, the account made on first start                                                    |
-| `ADMIN_PASSWORD`       | wizard         | Makes the admin account on first start instead of the setup wizard; ignored after that                    |
-| `RESET_ADMIN_PASSWORD` | —              | Sets a new admin password on start, for when you're locked out; remove it afterwards                      |
-| `SESSION_SECRET`       | generated      | Overrides the cookie-signing secret that's otherwise generated and kept in the database                   |
-| `ORIGIN`               | auto           | Public URL, e.g. `https://photos.example.com` (see below)                                                 |
-| `BODY_SIZE_LIMIT`      | `512M`         | Largest single upload request (photos and videos go up in 8 MB pieces; other requests are capped at 1 MB) |
-| `TRUST_PROXY`          | `auto`         | Whose `X-Forwarded-*` headers to trust: `auto`, `true` or `false` (see below)                             |
-| `XFF_DEPTH`            | `1`            | Number of proxies in front of the app, for reading `X-Forwarded-For`                                      |
-| `IMPORT_DIR`           | `/data/import` | Server-side import folder                                                                                 |
-| `PUID` / `PGID`        | `1000`         | User and group the app runs as; the entrypoint fixes `/data` ownership                                    |
-| `PORT`                 | `3000`         | Port inside the container                                                                                 |
+| Variable                | Default        | Description                                                                                               |
+| ----------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`          | embedded       | Postgres URL (`postgres://user:password@host:5432/db`). Unset, an embedded Postgres is kept in `/data`    |
+| `BLOB_READ_WRITE_TOKEN` | —              | A Vercel Blob store's token, which makes Blob the default storage on Vercel (its integration sets it)     |
+| `ADMIN_USERNAME`        | `admin`        | With `ADMIN_PASSWORD`, the account made on first start                                                    |
+| `ADMIN_PASSWORD`        | wizard         | Makes the admin account on first start instead of the setup wizard; ignored after that                    |
+| `RESET_ADMIN_PASSWORD`  | —              | Sets a new admin password on start, for when you're locked out; remove it afterwards                      |
+| `SESSION_SECRET`        | generated      | Overrides the cookie-signing secret that's otherwise generated and kept in the database                   |
+| `ORIGIN`                | auto           | Public URL, e.g. `https://photos.example.com` (see below)                                                 |
+| `BODY_SIZE_LIMIT`       | `512M`         | Largest single upload request (photos and videos go up in 8 MB pieces; other requests are capped at 1 MB) |
+| `TRUST_PROXY`           | `auto`         | Whose `X-Forwarded-*` headers to trust: `auto`, `true` or `false` (see below)                             |
+| `XFF_DEPTH`             | `1`            | Number of proxies in front of the app, for reading `X-Forwarded-For`                                      |
+| `IMPORT_DIR`            | `/data/import` | Server-side import folder                                                                                 |
+| `PUID` / `PGID`         | `1000`         | User and group the app runs as; the entrypoint fixes `/data` ownership                                    |
+| `PORT`                  | `3000`         | Port inside the container                                                                                 |
 
 ### Reverse proxy
 

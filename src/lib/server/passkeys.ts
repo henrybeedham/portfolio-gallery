@@ -1,3 +1,4 @@
+import { claim } from './ephemeral.js';
 /**
  * Passkeys (WebAuthn) for the admin sign-in, alongside the password, with `node:crypto` only.
  *
@@ -57,9 +58,6 @@ function userHandle() {
 
 /* ---------------------------------------------------------------- challenges */
 
-/** Challenges already answered, so a captured response can't be replayed while its cookie lasts. */
-const used = new Map<string, number>();
-
 function issueChallenge(event: Pick<RequestEvent, 'cookies' | 'url'>, purpose: Purpose) {
 	const challenge = b64url(crypto.randomBytes(32));
 	const payload = Buffer.from(
@@ -76,18 +74,19 @@ function issueChallenge(event: Pick<RequestEvent, 'cookies' | 'url'>, purpose: P
 }
 
 /** The challenge this browser was given for `purpose`, used up by reading it. */
-function takeChallenge(event: Pick<RequestEvent, 'cookies' | 'url'>, purpose: Purpose) {
+async function takeChallenge(
+	event: Pick<RequestEvent, 'cookies' | 'url'>,
+	purpose: Purpose
+): Promise<string | null> {
 	const payload = unsign(event.cookies.get(CHALLENGE_COOKIE));
 	event.cookies.delete(CHALLENGE_COOKIE, { path: '/admin' });
 	if (!payload) return null;
 	try {
 		const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 		const now = Date.now();
-		for (const [key, expires] of used) if (expires < now) used.delete(key);
-		if (data.p !== purpose || typeof data.c !== 'string' || data.e < now || used.has(data.c)) {
-			return null;
-		}
-		used.set(data.c, data.e);
+		if (data.p !== purpose || typeof data.c !== 'string' || data.e < now) return null;
+		// Answered once only, so a captured response can't be replayed while its cookie lasts.
+		if (!(await claim(`passkey-challenge:${data.c}`, data.e - now + 60_000))) return null;
 		return data.c as string;
 	} catch {
 		return null;
@@ -191,7 +190,7 @@ export async function registerPasskey(
 	response: RegistrationResponse,
 	name: string
 ): Promise<Passkey> {
-	const challenge = takeChallenge(event, 'register');
+	const challenge = await takeChallenge(event, 'register');
 	if (!challenge) throw new PasskeyError('That passkey request has expired. Please try again.');
 	const rp = relyingParty(event);
 	checkClientData(
@@ -264,7 +263,7 @@ export async function verifyLogin(
 	event: Pick<RequestEvent, 'cookies' | 'url'>,
 	response: LoginResponse
 ) {
-	const challenge = takeChallenge(event, 'login');
+	const challenge = await takeChallenge(event, 'login');
 	if (!challenge) throw new PasskeyError('That passkey request has expired. Please try again.');
 	const id = b64url(decode(response.id, 'credential id'));
 	const row = await get<PasskeyRow>('SELECT * FROM passkeys WHERE id = ?', id);

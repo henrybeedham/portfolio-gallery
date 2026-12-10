@@ -1,18 +1,11 @@
-const buckets = new Map<string, { count: number; reset: number }>();
+import { increment } from './ephemeral.js';
 
-/** Returns false once `key` has been seen more than `limit` times within `windowMs`. */
-export function rateLimit(key: string, limit: number, windowMs: number): boolean {
-	const now = Date.now();
-	if (buckets.size > 10_000) {
-		for (const [k, bucket] of buckets) if (bucket.reset < now) buckets.delete(k);
-	}
-	const bucket = buckets.get(key);
-	if (!bucket || bucket.reset < now) {
-		buckets.set(key, { count: 1, reset: now + windowMs });
-		return true;
-	}
-	bucket.count++;
-	return bucket.count <= limit;
+/**
+ * Returns false once `key` has been seen more than `limit` times within `windowMs`. Counted in
+ * memory, or in the database on serverless hosting (ephemeral.ts).
+ */
+export async function rateLimit(key: string, limit: number, windowMs: number): Promise<boolean> {
+	return (await increment(`rate:${key}`, windowMs)) <= limit;
 }
 
 export function clientIp(event: { getClientAddress: () => string }) {

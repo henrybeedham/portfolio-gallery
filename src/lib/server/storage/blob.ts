@@ -189,7 +189,7 @@ export function blobStorage(config: BlobConfig): Storage {
 		},
 
 		async test() {
-			if (!token && !process.env.VERCEL_OIDC_TOKEN) {
+			if (!token && !process.env.BLOB_STORE_ID) {
 				return 'Add a read-write token for the Blob store.';
 			}
 			const key = `tmp/storage-test-${Date.now()}.txt`;

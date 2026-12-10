@@ -9,6 +9,7 @@
 #                embedded database and on a Postgres server
 #   e2e          Playwright: the admin in Chromium, the public site in Chromium and iPhone WebKit
 #   docker       builds the image and runs tests/docker/smoke.sh against it
+#   vercel       builds for Vercel and runs tests/vercel/smoke.mjs against the function, locally
 #   publish      pushes the image to ghcr.io, only after all of the above pass
 
 name: CI
@@ -192,6 +193,49 @@ jobs:
             test-results
           retention-days: 14
 
+  vercel:
+    name: Vercel build
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gallery
+          POSTGRES_PASSWORD: gallery
+          POSTGRES_DB: gallery
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gallery" --health-interval 2s --health-timeout 5s
+          --health-retries 20
+      s3:
+        image: rustfs/rustfs:latest
+        env:
+          RUSTFS_ACCESS_KEY: testaccess
+          RUSTFS_SECRET_KEY: testsecret123
+        ports: ['9000:9000']
+    env:
+      TEST_S3_ENDPOINT: http://localhost:9000
+      TEST_S3_ACCESS_KEY: testaccess
+      TEST_S3_SECRET_KEY: testsecret123
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - run: bun install --frozen-lockfile
+      - name: Build with adapter-vercel
+        run: VERCEL=1 bun run build
+      - name: Serve the function and drive it
+        run: |
+          VERCEL=1 NODE_ENV=production PORT=4330 \
+            DATABASE_URL=postgres://gallery:gallery@localhost:5432/gallery \
+            node tests/vercel/serve.mjs > vercel.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4330/healthz && break; sleep 1; done
+          node tests/vercel/smoke.mjs http://127.0.0.1:4330 vercel.log || { cat vercel.log; exit 1; }
+
   docker:
     name: Docker image
     runs-on: ubuntu-24.04
@@ -212,7 +256,7 @@ jobs:
 
   publish:
     name: Publish
-    needs: [check, unit, integration, e2e, docker]
+    needs: [check, unit, integration, e2e, docker, vercel]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     permissions:
       contents: read
