@@ -49,59 +49,18 @@
 	});
 </script>
 
-<div class="masonry">
-	<div class="cells" style={layout.height}>
+<div class="@container">
+	<div
+		class="relative h-(--h2) [--gap:var(--photo-gap)] [--w:calc((100cqw_-_var(--gap))/2)] @min-[720px]:h-(--h3) @min-[720px]:[--w:calc((100cqw_-_2*var(--gap))/3)] @min-[1180px]:h-(--h4) @min-[1180px]:[--w:calc((100cqw_-_3*var(--gap))/4)]"
+		style={layout.height}
+	>
 		{#each items as item, index (key(item))}
-			<div class="cell" style={layout.cells[index]}>
+			<div
+				class="absolute top-[calc(var(--r)*var(--w)_+_var(--k)*var(--gap))] left-[calc(var(--c)*(var(--w)_+_var(--gap)))] w-(--w) [--c:var(--c2)] [--k:var(--k2)] [--r:var(--r2)] @min-[720px]:[--c:var(--c3)] @min-[720px]:[--k:var(--k3)] @min-[720px]:[--r:var(--r3)] @min-[1180px]:[--c:var(--c4)] @min-[1180px]:[--k:var(--k4)] @min-[1180px]:[--r:var(--r4)]"
+				style={layout.cells[index]}
+			>
 				{@render children(item, index)}
 			</div>
 		{/each}
 	</div>
 </div>
-
-<style>
-	.masonry {
-		container-type: inline-size;
-	}
-
-	.cells {
-		--gap: var(--photo-gap);
-		--w2: calc((100cqw - var(--gap)) / 2);
-		--w3: calc((100cqw - 2 * var(--gap)) / 3);
-		--w4: calc((100cqw - 3 * var(--gap)) / 4);
-		--w: var(--w2);
-		position: relative;
-		height: var(--h2);
-	}
-
-	.cell {
-		position: absolute;
-		width: var(--w);
-		left: calc(var(--c2) * (var(--w) + var(--gap)));
-		top: calc(var(--r2) * var(--w) + var(--k2) * var(--gap));
-	}
-
-	@container (min-width: 720px) {
-		.cells {
-			--w: var(--w3);
-			height: var(--h3);
-		}
-
-		.cell {
-			left: calc(var(--c3) * (var(--w) + var(--gap)));
-			top: calc(var(--r3) * var(--w) + var(--k3) * var(--gap));
-		}
-	}
-
-	@container (min-width: 1180px) {
-		.cells {
-			--w: var(--w4);
-			height: var(--h4);
-		}
-
-		.cell {
-			left: calc(var(--c4) * (var(--w) + var(--gap)));
-			top: calc(var(--r4) * var(--w) + var(--k4) * var(--gap));
-		}
-	}
-</style>

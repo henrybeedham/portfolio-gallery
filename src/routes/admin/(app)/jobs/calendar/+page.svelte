@@ -53,10 +53,10 @@
 
 <BackLink list="jobs" label="Jobs" />
 
-<header class="head">
+<header class="mt-6 mb-8 max-w-[760px]">
 	<p class="eyebrow">Jobs</p>
-	<h1>Calendar Subscription</h1>
-	<p class="muted intro">
+	<h1 class="mt-2 mb-4 text-page-title">Calendar Subscription</h1>
+	<p class="muted leading-[1.7]">
 		Subscribe once and your jobs appear in Apple Calendar, with new jobs and changes following on
 		their own. Tentative jobs are marked as such, cancelled jobs drop off, and jobs without a date
 		wait until they have one. Fees are never included.
@@ -76,7 +76,7 @@
 			Anyone with this link can see your jobs, including their notes, so keep it to yourself.
 		</Field.Description>
 	</Field.Field>
-	<div class="ui-inline">
+	<div class="flex flex-wrap items-center gap-2">
 		<Button href={subscribeUrl} variant="default" class="whitespace-normal">
 			<CalendarPlus size={14} /> Add to Apple Calendar
 		</Button>
@@ -102,19 +102,3 @@
 		</Button>
 	</div>
 </Card.Root>
-
-<style>
-	.head {
-		margin: 1.5rem 0 2rem;
-		max-width: 760px;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin: 0.5rem 0 1rem;
-	}
-
-	.intro {
-		line-height: 1.7;
-	}
-</style>

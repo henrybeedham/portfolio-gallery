@@ -130,7 +130,7 @@
 
 {#if photo}
 	<div
-		class="lightbox"
+		class="fixed inset-0 z-100 grid touch-pan-y touch-pinch-zoom grid-rows-[auto_1fr] overscroll-contain bg-(--lightbox-bg) text-[#f3eee6] backdrop-blur-[12px] outline-none"
 		role="dialog"
 		aria-modal="true"
 		aria-label={photo.kind === 'video' ? 'Video viewer' : 'Photo viewer'}
@@ -139,12 +139,12 @@
 		{ontouchstart}
 		{ontouchend}
 	>
-		<header class="bar">
-			<div class="meta">
-				<span class="counter">{offset + index + 1} / {total}</span>
-				<span class="name">{photo.name}</span>
+		<header class="flex items-center justify-between gap-4 px-[clamp(1rem,3vw,2rem)] py-[0.9rem]">
+			<div class="flex min-w-0 items-baseline gap-4 text-[0.78rem] tracking-[0.08em]">
+				<span class="flex-none tracking-[0.18em] tabular-nums">{offset + index + 1} / {total}</span>
+				<span class="truncate text-[rgba(243,238,230,0.6)] max-[640px]:hidden">{photo.name}</span>
 			</div>
-			<div class="actions">
+			<div class="flex flex-none items-center gap-2">
 				<!-- Light on the dark viewer, whatever the theme. -->
 				<Button
 					onclick={download}
@@ -162,18 +162,27 @@
 								: 'Download Photo'}
 					</span>
 				</Button>
-				<button class="icon" onclick={onclose} aria-label="Close viewer">
+				<!-- Controls over the photo are clear Liquid Glass with a dimming layer (materials.md). -->
+				<button
+					class="grid size-11 cursor-pointer place-items-center rounded-full border border-white/18 bg-(--glass-clear) text-inherit opacity-90 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-filter-(--glass-blur) transition-[opacity,background-color] duration-200 hover:bg-black/50 hover:opacity-100"
+					onclick={onclose}
+					aria-label="Close viewer"
+				>
 					<X size={22} strokeWidth={1.5} />
 				</button>
 			</div>
 		</header>
 
 		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-		<div class="stage" onclick={onbackdrop}>
+		<div
+			class="relative grid min-h-0 cursor-zoom-out grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] place-items-center px-[clamp(0.5rem,6vw,5.5rem)] pb-[clamp(1rem,3vw,2.5rem)]"
+			onclick={onbackdrop}
+		>
 			{#key photo.id}
 				{#if photo.kind === 'video'}
 					<!-- svelte-ignore a11y_media_has_caption -->
 					<video
+						class="col-start-1 row-start-1 h-auto max-h-[calc(100svh-76px-clamp(1rem,3vw,2.5rem))] w-auto max-w-full cursor-default object-contain shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
 						src={mediaUrl(photo, photo.preview ? 'preview' : 'original')}
 						poster={mediaUrl(photo, 'medium')}
 						aria-label={photo.name}
@@ -187,6 +196,7 @@
 					></video>
 				{:else}
 					<img
+						class="col-start-1 row-start-1 h-auto max-h-[calc(100svh-76px-clamp(1rem,3vw,2.5rem))] w-auto max-w-full cursor-default object-contain shadow-[0_20px_60px_rgba(0,0,0,0.35)]"
 						src={mediaUrl(photo, 'medium')}
 						srcset={thumbSrcset(photo, { medium: true })}
 						sizes={sizes(photo)}
@@ -201,13 +211,17 @@
 		</div>
 
 		{#if hasPrev}
-			<button class="nav prev" onclick={() => go(-1)} aria-label="Previous photo">
+			<button
+				class="absolute top-1/2 left-[clamp(0rem,1vw,1rem)] grid size-[52px] -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/18 bg-(--glass-clear) text-inherit opacity-80 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-filter-(--glass-blur) [transition:opacity_0.2s,translate_0.25s_var(--ease)] hover:-translate-x-[3px] enabled:hover:opacity-100 disabled:cursor-progress disabled:opacity-25 max-[640px]:hidden"
+				onclick={() => go(-1)}
+				aria-label="Previous photo"
+			>
 				<ChevronLeft size={30} strokeWidth={1.25} />
 			</button>
 		{/if}
 		{#if hasNext}
 			<button
-				class="nav next"
+				class="absolute top-1/2 right-[clamp(0rem,1vw,1rem)] grid size-[52px] -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-white/18 bg-(--glass-clear) text-inherit opacity-80 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-filter-(--glass-blur) [transition:opacity_0.2s,translate_0.25s_var(--ease)] enabled:hover:translate-x-[3px] enabled:hover:opacity-100 disabled:cursor-progress disabled:opacity-25 max-[640px]:hidden"
 				onclick={() => go(1)}
 				aria-label="Next photo"
 				disabled={index + 1 >= photos.length}
@@ -217,159 +231,3 @@
 		{/if}
 	</div>
 {/if}
-
-<style>
-	.lightbox {
-		position: fixed;
-		inset: 0;
-		z-index: 100;
-		display: grid;
-		grid-template-rows: auto 1fr;
-		background: var(--lightbox-bg);
-		backdrop-filter: blur(12px);
-		-webkit-backdrop-filter: blur(12px);
-		color: #f3eee6;
-		outline: none;
-		overscroll-behavior: contain;
-		touch-action: pan-y pinch-zoom;
-	}
-
-	.bar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.9rem clamp(1rem, 3vw, 2rem);
-	}
-
-	.meta {
-		display: flex;
-		align-items: baseline;
-		gap: 1rem;
-		min-width: 0;
-		font-size: 0.78rem;
-		letter-spacing: 0.08em;
-	}
-
-	.counter {
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.18em;
-		flex: none;
-	}
-
-	.name {
-		color: rgba(243, 238, 230, 0.6);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.actions {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		flex: none;
-	}
-
-	/* Controls over the photo are clear Liquid Glass with a dimming layer (materials.md). */
-	.icon,
-	.nav {
-		border: 1px solid rgba(255, 255, 255, 0.18);
-		border-radius: 50%;
-		background: var(--glass-clear);
-		-webkit-backdrop-filter: var(--glass-blur);
-		backdrop-filter: var(--glass-blur);
-		box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-	}
-
-	.icon {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		color: inherit;
-		cursor: pointer;
-		opacity: 0.9;
-		transition:
-			opacity 0.2s,
-			background-color 0.2s;
-	}
-
-	.icon:hover {
-		opacity: 1;
-		background: rgba(0, 0, 0, 0.5);
-	}
-
-	.stage {
-		position: relative;
-		display: grid;
-		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-		place-items: center;
-		min-height: 0;
-		padding: 0 clamp(0.5rem, 6vw, 5.5rem) clamp(1rem, 3vw, 2.5rem);
-		cursor: zoom-out;
-	}
-
-	.stage img,
-	.stage video {
-		grid-area: 1 / 1;
-		max-width: 100%;
-		max-height: calc(100svh - 76px - clamp(1rem, 3vw, 2.5rem));
-		width: auto;
-		height: auto;
-		object-fit: contain;
-		cursor: default;
-		box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
-	}
-
-	.nav {
-		position: absolute;
-		top: 50%;
-		translate: 0 -50%;
-		display: grid;
-		place-items: center;
-		width: 52px;
-		height: 52px;
-		color: inherit;
-		cursor: pointer;
-		opacity: 0.8;
-		transition:
-			opacity 0.2s,
-			transform 0.25s var(--ease);
-	}
-
-	.nav:hover:not(:disabled) {
-		opacity: 1;
-	}
-
-	.nav:disabled {
-		opacity: 0.25;
-		cursor: progress;
-	}
-
-	.prev {
-		left: clamp(0rem, 1vw, 1rem);
-	}
-
-	.prev:hover {
-		transform: translateX(-3px);
-	}
-
-	.next {
-		right: clamp(0rem, 1vw, 1rem);
-	}
-
-	.next:hover:not(:disabled) {
-		transform: translateX(3px);
-	}
-
-	@media (max-width: 640px) {
-		.nav {
-			display: none;
-		}
-
-		.name {
-			display: none;
-		}
-	}
-</style>

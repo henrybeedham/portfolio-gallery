@@ -14,27 +14,33 @@
 	let { title, expiresAt, contact }: Props = $props();
 </script>
 
-<main class="expired">
-	<div class="card fade-up">
-		<span class="icon"><Clock size={18} strokeWidth={1.5} /></span>
+<main class="grid min-h-svh place-items-center px-(--gutter) py-12">
+	<div
+		class="fade-up grid w-[min(100%,520px)] justify-items-center gap-4 rounded-md border bg-card p-[clamp(2rem,5vw,3rem)] text-center"
+	>
+		<span class="mb-2 grid size-12 place-items-center rounded-sm border border-border-strong">
+			<Clock size={18} strokeWidth={1.5} />
+		</span>
 		<p class="eyebrow">Gallery unavailable</p>
-		<h1>{title}</h1>
+		<h1 class="text-[clamp(1.9rem,5vw,2.6rem)]">{title}</h1>
 		<p class="muted">
 			This gallery expired{expiresAt ? ` on ${formatDateTime(expiresAt)}` : ''} and is no longer available
 			to view or download.
 		</p>
 		{#if contact.email || contact.phone}
-			<div class="contact">
+			<div
+				class="my-2 w-full border-y py-5 text-[0.92rem] text-muted-foreground [&_a]:border-b [&_a]:border-border-strong [&_a]:text-foreground [&_a]:no-underline"
+			>
 				<p>If you still need access to these photos, please get in touch.</p>
-				<ul>
+				<ul class="m-0 mt-[0.85rem] grid list-none justify-items-center gap-2 p-0">
 					{#if contact.email}
-						<li>
+						<li class="flex items-center gap-[0.6rem] text-foreground">
 							<Mail size={15} strokeWidth={1.5} />
 							<a href="mailto:{contact.email}">{contact.email}</a>
 						</li>
 					{/if}
 					{#if contact.phone}
-						<li>
+						<li class="flex items-center gap-[0.6rem] text-foreground">
 							<Phone size={15} strokeWidth={1.5} />
 							<a href="tel:{contact.phone.replace(/[^\d+]/g, '')}">{contact.phone}</a>
 						</li>
@@ -45,69 +51,3 @@
 		<Button href="/">Return home</Button>
 	</div>
 </main>
-
-<style>
-	.expired {
-		min-height: 100svh;
-		display: grid;
-		place-items: center;
-		padding: 3rem var(--gutter);
-	}
-
-	.card {
-		display: grid;
-		justify-items: center;
-		gap: 1rem;
-		width: min(100%, 520px);
-		padding: clamp(2rem, 5vw, 3rem);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-		text-align: center;
-	}
-
-	.icon {
-		display: grid;
-		place-items: center;
-		width: 48px;
-		height: 48px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		margin-bottom: 0.5rem;
-	}
-
-	h1 {
-		font-size: clamp(1.9rem, 5vw, 2.6rem);
-	}
-
-	.contact {
-		width: 100%;
-		margin-block: 0.5rem;
-		padding-block: 1.25rem;
-		border-block: 1px solid var(--border);
-		font-size: 0.92rem;
-		color: var(--text-muted);
-	}
-
-	ul {
-		list-style: none;
-		margin: 0.85rem 0 0;
-		padding: 0;
-		display: grid;
-		gap: 0.5rem;
-		justify-items: center;
-	}
-
-	li {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		color: var(--text);
-	}
-
-	a:not([data-slot='button']) {
-		color: var(--text);
-		text-decoration: none;
-		border-bottom: 1px solid var(--border-strong);
-	}
-</style>

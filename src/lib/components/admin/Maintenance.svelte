@@ -86,22 +86,37 @@
 </script>
 
 {#if job}
-	<div class="job" class:finished={job.status !== 'running'} aria-live="polite">
-		<div class="row">
+	<div
+		class={[
+			'mb-5 grid gap-[0.6rem] rounded-md border bg-card px-5 py-4',
+			job.status === 'running' ? 'border-foreground' : 'border-border'
+		]}
+		aria-live="polite"
+	>
+		<div class="flex items-center gap-3 text-[0.88rem]">
 			{#if running}<span class="spinner"></span>{/if}
-			<strong>{job.label}</strong>
+			<strong class="font-medium">{job.label}</strong>
 			<span class="subtle">
 				{job.done} / {job.total}{job.failed ? ` · ${job.failed} failed` : ''}
 			</span>
-			<span class="pct">{running ? `${percent}%` : 'Done'}</span>
+			<span class="ml-auto tabular-nums">{running ? `${percent}%` : 'Done'}</span>
 		</div>
-		<div class="bar"><span style:width="{running ? percent : 100}%"></span></div>
+		<div class="h-[3px] bg-surface-strong">
+			<span
+				class="block h-full bg-foreground transition-[width] duration-400 ease-editorial"
+				style:width="{running ? percent : 100}%"
+			></span>
+		</div>
 		{#if job.message && job.failed}<p class="error-text">Last error: {job.message}</p>{/if}
 	</div>
 {/if}
 
-<div class="tasks">
-	<div class="task">
+<div
+	class="grid rounded-md border bg-card [&_h4]:font-sans [&_h4]:text-[0.95rem] [&_h4]:font-medium [&_p]:mt-[0.3rem] [&_p]:text-[0.85rem] [&_p]:text-muted-foreground"
+>
+	<div
+		class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
+	>
 		<RefreshCw size={18} strokeWidth={1.4} />
 		<div>
 			<h4>Regenerate thumbnails</h4>
@@ -121,7 +136,9 @@
 		</Button>
 	</div>
 
-	<div class="task">
+	<div
+		class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
+	>
 		<Camera size={18} strokeWidth={1.4} />
 		<div>
 			<h4>Re-extract metadata</h4>
@@ -137,17 +154,21 @@
 		</Button>
 	</div>
 
-	<div class="task">
+	<div
+		class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
+	>
 		<FolderInput size={18} strokeWidth={1.4} />
 		<div>
 			<h4>Import from server folder</h4>
 			<p>
 				Imports JPEG, PNG, WebP and GIF files from
-				<code>{scan?.dir ?? '…'}</code>. Use a sub-folder named after this album's slug to keep
-				imports separate. Imported files are moved out of the folder.
+				<code class="bg-surface px-[0.35rem] py-[0.05rem] text-[0.8rem] break-all">
+					{scan?.dir ?? '…'}
+				</code>. Use a sub-folder named after this album's slug to keep imports separate. Imported
+				files are moved out of the folder.
 			</p>
 			{#if scan}
-				<p class="scan">
+				<p class="flex flex-wrap items-baseline gap-2 [&_[data-variant=link]]:text-[0.6875rem]">
 					{#if scan.files}
 						<strong>{scan.files}</strong> image{scan.files === 1 ? '' : 's'} ready to import
 						{#if scan.sample.length}<span class="subtle">
@@ -172,112 +193,3 @@
 		</Button>
 	</div>
 </div>
-
-<style>
-	.job {
-		display: grid;
-		gap: 0.6rem;
-		padding: 1rem 1.25rem;
-		margin-bottom: 1.25rem;
-		border: 1px solid var(--text);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	.job.finished {
-		border-color: var(--border);
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		font-size: 0.88rem;
-	}
-
-	.row strong {
-		font-weight: 500;
-	}
-
-	.pct {
-		margin-left: auto;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.bar {
-		height: 3px;
-		background: var(--surface-strong);
-	}
-
-	.bar span {
-		display: block;
-		height: 100%;
-		background: var(--text);
-		transition: width 0.4s var(--ease);
-	}
-
-	.tasks {
-		display: grid;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	.task {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		align-items: start;
-		gap: 1rem;
-		padding: 1.25rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.task:last-child {
-		border-bottom: 0;
-	}
-
-	.task > :global(svg) {
-		margin-top: 0.15rem;
-		color: var(--text-muted);
-	}
-
-	h4 {
-		font-family: var(--font-sans);
-		font-size: 0.95rem;
-		font-weight: 500;
-	}
-
-	.task p {
-		margin-top: 0.3rem;
-		font-size: 0.85rem;
-		color: var(--text-muted);
-	}
-
-	code {
-		font-size: 0.8rem;
-		background: var(--surface);
-		padding: 0.05rem 0.35rem;
-		word-break: break-all;
-	}
-
-	.scan {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0.5rem;
-	}
-
-	.scan :global([data-variant='link']) {
-		font-size: 0.6875rem;
-	}
-
-	@media (max-width: 640px) {
-		.task {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		.task > :global(svg) {
-			display: none;
-		}
-	}
-</style>

@@ -64,12 +64,12 @@
 	<title>Backups — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Maintenance</p>
-		<h1>Backups</h1>
+		<h1 class="mt-2 text-page-title">Backups</h1>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/admin/api/backups/everything" download variant="secondary">
 			<HardDriveDownload size={14} /> Download Everything
 		</Button>
@@ -84,7 +84,7 @@
 	</div>
 </header>
 
-<div class="intro muted">
+<div class="muted mb-8 grid max-w-[68ch] gap-3 leading-[1.7]">
 	<p>
 		The database (albums, jobs, invoices, settings and analytics) is backed up here automatically
 		before every update, and the last ten of those are kept. Photos and videos aren’t in these
@@ -119,7 +119,7 @@
 							{formatBytes(backup.size)}
 						</Table.Cell>
 						<Table.Cell class="w-px whitespace-nowrap">
-							<div class="ui-row-actions">
+							<div class="flex justify-end gap-1">
 								<Button
 									href="/admin/api/backups/{backup.name}"
 									download
@@ -160,20 +160,12 @@
 			</Table.Body>
 		</Table.Root>
 	{:else}
-		<div class="ui-empty">
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
 			<DatabaseBackup size={28} strokeWidth={1} />
-			<h3>No backups yet</h3>
+			<h3 class="text-[1.6rem] text-foreground">No backups yet</h3>
 			<p>One is made automatically before the next update, or you can make one now.</p>
 		</div>
 	{/if}
 </Card.Root>
-
-<style>
-	.intro {
-		display: grid;
-		gap: 0.75rem;
-		max-width: 68ch;
-		margin-bottom: 2rem;
-		line-height: 1.7;
-	}
-</style>

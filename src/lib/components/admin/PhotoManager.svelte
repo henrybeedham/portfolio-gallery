@@ -393,33 +393,76 @@
 		if (tagChoice === tag.id) tagChoice = '';
 		await action('Delete tag', { action: 'delete-tag', tagId: tag.id }, 'Tag deleted');
 	}
+
+	const flag =
+		'inline-flex items-center gap-1 bg-[rgba(20,18,15,0.72)] px-[0.45rem] py-[0.15rem] text-[0.6875rem] tracking-[0.08em] text-white uppercase';
+	// The light square buttons over a tile, shown on hover (always on touch screens).
+	const tileButton =
+		'grid size-7 cursor-pointer place-items-center border-0 bg-[rgba(251,248,242,0.92)] text-[#26231f] enabled:hover:bg-white disabled:cursor-default disabled:opacity-45';
+	const tileButtonDanger =
+		'grid size-7 cursor-pointer place-items-center border-0 bg-[rgba(251,248,242,0.92)] text-[#26231f] enabled:hover:bg-destructive enabled:hover:text-white disabled:cursor-default disabled:opacity-45';
+	const sectionButton =
+		'grid size-7 cursor-pointer place-items-center border-0 bg-transparent text-subtle enabled:hover:bg-surface enabled:hover:text-foreground disabled:cursor-default disabled:opacity-35';
+	const sectionButtonDanger =
+		'grid size-7 cursor-pointer place-items-center border-0 bg-transparent text-subtle enabled:hover:bg-surface enabled:hover:text-destructive disabled:cursor-default disabled:opacity-35';
+	const newItemForm =
+		'flex gap-2 [&_input]:min-h-9 [&_input]:min-w-0 [&_input]:flex-1 [&_input]:py-[0.4rem] [&_input]:text-[0.86rem]';
+	const summary =
+		'flex cursor-pointer list-none items-center gap-2 px-4 py-[0.85rem] font-sans text-[0.72rem] font-medium tracking-[0.16em] uppercase [&::-webkit-details-marker]:hidden';
+	const panelHeading =
+		'flex items-center gap-2 font-sans text-[0.72rem] font-medium tracking-[0.16em] uppercase';
 </script>
 
 {#snippet tile(photo: AdminPhoto, index: number)}
 	{@const isSelected = selected.has(photo.id)}
-	<li class="tile" class:selected={isSelected}>
+	<li class="group/tile relative min-w-0">
 		<button
-			class="pick"
+			class={[
+				"group/pick relative block aspect-square w-full cursor-pointer overflow-hidden rounded-(--photo-radius) border-0 bg-placeholder p-0 select-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:transition-shadow after:duration-150 after:content-['']",
+				isSelected
+					? 'after:shadow-[inset_0_0_0_3px_var(--text)]'
+					: 'after:shadow-[inset_0_0_0_1px_var(--photo-edge)]'
+			]}
 			onclick={(event) => onpick(photo, index, event)}
 			aria-pressed={isSelected}
 			aria-label="Select {photo.name}"
 		>
-			<img src={mediaUrl(photo, 'thumb')} alt="" loading="lazy" decoding="async" />
-			<span class="check">
+			<!-- Corners concentric with the tile's, as in PhotoGallery. -->
+			<img
+				class={[
+					'size-full object-cover transition-transform duration-300 ease-editorial',
+					isSelected && 'scale-[0.94] rounded-[max(0px,var(--photo-radius)_-_3px)]'
+				]}
+				src={mediaUrl(photo, 'thumb')}
+				alt=""
+				loading="lazy"
+				decoding="async"
+			/>
+			<span
+				class={[
+					'absolute top-2 left-2 grid size-[22px] place-items-center rounded-[max(var(--photo-radius)_-_8px,var(--radius-sm)_/_2)] border-[1.5px] text-background transition-opacity duration-150',
+					isSelected
+						? 'border-foreground bg-foreground'
+						: 'border-white bg-black/20 opacity-0 group-hover/pick:opacity-100'
+				]}
+			>
 				{#if isSelected}<Check size={13} strokeWidth={2.5} />{/if}
 			</span>
-			<span class="flags">
-				{#if photo.id === coverPhotoId}<span class="flag">
+			<span class="absolute bottom-2 left-2 flex gap-[0.3rem]">
+				{#if photo.id === coverPhotoId}<span class={flag}>
 						<Star size={10} /> Cover
 					</span>{/if}
-				{#if photo.id === backgroundPhotoId}<span class="flag">Background</span>{/if}
-				{#if photo.kind === 'video'}<span class="flag">
+				{#if photo.id === backgroundPhotoId}<span class={flag}>Background</span>{/if}
+				{#if photo.kind === 'video'}<span class={flag}>
 						Video {formatDuration(photo.duration)}
 					</span>{/if}
 			</span>
 		</button>
-		<div class="hover-actions">
+		<div
+			class="absolute top-2 right-2 flex gap-0.5 opacity-0 transition-opacity duration-150 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 [@media(hover:none)]:opacity-100"
+		>
 			<button
+				class={tileButton}
 				title="Set as cover"
 				aria-label="Set {photo.name} as cover"
 				onclick={() => action('Cover', { action: 'set-cover', photoId: photo.id }, 'Cover updated')}
@@ -428,6 +471,7 @@
 				<Star size={14} strokeWidth={1.5} />
 			</button>
 			<button
+				class={tileButton}
 				title={photo.id === backgroundPhotoId ? 'Clear background' : 'Set as background'}
 				aria-label="Set {photo.name} as background"
 				onclick={() =>
@@ -444,7 +488,7 @@
 				<ImageIcon size={14} strokeWidth={1.5} />
 			</button>
 			<button
-				class="danger"
+				class={tileButtonDanger}
 				title="Delete photo"
 				aria-label="Delete {photo.name}"
 				onclick={() => deleteOne(photo)}
@@ -453,25 +497,27 @@
 				<Trash2 size={14} strokeWidth={1.5} />
 			</button>
 		</div>
-		<div class="meta">
-			<span class="name" title={photo.name}>{photo.name}</span>
-			<span class="details">
+		<div class="grid gap-[0.15rem] pt-[0.45rem] text-[0.76rem]">
+			<span class="truncate" title={photo.name}>{photo.name}</span>
+			<span class="flex justify-between text-subtle">
 				{formatBytes(photo.size)}
-				<span class="counts">
+				<span class="inline-flex gap-[0.6rem]">
 					{#if photo.opens}
-						<span class="downloads" title="Opened in the viewer">
+						<span class="inline-flex items-center gap-[0.2rem]" title="Opened in the viewer">
 							<Eye size={11} />
 							{photo.opens}
 						</span>
 					{/if}
-					<span class="downloads" title="Downloads">
+					<span class="inline-flex items-center gap-[0.2rem]" title="Downloads">
 						<Download size={11} />
 						{photo.downloads}
 					</span>
 				</span>
 			</span>
 			{#if photo.tags.length}
-				<span class="tile-tags">
+				<span
+					class="mt-[0.15rem] flex flex-wrap gap-1 [&>span]:bg-surface [&>span]:px-[0.4rem] [&>span]:py-[0.05rem] [&>span]:text-[0.6875rem] [&>span]:text-muted-foreground"
+				>
 					{#each photo.tags as tagId (tagId)}
 						{#if tagNames.get(tagId)}<span>{tagNames.get(tagId)}</span>{/if}
 					{/each}
@@ -482,8 +528,8 @@
 {/snippet}
 
 {#snippet tagsBody()}
-	<div class="organise-head">
-		<form class="new-tag" onsubmit={createTag}>
+	<div class="mb-[0.85rem]">
+		<form class={newItemForm} onsubmit={createTag}>
 			<Input
 				placeholder="New tag, e.g. Ceremony"
 				bind:value={newTag}
@@ -496,19 +542,26 @@
 		</form>
 	</div>
 	{#if tags.length}
-		<ul class="tag-list">
+		<ul class="m-0 flex list-none flex-wrap gap-[0.4rem] p-0">
 			{#each tags as tag (tag.id)}
-				<li>
+				<li
+					class="inline-flex items-center gap-2 rounded-sm border border-border-strong py-[0.3rem] pr-[0.35rem] pl-[0.7rem] text-[0.82rem]"
+				>
 					<span>{tag.name}</span>
 					<span class="subtle">{tagCounts.get(tag.id) ?? 0}</span>
-					<button onclick={() => deleteTag(tag)} aria-label="Delete tag {tag.name}" disabled={busy}>
+					<button
+						class="grid size-5 cursor-pointer place-items-center border-0 bg-transparent text-subtle hover:text-destructive"
+						onclick={() => deleteTag(tag)}
+						aria-label="Delete tag {tag.name}"
+						disabled={busy}
+					>
 						<X size={12} />
 					</button>
 				</li>
 			{/each}
 		</ul>
 	{:else}
-		<p class="subtle small">
+		<p class="subtle text-[0.82rem]">
 			Tags let visitors filter the gallery (for example “Ceremony”, “Portraits”). Create one, select
 			photos, then apply it.
 		</p>
@@ -516,8 +569,8 @@
 {/snippet}
 
 {#snippet sectionsBody()}
-	<div class="organise-head">
-		<form class="new-tag" onsubmit={createSection}>
+	<div class="mb-[0.85rem]">
+		<form class={newItemForm} onsubmit={createSection}>
 			<Input
 				placeholder="New section, e.g. Day 1 — Film"
 				bind:value={newSection}
@@ -530,11 +583,16 @@
 		</form>
 	</div>
 	{#if sections.length}
-		<ol class="section-list">
+		<ol class="m-0 mb-[0.6rem] grid list-none border-t p-0">
 			{#each sections as section, index (section.id)}
-				<li>
+				<li
+					class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b py-[0.55rem] text-[0.86rem]"
+				>
 					{#if editing?.id === section.id}
-						<form class="section-edit" onsubmit={saveSection}>
+						<form
+							class="col-span-full grid gap-2 [&_input]:text-[0.86rem] [&_textarea]:text-[0.86rem]"
+							onsubmit={saveSection}
+						>
 							<Input
 								bind:value={editing.title}
 								maxlength={80}
@@ -549,7 +607,7 @@
 								aria-label="Section description"
 								class="min-h-0"
 							/>
-							<div class="section-edit-actions">
+							<div class="flex gap-2">
 								<Button
 									type="submit"
 									disabled={!editing.title.trim() || busy}
@@ -569,13 +627,16 @@
 							</div>
 						</form>
 					{:else}
-						<div class="section-text">
-							<span class="section-title">{section.title}</span>
-							{#if section.description}<span class="subtle">{section.description}</span>{/if}
+						<div class="grid min-w-0">
+							<span>{section.title}</span>
+							{#if section.description}<span class="subtle truncate text-[0.78rem]">
+									{section.description}
+								</span>{/if}
 						</div>
-						<span class="subtle count">{sectionCounts.get(section.id) ?? 0}</span>
-						<div class="section-actions">
+						<span class="subtle tabular-nums">{sectionCounts.get(section.id) ?? 0}</span>
+						<div class="flex gap-0.5">
 							<button
+								class={sectionButton}
 								onclick={() => moveSection(index, -1)}
 								disabled={busy || index === 0}
 								aria-label="Move {section.title} up"
@@ -584,6 +645,7 @@
 								<ArrowUp size={13} strokeWidth={1.5} />
 							</button>
 							<button
+								class={sectionButton}
 								onclick={() => moveSection(index, 1)}
 								disabled={busy || index === sections.length - 1}
 								aria-label="Move {section.title} down"
@@ -592,6 +654,7 @@
 								<ArrowDown size={13} strokeWidth={1.5} />
 							</button>
 							<button
+								class={sectionButton}
 								onclick={() =>
 									(editing = {
 										id: section.id,
@@ -605,7 +668,7 @@
 								<Pencil size={13} strokeWidth={1.5} />
 							</button>
 							<button
-								class="danger"
+								class={sectionButtonDanger}
 								onclick={() => deleteSection(section)}
 								disabled={busy}
 								aria-label="Delete section {section.title}"
@@ -619,13 +682,13 @@
 			{/each}
 		</ol>
 		{#if unsectioned}
-			<p class="subtle small">
+			<p class="subtle text-[0.82rem]">
 				{unsectioned} photo{unsectioned === 1 ? ' isn’t' : 's aren’t'} in a section yet. Visitors see
 				{unsectioned === 1 ? 'it' : 'them'} first, above the sections.
 			</p>
 		{/if}
 	{:else}
-		<p class="subtle small">
+		<p class="subtle text-[0.82rem]">
 			Sections split one gallery into parts, such as the days of a shoot. Visitors see each under
 			its own heading and can download it on its own. Create one, select photos, then move them in.
 		</p>
@@ -634,7 +697,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="manager"
+	class="relative"
 	ondragenter={(event) => {
 		if (!hasFiles(event)) return;
 		event.preventDefault();
@@ -654,10 +717,14 @@
 	}}
 >
 	{#if dragDepth > 0}
-		<div class="drop-overlay" aria-hidden="true" transition:fade={{ duration: 200 }}>
-			<div>
+		<div
+			class="pointer-events-none absolute inset-0 z-30 grid items-start justify-items-center border border-dashed border-foreground bg-overlay pt-[min(30vh,14rem)] backdrop-blur-[4px]"
+			aria-hidden="true"
+			transition:fade={{ duration: 200 }}
+		>
+			<div class="sticky top-[40vh] grid justify-items-center gap-[0.4rem] text-center">
 				<Upload size={26} strokeWidth={1.25} />
-				<p>Drop to Upload</p>
+				<p class="font-serif text-[1.6rem]">Drop to Upload</p>
 				<span class="subtle">
 					{uploadSection === ''
 						? sections.length
@@ -669,8 +736,11 @@
 		</div>
 	{/if}
 
-	<div class="toolbar">
-		<div class="upload-group">
+	<!-- Glass while stuck under the admin bar; on a phone the wrapped toolbar is too tall to keep on screen. -->
+	<div
+		class="sticky top-0 z-20 mb-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-b border-(--glass-edge) bg-(--glass-fill) py-3 text-[0.86rem] backdrop-filter-(--glass-blur) max-[960px]:top-[60px] max-[720px]:static"
+	>
+		<div class="flex items-center gap-2">
 			<Button onclick={() => uploader?.browse()} variant="default" size="sm">
 				<Upload size={13} /> Upload
 			</Button>
@@ -690,7 +760,7 @@
 			{/if}
 		</div>
 
-		<div class="selection">
+		<div class="flex items-center gap-3 tabular-nums [&_[data-variant=link]]:text-[0.6875rem]">
 			{#if selected.size}
 				<strong>{selected.size}</strong> selected
 				<Button onclick={clearSelection} variant="link">Deselect</Button>
@@ -700,9 +770,9 @@
 			<Button onclick={selectAll} disabled={!shown.length} variant="link">Select All</Button>
 		</div>
 
-		<div class="filters">
+		<div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
 			{#if sections.length}
-				<label class="sort">
+				<label class="flex items-center gap-[0.6rem]">
 					<span class="label">Show</span>
 					<NativeSelect
 						bind:value={show}
@@ -722,7 +792,7 @@
 				</label>
 			{/if}
 
-			<label class="sort">
+			<label class="flex items-center gap-[0.6rem]">
 				<span class="label">Sort</span>
 				<NativeSelect
 					bind:value={sort}
@@ -752,7 +822,10 @@
 		</div>
 
 		{#if selected.size}
-			<div class="bulk" transition:slide={{ duration: 250 }}>
+			<div
+				class="flex basis-full flex-wrap items-center gap-[0.4rem] border-t pt-3"
+				transition:slide={{ duration: 250 }}
+			>
 				{#if sections.length}
 					<NativeSelect
 						bind:value={moveChoice}
@@ -824,25 +897,37 @@
 		}}
 	/>
 
-	<div class="layout" class:wide={wide.current}>
-		<div class="main">
+	<div class={[wide.current && 'grid grid-cols-[minmax(0,1fr)_300px] items-start gap-8']}>
+		<div>
 			{#if !wide.current}
-				<div class="organise">
-					<details>
-						<summary>
+				<div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] items-start gap-3">
+					<details class="group rounded-md border bg-card">
+						<summary class={summary}>
 							<Tag size={14} strokeWidth={1.5} /> Tags
-							<span class="count">{tags.length}</span>
-							<ChevronDown class="chevron" size={14} strokeWidth={1.5} />
+							<span class="bg-surface px-[0.4rem] py-[0.05rem] text-[0.6875rem] tracking-normal">
+								{tags.length}
+							</span>
+							<ChevronDown
+								class="ml-auto transition-transform duration-300 ease-editorial group-open:rotate-180"
+								size={14}
+								strokeWidth={1.5}
+							/>
 						</summary>
-						<div class="organise-body">{@render tagsBody()}</div>
+						<div class="px-4 pb-4">{@render tagsBody()}</div>
 					</details>
-					<details>
-						<summary>
+					<details class="group rounded-md border bg-card">
+						<summary class={summary}>
 							<Layers size={14} strokeWidth={1.5} /> Sections
-							<span class="count">{sections.length}</span>
-							<ChevronDown class="chevron" size={14} strokeWidth={1.5} />
+							<span class="bg-surface px-[0.4rem] py-[0.05rem] text-[0.6875rem] tracking-normal">
+								{sections.length}
+							</span>
+							<ChevronDown
+								class="ml-auto transition-transform duration-300 ease-editorial group-open:rotate-180"
+								size={14}
+								strokeWidth={1.5}
+							/>
 						</summary>
-						<div class="organise-body">{@render sectionsBody()}</div>
+						<div class="px-4 pb-4">{@render sectionsBody()}</div>
 					</details>
 				</div>
 			{/if}
@@ -853,17 +938,34 @@
 					{@const closed = collapsed.has(group.key)}
 					{@const remaining = Math.max(0, visible - group.start)}
 					{#if grouped}
-						<header class="group-head" class:closed class:first={groupIndex === 0}>
+						<!-- Each section of the grid under its own heading, as visitors see the gallery. -->
+						<header
+							class={[
+								'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t pt-[0.9rem] pb-3 max-[560px]:grid-cols-1',
+								groupIndex === 0 ? 'mt-0' : 'mt-7'
+							]}
+						>
 							<button
-								class="group-toggle"
+								class="flex min-w-0 cursor-pointer items-baseline gap-[0.6rem] border-0 bg-transparent p-0 text-left text-inherit"
 								onclick={() => toggleGroup(group.key)}
 								aria-expanded={!closed}
 							>
-								<ChevronDown class="chevron" size={16} strokeWidth={1.5} />
-								<span class="group-title">{section ? section.title : 'Not in a section'}</span>
-								<span class="subtle group-count">{plural(group.photos.length, 'photo')}</span>
+								<ChevronDown
+									class={[
+										'flex-none self-center text-muted-foreground transition-transform duration-400 ease-editorial',
+										closed && '-rotate-90'
+									]}
+									size={16}
+									strokeWidth={1.5}
+								/>
+								<span class="truncate font-serif text-[1.35rem]">
+									{section ? section.title : 'Not in a section'}
+								</span>
+								<span class="subtle flex-none text-[0.8rem]">
+									{plural(group.photos.length, 'photo')}
+								</span>
 							</button>
-							<div class="group-actions">
+							<div class="flex items-center gap-5 max-[560px]:pl-[calc(16px+0.6rem)]">
 								{#if group.photos.length}
 									<Button onclick={() => selectGroup(group)} variant="link">
 										{group.photos.every((photo) => selected.has(photo.id))
@@ -878,21 +980,34 @@
 								{/if}
 							</div>
 							{#if !section}
-								<p class="subtle small group-note">Visitors see these first, above the sections.</p>
+								<p class="subtle col-span-full m-0 pl-[calc(16px+0.6rem)] text-[0.82rem]">
+									Visitors see these first, above the sections.
+								</p>
 							{:else if section.description && !closed}
-								<p class="subtle small group-note">{section.description}</p>
+								<p class="subtle col-span-full m-0 pl-[calc(16px+0.6rem)] text-[0.82rem]">
+									{section.description}
+								</p>
 							{/if}
 						</header>
 					{/if}
 					{#if !closed}
 						{#if group.photos.length}
-							<ul class="grid" class:large={size === 'large'}>
+							<ul
+								class={[
+									'm-0 grid list-none p-0',
+									size === 'large'
+										? 'grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] gap-5'
+										: 'grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-[0.85rem] max-[560px]:grid-cols-[repeat(auto-fill,minmax(110px,1fr))] max-[560px]:gap-[0.6rem]'
+								]}
+							>
 								{#each group.photos.slice(0, remaining) as photo, i (photo.id)}
 									{@render tile(photo, group.start + i)}
 								{/each}
 							</ul>
 						{:else if section}
-							<p class="subtle small group-empty">
+							<p
+								class="subtle m-0 rounded-md border border-dashed border-border-strong p-5 text-center text-[0.82rem]"
+							>
 								No photos in this section yet. Select photos and move them here, or upload straight
 								into it.
 							</p>
@@ -900,14 +1015,16 @@
 					{/if}
 				{/each}
 				{#if ordered.length > visible}
-					<div class="more" bind:this={sentinel}>
+					<div class="mt-8 flex justify-center" bind:this={sentinel}>
 						<Button onclick={() => (visible += PAGE)} size="sm">
 							Show more ({ordered.length - visible} remaining)
 						</Button>
 					</div>
 				{/if}
 			{:else if all.length}
-				<div class="empty">
+				<div
+					class="mt-4 grid justify-items-center gap-3 rounded-md border px-4 py-14 text-center text-muted-foreground"
+				>
 					<Layers size={26} strokeWidth={1} />
 					<p>
 						{show === 'none'
@@ -920,645 +1037,23 @@
 		</div>
 
 		{#if wide.current}
-			<aside class="aside">
-				<section class="aside-card">
-					<h3><Tag size={14} strokeWidth={1.5} /> Tags</h3>
+			<aside
+				class="sticky top-22 grid max-h-[calc(100svh-7rem)] [scrollbar-width:thin] gap-4 overflow-y-auto"
+			>
+				<section class="rounded-md border bg-card px-[1.1rem] py-4">
+					<h3 class="{panelHeading} mb-[0.85rem]"><Tag size={14} strokeWidth={1.5} /> Tags</h3>
 					{@render tagsBody()}
 				</section>
-				<section class="aside-card">
-					<h3><Layers size={14} strokeWidth={1.5} /> Sections</h3>
+				<section class="rounded-md border bg-card px-[1.1rem] py-4">
+					<h3 class="{panelHeading} mb-[0.85rem]">
+						<Layers size={14} strokeWidth={1.5} /> Sections
+					</h3>
 					{@render sectionsBody()}
 				</section>
-				<p class="subtle small">Click a photo to select it. Shift-click to select a range.</p>
+				<p class="subtle text-[0.82rem]">
+					Click a photo to select it. Shift-click to select a range.
+				</p>
 			</aside>
 		{/if}
 	</div>
 </div>
-
-<style>
-	.small {
-		font-size: 0.82rem;
-	}
-
-	.new-tag {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.new-tag :global(input) {
-		flex: 1;
-		min-width: 0;
-		min-height: 36px;
-		padding-block: 0.4rem;
-		font-size: 0.86rem;
-	}
-
-	.tag-list {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	.tag-list li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.3rem 0.35rem 0.3rem 0.7rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		font-size: 0.82rem;
-	}
-
-	.tag-list button {
-		display: grid;
-		place-items: center;
-		width: 20px;
-		height: 20px;
-		border: 0;
-		background: none;
-		color: var(--text-subtle);
-		cursor: pointer;
-	}
-
-	.tag-list button:hover {
-		color: var(--danger);
-	}
-
-	.section-list {
-		display: grid;
-		list-style: none;
-		margin: 0 0 0.6rem;
-		padding: 0;
-		border-top: 1px solid var(--border);
-	}
-
-	.section-list li {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
-		align-items: center;
-		gap: 0.75rem;
-		padding: 0.55rem 0;
-		border-bottom: 1px solid var(--border);
-		font-size: 0.86rem;
-	}
-
-	.section-text {
-		display: grid;
-		min-width: 0;
-	}
-
-	.section-text .subtle {
-		font-size: 0.78rem;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.section-list .count {
-		font-variant-numeric: tabular-nums;
-	}
-
-	.section-actions {
-		display: flex;
-		gap: 2px;
-	}
-
-	.section-actions button {
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border: 0;
-		background: none;
-		color: var(--text-subtle);
-		cursor: pointer;
-	}
-
-	.section-actions button:hover:not(:disabled) {
-		color: var(--text);
-		background: var(--surface);
-	}
-
-	.section-actions button.danger:hover:not(:disabled) {
-		color: var(--danger);
-	}
-
-	.section-actions button:disabled {
-		opacity: 0.35;
-		cursor: default;
-	}
-
-	.section-edit {
-		grid-column: 1 / -1;
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.section-edit :global(input),
-	.section-edit :global(textarea) {
-		font-size: 0.86rem;
-	}
-
-	.section-edit-actions {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.manager {
-		position: relative;
-	}
-
-	/* Each section of the grid under its own heading, as visitors see the gallery. */
-	.group-head {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 0.25rem 1rem;
-		margin-top: 1.75rem;
-		padding-top: 0.9rem;
-		padding-bottom: 0.75rem;
-		border-top: 1px solid var(--border);
-	}
-
-	.group-head.first {
-		margin-top: 0;
-	}
-
-	.group-toggle {
-		display: flex;
-		align-items: baseline;
-		gap: 0.6rem;
-		min-width: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: inherit;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.group-toggle :global(.chevron) {
-		flex: none;
-		align-self: center;
-		color: var(--text-muted);
-		transition: transform 0.4s var(--ease);
-	}
-
-	.group-head.closed .group-toggle :global(.chevron) {
-		transform: rotate(-90deg);
-	}
-
-	.group-title {
-		overflow: hidden;
-		font-family: var(--font-serif);
-		font-size: 1.35rem;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.group-count {
-		flex: none;
-		font-size: 0.8rem;
-	}
-
-	.group-actions {
-		display: flex;
-		align-items: center;
-		gap: 1.25rem;
-	}
-
-	.group-note {
-		grid-column: 1 / -1;
-		margin: 0;
-		padding-left: calc(16px + 0.6rem);
-	}
-
-	.group-empty {
-		margin: 0;
-		padding: 1.25rem;
-		border: 1px dashed var(--border-strong);
-		border-radius: var(--radius);
-		text-align: center;
-	}
-
-	@media (max-width: 560px) {
-		.group-head {
-			grid-template-columns: 1fr;
-		}
-
-		.group-actions {
-			padding-left: calc(16px + 0.6rem);
-		}
-	}
-
-	.drop-overlay {
-		position: absolute;
-		inset: 0;
-		z-index: 30;
-		display: grid;
-		place-items: start center;
-		padding-top: min(30vh, 14rem);
-		border: 1px dashed var(--text);
-		background: var(--overlay);
-		backdrop-filter: blur(4px);
-		-webkit-backdrop-filter: blur(4px);
-		pointer-events: none;
-	}
-
-	.drop-overlay div {
-		position: sticky;
-		top: 40vh;
-		display: grid;
-		justify-items: center;
-		gap: 0.4rem;
-		text-align: center;
-	}
-
-	.drop-overlay p {
-		font-family: var(--font-serif);
-		font-size: 1.6rem;
-	}
-
-	.toolbar {
-		position: sticky;
-		top: 0;
-		z-index: 20;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem 1.25rem;
-		padding: 0.75rem 0;
-		margin-bottom: 1.25rem;
-		background: var(--glass-fill);
-		-webkit-backdrop-filter: var(--glass-blur);
-		backdrop-filter: var(--glass-blur);
-		border-bottom: 1px solid var(--glass-edge);
-		font-size: 0.86rem;
-	}
-
-	@media (max-width: 959px) {
-		.toolbar {
-			top: 60px;
-		}
-	}
-
-	/* On a phone the wrapped toolbar is too tall to keep on screen. */
-	@media (max-width: 719px) {
-		.toolbar {
-			position: static;
-		}
-	}
-
-	.upload-group {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.selection {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.selection :global([data-variant='link']) {
-		font-size: 0.6875rem;
-	}
-
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 1rem;
-		margin-left: auto;
-	}
-
-	.bulk {
-		flex-basis: 100%;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem;
-		padding-top: 0.75rem;
-		border-top: 1px solid var(--border);
-	}
-
-	.sort {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-
-	.layout.wide {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 300px;
-		gap: 2rem;
-		align-items: start;
-	}
-
-	.aside {
-		position: sticky;
-		top: 5.5rem;
-		display: grid;
-		gap: 1rem;
-		max-height: calc(100svh - 7rem);
-		overflow-y: auto;
-		scrollbar-width: thin;
-	}
-
-	.aside-card {
-		padding: 1rem 1.1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	.aside-card h3,
-	.organise summary {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		font-family: var(--font-sans);
-		font-size: 0.72rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-	}
-
-	.aside-card h3 {
-		margin-bottom: 0.85rem;
-	}
-
-	.organise {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-		gap: 0.75rem;
-		align-items: start;
-		margin-bottom: 1.25rem;
-	}
-
-	.organise details {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	.organise summary {
-		padding: 0.85rem 1rem;
-		cursor: pointer;
-		list-style: none;
-	}
-
-	.organise summary::-webkit-details-marker {
-		display: none;
-	}
-
-	.organise summary :global(.chevron) {
-		margin-left: auto;
-		transition: transform 0.3s var(--ease);
-	}
-
-	.organise details[open] summary :global(.chevron) {
-		transform: rotate(180deg);
-	}
-
-	.organise .count {
-		padding: 0.05rem 0.4rem;
-		background: var(--surface);
-		font-size: 0.6875rem;
-		letter-spacing: 0;
-	}
-
-	.organise-body {
-		padding: 0 1rem 1rem;
-	}
-
-	.organise-head {
-		margin-bottom: 0.85rem;
-	}
-
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: 0.85rem;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	.grid.large {
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-		gap: 1.25rem;
-	}
-
-	@media (max-width: 560px) {
-		.grid {
-			grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-			gap: 0.6rem;
-		}
-	}
-
-	.tile {
-		position: relative;
-		min-width: 0;
-	}
-
-	.pick {
-		position: relative;
-		display: block;
-		width: 100%;
-		aspect-ratio: 1;
-		padding: 0;
-		border: 0;
-		background: var(--placeholder);
-		overflow: hidden;
-		border-radius: var(--photo-radius);
-		cursor: pointer;
-		user-select: none;
-	}
-
-	.pick img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transition: transform 0.3s var(--ease);
-	}
-
-	.pick::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		box-shadow: inset 0 0 0 1px var(--photo-edge);
-		pointer-events: none;
-		transition: box-shadow 0.15s;
-	}
-
-	.selected .pick::after {
-		box-shadow: inset 0 0 0 3px var(--text);
-	}
-
-	/* Corners concentric with the tile's, as in PhotoGallery. */
-	.selected .pick img {
-		transform: scale(0.94);
-		border-radius: max(0px, var(--photo-radius) - 3px);
-	}
-
-	.check {
-		position: absolute;
-		top: 8px;
-		left: 8px;
-		display: grid;
-		place-items: center;
-		width: 22px;
-		height: 22px;
-		border: 1.5px solid #fff;
-		border-radius: max(var(--photo-radius) - 8px, var(--radius-sm) / 2);
-		background: rgba(0, 0, 0, 0.2);
-		color: var(--bg);
-		opacity: 0;
-		transition: opacity 0.15s;
-	}
-
-	.pick:hover .check,
-	.selected .check {
-		opacity: 1;
-	}
-
-	.selected .check {
-		background: var(--text);
-		border-color: var(--text);
-	}
-
-	.flags {
-		position: absolute;
-		left: 8px;
-		bottom: 8px;
-		display: flex;
-		gap: 0.3rem;
-	}
-
-	.flag {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		padding: 0.15rem 0.45rem;
-		background: rgba(20, 18, 15, 0.72);
-		color: #fff;
-		font-size: 0.6875rem;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-	}
-
-	.hover-actions {
-		position: absolute;
-		top: 8px;
-		right: 8px;
-		display: flex;
-		gap: 2px;
-		opacity: 0;
-		transition: opacity 0.15s;
-	}
-
-	.tile:hover .hover-actions,
-	.tile:focus-within .hover-actions {
-		opacity: 1;
-	}
-
-	@media (hover: none) {
-		.hover-actions {
-			opacity: 1;
-		}
-	}
-
-	.hover-actions button {
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border: 0;
-		background: rgba(251, 248, 242, 0.92);
-		color: #26231f;
-		cursor: pointer;
-	}
-
-	.hover-actions button:hover:not(:disabled) {
-		background: #fff;
-	}
-
-	.hover-actions button.danger:hover:not(:disabled) {
-		background: var(--danger);
-		color: #fff;
-	}
-
-	.hover-actions button:disabled {
-		opacity: 0.45;
-		cursor: default;
-	}
-
-	.meta {
-		display: grid;
-		gap: 0.15rem;
-		padding-top: 0.45rem;
-		font-size: 0.76rem;
-	}
-
-	.name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.details {
-		display: flex;
-		justify-content: space-between;
-		color: var(--text-subtle);
-	}
-
-	.counts {
-		display: inline-flex;
-		gap: 0.6rem;
-	}
-
-	.downloads {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.2rem;
-	}
-
-	.tile-tags {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem;
-		margin-top: 0.15rem;
-	}
-
-	.tile-tags span {
-		padding: 0.05rem 0.4rem;
-		background: var(--surface);
-		font-size: 0.6875rem;
-		color: var(--text-muted);
-	}
-
-	.more {
-		display: flex;
-		justify-content: center;
-		margin-top: 2rem;
-	}
-
-	.empty {
-		display: grid;
-		justify-items: center;
-		gap: 0.75rem;
-		padding: 3.5rem 1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		color: var(--text-muted);
-		text-align: center;
-		margin-top: 1rem;
-	}
-</style>

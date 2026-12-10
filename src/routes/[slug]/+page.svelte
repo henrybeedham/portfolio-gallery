@@ -55,11 +55,20 @@
 {:else if data.status === 'expired'}
 	<ExpiredNotice title={album.title} expiresAt={album.expiresAt} contact={data.contact} />
 {:else}
-	<div class="album">
+	<div class="relative isolate min-h-svh">
 		{#if data.background}
 			<!-- Blurred to a wash of colour, so the smallest thumbnail does, after everything else. -->
-			<div class="backdrop" aria-hidden="true">
-				<img src={mediaUrl(data.background, 'tiny')} alt="" fetchpriority="low" decoding="async" />
+			<div
+				class="pointer-events-none fixed inset-0 -z-1 overflow-hidden after:absolute after:inset-0 after:bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] after:content-['']"
+				aria-hidden="true"
+			>
+				<img
+					class="size-full scale-125 object-cover opacity-60 blur-[56px] saturate-[1.15]"
+					src={mediaUrl(data.background, 'tiny')}
+					alt=""
+					fetchpriority="low"
+					decoding="async"
+				/>
 			</div>
 		{/if}
 
@@ -68,35 +77,3 @@
 		{/key}
 	</div>
 {/if}
-
-<style>
-	.album {
-		position: relative;
-		isolation: isolate;
-		min-height: 100svh;
-	}
-
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		z-index: -1;
-		overflow: hidden;
-		pointer-events: none;
-	}
-
-	.backdrop img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		filter: blur(56px) saturate(1.15);
-		transform: scale(1.25);
-		opacity: 0.6;
-	}
-
-	.backdrop::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: color-mix(in srgb, var(--bg) 78%, transparent);
-	}
-</style>

@@ -103,10 +103,10 @@
 	<title>MCP — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="head">
+<header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Apps</p>
-	<h1>MCP</h1>
-	<p class="muted intro">
+	<h1 class="mt-2 mb-4 text-page-title">MCP</h1>
+	<p class="muted leading-[1.7]">
 		Use the site from AI assistants that support MCP, the Model Context Protocol: Claude, ChatGPT,
 		Codex, Cursor and others. They can look things up and make changes for you, such as finding
 		unpaid invoices, making a gallery for a new job or sorting photos into sections. They can’t
@@ -114,13 +114,13 @@
 	</p>
 </header>
 
-<div class="steps">
+<div class="grid max-w-[980px] gap-6">
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Server address</h2>
 			<p class="hint">Every app needs this. It must be reachable from the app, so use https.</p>
 		</Card.Header>
-		<div class="copy-row">
+		<div class="flex gap-2 max-[560px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1">
 			<Input value={data.endpoint} readonly aria-label="Server address" />
 			<Button onclick={() => copy(data.endpoint, 'Address')} variant="default">
 				<Copy size={14} strokeWidth={1.5} /> Copy
@@ -151,7 +151,10 @@
 			</p>
 		</Card.Header>
 
-		<form class="copy-row" onsubmit={create}>
+		<form
+			class="flex gap-2 max-[560px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1"
+			onsubmit={create}
+		>
 			<Input
 				bind:value={name}
 				aria-label="Token name"
@@ -167,9 +170,11 @@
 		</form>
 
 		{#if fresh}
-			<div class="fresh">
-				<span class="fresh-label">Your new token</span>
-				<code class="token">{fresh}</code>
+			<div class="grid gap-[0.6rem] rounded-md border border-success/50 bg-success-soft p-4">
+				<span class="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+					Your new token
+				</span>
+				<code class="text-[0.85rem] wrap-anywhere">{fresh}</code>
 				<div>
 					<Button onclick={() => copy(fresh!, 'Token')} variant="secondary" size="sm">
 						<Copy size={14} strokeWidth={1.5} /> Copy Token
@@ -179,7 +184,7 @@
 			</div>
 		{/if}
 
-		<div class="setup">
+		<div class="grid justify-items-start gap-[0.85rem]">
 			<Segmented
 				label="App"
 				options={[
@@ -190,8 +195,13 @@
 				bind:value={client}
 			/>
 			<p class="muted">{setup[client].intro}</p>
-			<div class="code">
-				<pre>{setup[client].code}</pre>
+			<div
+				class="relative w-full [&_[data-slot=button]]:absolute [&_[data-slot=button]]:top-[0.4rem] [&_[data-slot=button]]:right-[0.4rem]"
+			>
+				<pre
+					class="m-0 overflow-x-auto rounded-md border bg-surface py-4 pr-12 pl-4 text-[0.8rem] leading-[1.6] whitespace-pre">{setup[
+						client
+					].code}</pre>
 				<Button
 					onclick={() => copy(setup[client].code, 'Setup')}
 					variant="ghost"
@@ -264,135 +274,19 @@
 			</div>
 		</Card.Header>
 		<Card.Content>
-			<dl class="tools">
+			<dl class="m-0 grid gap-4">
 				{#each data.tools as tool (tool.name)}
 					<div>
-						<dt>
+						<dt class="flex flex-wrap items-center gap-2 font-medium">
 							{tool.title}
 							{#if tool.writes}<Badge variant="outline">Changes things</Badge>{/if}
 						</dt>
-						<dd>{tool.description}</dd>
+						<dd class="mt-[0.2rem] text-[0.88rem] leading-[1.55] text-muted-foreground">
+							{tool.description}
+						</dd>
 					</div>
 				{/each}
 			</dl>
 		</Card.Content>
 	</Card.Root>
 </div>
-
-<style>
-	.head {
-		margin-bottom: 2rem;
-		max-width: 760px;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin: 0.5rem 0 1rem;
-	}
-
-	.intro {
-		line-height: 1.7;
-	}
-
-	.steps {
-		display: grid;
-		gap: 1.5rem;
-		max-width: 980px;
-	}
-
-	.copy-row {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.copy-row :global(input) {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.fresh {
-		display: grid;
-		gap: 0.6rem;
-		padding: 1rem;
-		border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
-		border-radius: var(--radius);
-		background: var(--success-soft);
-	}
-
-	.fresh p {
-		margin: 0;
-	}
-
-	.fresh-label {
-		font-size: 0.7rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.token {
-		overflow-wrap: anywhere;
-		font-size: 0.85rem;
-	}
-
-	.setup {
-		display: grid;
-		gap: 0.85rem;
-		justify-items: start;
-	}
-
-	.setup .muted {
-		margin: 0;
-	}
-
-	.code {
-		position: relative;
-		width: 100%;
-	}
-
-	.code :global([data-slot='button']) {
-		position: absolute;
-		top: 0.4rem;
-		right: 0.4rem;
-	}
-
-	pre {
-		margin: 0;
-		padding: 1rem 3rem 1rem 1rem;
-		overflow-x: auto;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		font-size: 0.8rem;
-		line-height: 1.6;
-		white-space: pre;
-	}
-
-	.tools {
-		display: grid;
-		gap: 1rem;
-		margin: 0;
-	}
-
-	.tools dt {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		font-weight: 500;
-	}
-
-	.tools dd {
-		margin: 0.2rem 0 0;
-		color: var(--text-muted);
-		font-size: 0.88rem;
-		line-height: 1.55;
-	}
-
-	@media (max-width: 560px) {
-		.copy-row {
-			flex-wrap: wrap;
-		}
-	}
-</style>
