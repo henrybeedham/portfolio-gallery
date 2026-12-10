@@ -25,7 +25,7 @@
 	const invalid = (field: string) => result?.field === field || undefined;
 </script>
 
-<section class="mt-4 grid gap-5 border-t pt-6" aria-labelledby="enquiry-title">
+<section class="mt-4 grid grid-cols-1 gap-5 border-t pt-6" aria-labelledby="enquiry-title">
 	<p class="eyebrow" id="enquiry-title">Make an enquiry</p>
 	{#if result?.sent}
 		<p class="flex items-center gap-3 text-[0.95rem] text-foreground" role="status">
@@ -34,7 +34,7 @@
 		</p>
 	{:else}
 		<form
-			class="grid gap-[1.1rem] text-[0.95rem]"
+			class="grid grid-cols-1 gap-[1.1rem] text-[0.95rem]"
 			method="POST"
 			action="?/enquire"
 			use:enhance={() => {
@@ -48,7 +48,7 @@
 			{#if result?.error}
 				<Alert.Root role="alert" variant="destructive">{result.error}</Alert.Root>
 			{/if}
-			<div class="grid gap-[1.1rem] min-[560px]:grid-cols-2">
+			<div class="grid grid-cols-1 gap-[1.1rem] min-[560px]:grid-cols-2">
 				<Field.Field>
 					<Field.Label for="enquiry-name">Name</Field.Label>
 					<Input
@@ -75,7 +75,7 @@
 					/>
 				</Field.Field>
 			</div>
-			<div class="grid gap-[1.1rem] min-[560px]:grid-cols-2">
+			<div class="grid grid-cols-1 gap-[1.1rem] min-[560px]:grid-cols-2">
 				<Field.Field>
 					<Field.Label for="enquiry-phone">
 						Phone <span class="tracking-normal text-subtle normal-case">optional</span>
