@@ -16,20 +16,20 @@ interface Activity {
 	albumDownloads: number;
 }
 
-function activityBetween(from: string, to: string): Activity {
-	return get<Activity>(
-		`SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(photo_downloads), 0) AS photoDownloads,
-			COALESCE(SUM(album_downloads), 0) AS albumDownloads
+async function activityBetween(from: string, to: string): Promise<Activity> {
+	return (await get<Activity>(
+		`SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(photo_downloads), 0) AS "photoDownloads",
+			COALESCE(SUM(album_downloads), 0) AS "albumDownloads"
 		 FROM album_daily_stats WHERE day BETWEEN ? AND ?`,
 		from,
 		to
-	)!;
+	))!;
 }
 
-export function dashboard() {
+export async function dashboard() {
 	const today = todayIso();
-	const bookings = listBookings();
-	const invoices = listInvoices();
+	const bookings = await listBookings();
+	const invoices = await listInvoices();
 	const confirmed = bookings.filter((b) => b.status === 'confirmed');
 	const confirmedPast = confirmed.filter((b) => !b.upcoming);
 
@@ -47,9 +47,9 @@ export function dashboard() {
 
 	// Gallery activity: this week (the last 7 days, today included) against the week before.
 	const weekFrom = addDays(today, -6);
-	const top = all<{ id: number; title: string; slug: string } & Activity>(
-		`SELECT a.id, a.title, a.slug, SUM(s.views) AS views, SUM(s.photo_downloads) AS photoDownloads,
-			SUM(s.album_downloads) AS albumDownloads
+	const top = await all<{ id: number; title: string; slug: string } & Activity>(
+		`SELECT a.id, a.title, a.slug, SUM(s.views) AS views, SUM(s.photo_downloads) AS "photoDownloads",
+			SUM(s.album_downloads) AS "albumDownloads"
 		 FROM album_daily_stats s JOIN albums a ON a.id = s.album_id
 		 WHERE s.day BETWEEN ? AND ?
 		 GROUP BY a.id
@@ -66,7 +66,7 @@ export function dashboard() {
 			// Upcoming jobs too: invoices often go out before the shoot. Matches the jobs list's filter.
 			invoice: confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft'),
 			// Delivered a few days ago and nobody has opened them: worth checking the link arrived.
-			unopened: unopenedGalleries()
+			unopened: await unopenedGalleries()
 		},
 		comingUp,
 		aheadDays: AHEAD_DAYS,
@@ -84,11 +84,11 @@ export function dashboard() {
 			taxYear: taxYearLabel(taxYear)
 		},
 		activity: {
-			week: activityBetween(weekFrom, today),
-			previousWeek: activityBetween(addDays(today, -13), addDays(today, -7)),
+			week: await activityBetween(weekFrom, today),
+			previousWeek: await activityBetween(addDays(today, -13), addDays(today, -7)),
 			top,
-			recent: listAdminAlbums().slice(0, 4),
-			totals: getStats()
+			recent: (await listAdminAlbums()).slice(0, 4),
+			totals: await getStats()
 		}
 	};
 }

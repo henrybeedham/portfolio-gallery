@@ -13,13 +13,13 @@ import { getTheme, hasTheme, themeSummaries } from '#lib/server/themes.js';
 import { moneyInput, parseMoney } from '#lib/money.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = async ({ locals }) => {
 	requireAdmin(locals);
 	const current = getInvoiceSettings();
 	return {
 		current: { ...current, style: getTheme(current.style).id },
 		rate: moneyInput(current.hourlyRate),
-		addresses: listBillingAddresses(),
+		addresses: await listBillingAddresses(),
 		themes: themeSummaries()
 	};
 };
@@ -57,7 +57,7 @@ export const actions: Actions = {
 		}
 		const style = text(data, 'style', 40);
 
-		updateInvoiceSettings({
+		await updateInvoiceSettings({
 			sender: {
 				name: text(data, 'senderName', 200),
 				address: text(data, 'senderAddress', 1000),
@@ -81,27 +81,27 @@ export const actions: Actions = {
 		if (!input.label || !input.organisation) {
 			return fail(400, { error: 'Give the address a short name and an organisation.' });
 		}
-		createBillingAddress(input);
+		await createBillingAddress(input);
 		return { saved: 'address-added' };
 	},
 
 	updateAddress: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const data = await request.formData();
-		const address = getBillingAddress(Number(data.get('id')));
+		const address = await getBillingAddress(Number(data.get('id')));
 		if (!address) return fail(404, { error: 'That address no longer exists.' });
 		const input = addressInput(data);
 		if (!input.label || !input.organisation) {
 			return fail(400, { error: 'Give the address a short name and an organisation.' });
 		}
-		updateBillingAddress(address.id, input);
+		await updateBillingAddress(address.id, input);
 		return { saved: 'address' };
 	},
 
 	deleteAddress: async ({ request, locals }) => {
 		requireAdmin(locals);
 		const data = await request.formData();
-		deleteBillingAddress(Number(data.get('id')));
+		await deleteBillingAddress(Number(data.get('id')));
 		return { saved: 'address-deleted' };
 	}
 };

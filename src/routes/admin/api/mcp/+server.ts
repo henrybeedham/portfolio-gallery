@@ -11,10 +11,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			const name = String(body.name ?? '')
 				.trim()
 				.slice(0, 100);
-			return Response.json({ token: createApiToken(name || 'MCP', 'mcp') });
+			return Response.json({ token: await createApiToken(name || 'MCP', 'mcp') });
 		}
 		case 'revoke-token':
-			revokeApiToken(Number(body.id), 'mcp');
+			await revokeApiToken(Number(body.id), 'mcp');
 			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');

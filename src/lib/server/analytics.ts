@@ -9,10 +9,11 @@ import { addDays, todayIso } from '#lib/utils.js';
 type DailyColumn = 'views' | 'photo_downloads' | 'album_downloads' | 'downloaders';
 
 /** Adds to today's row for the album, for the charts on the analytics page. */
-function bumpDaily(albumId: number, column: DailyColumn, amount = 1) {
-	run(
+async function bumpDaily(albumId: number, column: DailyColumn, amount = 1) {
+	await run(
 		`INSERT INTO album_daily_stats (album_id, day, ${column}) VALUES (?, ?, ?)
-		 ON CONFLICT(album_id, day) DO UPDATE SET ${column} = ${column} + excluded.${column}`,
+		 ON CONFLICT (album_id, day)
+		 DO UPDATE SET ${column} = album_daily_stats.${column} + excluded.${column}`,
 		albumId,
 		todayIso(),
 		amount
@@ -125,10 +126,11 @@ export function visitDevice(userAgent: string | null): 'phone' | 'tablet' | 'com
 	return 'computer';
 }
 
-function bumpTraffic(albumId: number, dimension: 'source' | 'device', value: string) {
-	run(
+async function bumpTraffic(albumId: number, dimension: 'source' | 'device', value: string) {
+	await run(
 		`INSERT INTO traffic_daily (album_id, day, dimension, value, views) VALUES (?, ?, ?, ?, 1)
-		 ON CONFLICT(album_id, day, dimension, value) DO UPDATE SET views = views + 1`,
+		 ON CONFLICT (album_id, day, dimension, value)
+		 DO UPDATE SET views = traffic_daily.views + 1`,
 		albumId,
 		todayIso(),
 		dimension,
@@ -142,59 +144,64 @@ function bumpTraffic(albumId: number, dimension: 'source' | 'device', value: str
  * Counts a page view, ignoring bots and repeat views from the same visitor within 30 minutes.
  * `album` null is the homepage.
  */
-export function recordView(album: Album | null, visit: Visit) {
+export async function recordView(album: Album | null, visit: Visit) {
 	if (isBot(visit.userAgent)) return;
 	const albumId = album?.id ?? 0;
 	if (!firstInWindow(`view:${albumId}:${visitorKey(visit)}`)) return;
-	transaction(() => {
+	await transaction(async () => {
 		if (album) {
-			run(
+			await run(
 				`UPDATE albums SET views = views + 1,
-					first_viewed_at = COALESCE(first_viewed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+					first_viewed_at = COALESCE(first_viewed_at, iso_now())
 				 WHERE id = ?`,
 				album.id
 			);
-			bumpDaily(album.id, 'views');
+			await bumpDaily(album.id, 'views');
 		}
-		bumpTraffic(albumId, 'source', visitSource(visit));
-		bumpTraffic(albumId, 'device', visitDevice(visit.userAgent));
+		await bumpTraffic(albumId, 'source', visitSource(visit));
+		await bumpTraffic(albumId, 'device', visitDevice(visit.userAgent));
 	});
 }
 
 /** A photo shown in the viewer for a moment, once per visitor per half hour. */
-export function recordPhotoOpen(album: Album, photoId: number, visit: Visit) {
+export async function recordPhotoOpen(album: Album, photoId: number, visit: Visit) {
 	if (isBot(visit.userAgent)) return;
 	if (!firstInWindow(`open:${photoId}:${visitorKey(visit)}`)) return;
-	run('UPDATE photos SET opens = opens + 1 WHERE id = ? AND album_id = ?', photoId, album.id);
+	await run('UPDATE photos SET opens = opens + 1 WHERE id = ? AND album_id = ?', photoId, album.id);
 }
 
 /** Notes a visit that downloaded something, for the share of visits that download. */
-function noteDownloader(album: Album, visit: Visit | undefined) {
-	run(
-		`UPDATE albums SET first_download_at = COALESCE(first_download_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+async function noteDownloader(album: Album, visit: Visit | undefined) {
+	await run(
+		`UPDATE albums SET first_download_at = COALESCE(first_download_at, iso_now())
 		 WHERE id = ?`,
 		album.id
 	);
 	if (visit && firstInWindow(`download:${album.id}:${visitorKey(visit)}`)) {
-		bumpDaily(album.id, 'downloaders');
+		await bumpDaily(album.id, 'downloaders');
 	}
 }
 
-export function recordPhotoDownload(album: Album, photo: PhotoRow, origin: string, visit?: Visit) {
-	transaction(() => {
-		run('UPDATE photos SET downloads = downloads + 1 WHERE id = ?', photo.id);
-		run('UPDATE albums SET photo_downloads = photo_downloads + 1 WHERE id = ?', album.id);
-		bumpDaily(album.id, 'photo_downloads');
-		noteDownloader(album, visit);
+export async function recordPhotoDownload(
+	album: Album,
+	photo: PhotoRow,
+	origin: string,
+	visit?: Visit
+) {
+	await transaction(async () => {
+		await run('UPDATE photos SET downloads = downloads + 1 WHERE id = ?', photo.id);
+		await run('UPDATE albums SET photo_downloads = photo_downloads + 1 WHERE id = ?', album.id);
+		await bumpDaily(album.id, 'photo_downloads');
+		await noteDownloader(album, visit);
 	});
-	notifyPhotoDownload(
+	await notifyPhotoDownload(
 		{ id: album.id, title: album.title, url: `${origin}/${album.slug}` },
 		photo.original_name
 	);
 }
 
 /** `sectionTitle` is set when the photos are one of the album's sections. */
-export function recordZipDownload(
+export async function recordZipDownload(
 	album: Album,
 	photoIds: number[] | null,
 	origin: string,
@@ -202,10 +209,10 @@ export function recordZipDownload(
 	visit?: Visit
 ) {
 	if (photoIds === null) {
-		transaction(() => {
-			run('UPDATE albums SET album_downloads = album_downloads + 1 WHERE id = ?', album.id);
-			bumpDaily(album.id, 'album_downloads');
-			noteDownloader(album, visit);
+		await transaction(async () => {
+			await run('UPDATE albums SET album_downloads = album_downloads + 1 WHERE id = ?', album.id);
+			await bumpDaily(album.id, 'album_downloads');
+			await noteDownloader(album, visit);
 		});
 		notify({
 			title: 'Full album downloaded',
@@ -215,19 +222,19 @@ export function recordZipDownload(
 		return;
 	}
 	if (!photoIds.length) return;
-	transaction(() => {
-		run(
+	await transaction(async () => {
+		await run(
 			`UPDATE photos SET downloads = downloads + 1 WHERE album_id = ? AND id IN (${placeholders(photoIds.length)})`,
 			album.id,
 			...photoIds
 		);
-		run(
+		await run(
 			'UPDATE albums SET photo_downloads = photo_downloads + ? WHERE id = ?',
 			photoIds.length,
 			album.id
 		);
-		bumpDaily(album.id, 'photo_downloads', photoIds.length);
-		noteDownloader(album, visit);
+		await bumpDaily(album.id, 'photo_downloads', photoIds.length);
+		await noteDownloader(album, visit);
 	});
 	const s = photoIds.length === 1 ? '' : 's';
 	notify(
@@ -245,17 +252,17 @@ export function recordZipDownload(
 	);
 }
 
-export function clearAnalytics(albumId: number) {
-	transaction(() => {
-		run(
+export async function clearAnalytics(albumId: number) {
+	await transaction(async () => {
+		await run(
 			`UPDATE albums SET views = 0, photo_downloads = 0, album_downloads = 0,
 				first_viewed_at = NULL, first_download_at = NULL
 			 WHERE id = ?`,
 			albumId
 		);
-		run('UPDATE photos SET downloads = 0, opens = 0 WHERE album_id = ?', albumId);
-		run('DELETE FROM album_daily_stats WHERE album_id = ?', albumId);
-		run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
+		await run('UPDATE photos SET downloads = 0, opens = 0 WHERE album_id = ?', albumId);
+		await run('DELETE FROM album_daily_stats WHERE album_id = ?', albumId);
+		await run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
 	});
 }
 
@@ -269,12 +276,15 @@ export interface AlbumDay {
  * One album's views and downloads (photos and whole-album ZIPs together) for each of the last
  * `days` days, or since it was created if that's sooner. Days without activity are zeros.
  */
-export function albumDailyActivity(album: Pick<Album, 'id' | 'createdAt'>, days = 90): AlbumDay[] {
+export async function albumDailyActivity(
+	album: Pick<Album, 'id' | 'createdAt'>,
+	days = 90
+): Promise<AlbumDay[]> {
 	const today = todayIso();
 	const created = album.createdAt.slice(0, 10);
 	const earliest = addDays(today, -(days - 1));
 	const from = created > earliest ? created : earliest;
-	const rows = all<{ day: string; views: number; downloads: number }>(
+	const rows = await all<{ day: string; views: number; downloads: number }>(
 		`SELECT day, views, photo_downloads + album_downloads AS downloads
 		 FROM album_daily_stats WHERE album_id = ? AND day BETWEEN ? AND ?`,
 		album.id,

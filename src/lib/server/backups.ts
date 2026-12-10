@@ -1,34 +1,40 @@
 /**
  * Database backups: listed, made by hand, downloaded, restored and deleted from the Backups page.
- * db.ts saves one automatically before every update. A full copy with the original photos and
- * videos is only ever streamed as a download, never stored, so it doesn't double the disk space.
+ * One is saved automatically before migrations change the database and after each update
+ * (ready.ts). A backup is the database as portable data (data-export.ts), so it restores into any
+ * Postgres the app runs on. Backups from the SQLite version of the app (`.db`) still restore,
+ * through the importer.
+ *
+ * A full copy with the original photos and videos is only ever streamed as a download, never
+ * stored, so it doesn't double the disk space.
  */
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
-import { BACKUP_NAME, vacuumInto, type BackupReason } from './backup-files.js';
-import { resetInvoiceSettings } from './billing.js';
 import { paths } from './config.js';
-import {
-	backupDatabase,
-	getDb,
-	OLDEST_SCHEMA_VERSION,
-	replaceDatabase,
-	SCHEMA_VERSION
-} from './db.js';
-import { resetSettings } from './settings.js';
-import { resetThemes } from './themes.js';
+import { onBeforeMigrating } from './db.js';
+import { decodeExport, encodeExport, exportData, importData, isGzip } from './data-export.js';
+import { importSqliteDatabase, isSqlite } from './legacy/import.js';
+import { loadSnapshot } from './snapshot.js';
 import { zipResponse, type ZipFile } from './zip.js';
 import { todayIso } from '#lib/utils.js';
+
+export type BackupReason = 'update' | 'manual' | 'restore' | 'upload';
 
 export interface Backup {
 	name: string;
 	reason: BackupReason;
 	createdAt: string;
 	size: number;
+	/** From the SQLite version of the app. */
+	legacy: boolean;
 }
+
+export const BACKUP_NAME =
+	/^gallery-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)-(update|manual|restore|upload)\.(json\.gz|db)$/;
+
+/** Backups taken automatically (before an update or a restore); older ones are deleted. */
+const KEEP_AUTOMATIC = 10;
 
 export function listBackups(): Backup[] {
 	let names: string[];
@@ -43,7 +49,15 @@ export function listBackups(): Backup[] {
 			if (!match) return [];
 			const createdAt = match[1].replace(/T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/, 'T$1:$2:$3.$4Z');
 			const size = fs.statSync(path.join(paths.backups, name)).size;
-			return [{ name, reason: match[2] as BackupReason, createdAt, size }];
+			return [
+				{
+					name,
+					reason: match[2] as BackupReason,
+					createdAt,
+					size,
+					legacy: match[3] === 'db'
+				}
+			];
 		})
 		.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
@@ -55,8 +69,40 @@ export function backupPath(name: string): string | null {
 	return fs.existsSync(file) ? file : null;
 }
 
+function newName(reason: BackupReason, ext = 'json.gz') {
+	return `gallery-${new Date().toISOString().replace(/[:.]/g, '-')}-${reason}.${ext}`;
+}
+
+/** Saves the database as it is now. Returns the backup's name. */
+export async function writeBackup(reason: BackupReason): Promise<string> {
+	const data = encodeExport(await exportData());
+	await fsp.mkdir(paths.backups, { recursive: true });
+	const name = newName(reason);
+	const file = path.join(paths.backups, name);
+	await fsp.writeFile(`${file}.part`, data);
+	await fsp.rename(`${file}.part`, file);
+	await pruneAutomatic();
+	return name;
+}
+
+async function pruneAutomatic() {
+	const automatic = (await fsp.readdir(paths.backups))
+		.filter((name) => BACKUP_NAME.exec(name)?.[2].match(/^(update|restore)$/))
+		.sort()
+		.reverse();
+	for (const name of automatic.slice(KEEP_AUTOMATIC)) {
+		await fsp.rm(path.join(paths.backups, name), { force: true });
+	}
+}
+
+// Before migrations change a database that has data in it.
+onBeforeMigrating(async () => {
+	const name = await writeBackup('update');
+	console.log(`[gallery] Backed up the database before updating it: ${name}`);
+});
+
 export function createBackup() {
-	return backupDatabase('manual');
+	return writeBackup('manual');
 }
 
 export function deleteBackup(name: string): boolean {
@@ -66,89 +112,85 @@ export function deleteBackup(name: string): boolean {
 	return true;
 }
 
-/** Why a backup can't be restored, or null if it can. */
-function checkBackup(file: string): string | null {
-	let check: DatabaseSync | undefined;
+/**
+ * Replaces the database with a backup file's contents (a backup from this version, or a `.db` from
+ * the SQLite version), after backing up the database as it is. Returns why it couldn't, if it
+ * couldn't.
+ */
+export async function restoreFile(file: string): Promise<string | null> {
+	const handle = await fsp.open(file, 'r');
+	const head = Buffer.alloc(16);
 	try {
-		check = new DatabaseSync(file, { readOnly: true });
-		const { quick_check } = check.prepare('PRAGMA quick_check').get() as { quick_check: string };
-		const { user_version } = check.prepare('PRAGMA user_version').get() as {
-			user_version: number;
-		};
-		const albums = check
-			.prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'albums'`)
-			.get();
-		if (quick_check !== 'ok' || !albums)
-			return 'That backup is damaged, or isn’t a gallery backup.';
-		if (user_version > SCHEMA_VERSION) return 'That backup was made by a newer version of the app.';
-		if (user_version < OLDEST_SCHEMA_VERSION)
-			return 'That backup is from a version of the app too old to restore.';
-		return null;
-	} catch {
-		return 'That backup couldn’t be read.';
+		await handle.read(head, 0, 16, 0);
 	} finally {
-		check?.close();
+		await handle.close();
 	}
+	try {
+		if (isGzip(head)) {
+			const data = decodeExport(await fsp.readFile(file));
+			await writeBackup('restore');
+			await importData(data);
+		} else if (isSqlite(head)) {
+			await writeBackup('restore');
+			await importSqliteDatabase(file);
+		} else {
+			return 'That file isn’t a gallery backup.';
+		}
+	} catch (error) {
+		console.warn('[gallery] Restore failed:', error);
+		return (error as Error).message || 'That backup couldn’t be restored.';
+	}
+	await loadSnapshot();
+	return null;
 }
 
-/**
- * Puts a backup in place of the database, after backing up the database as it is. A backup from an
- * earlier version is brought up to date as it opens. Returns why it couldn't, if it couldn't.
- */
-export function restoreBackup(name: string): string | null {
+/** Restores a stored backup. Returns why it couldn't, if it couldn't. */
+export async function restoreBackup(name: string): Promise<string | null> {
 	const file = backupPath(name);
 	if (!file) return 'That backup no longer exists.';
-	const problem = checkBackup(file);
-	if (problem) return problem;
+	return restoreFile(file);
+}
 
-	backupDatabase('restore');
-	const staging = `${paths.db}.restoring`;
-	fs.copyFileSync(file, staging);
-	replaceDatabase(() => {
-		// The database was closed cleanly, so its write-ahead log holds nothing that isn't in the file.
-		for (const suffix of ['-wal', '-shm']) fs.rmSync(paths.db + suffix, { force: true });
-		fs.renameSync(staging, paths.db);
-	});
-	resetSettings();
-	resetInvoiceSettings();
-	resetThemes();
-	return null;
+/** Keeps an uploaded backup file with the others, so it can be restored. Returns its name. */
+export async function saveUploadedBackup(data: Buffer): Promise<string> {
+	const head = data.subarray(0, 16);
+	const ext = isGzip(head) ? 'json.gz' : isSqlite(head) ? 'db' : null;
+	if (!ext) throw new Error('That file isn’t a gallery backup.');
+	if (ext === 'json.gz') decodeExport(data);
+	await fsp.mkdir(paths.backups, { recursive: true });
+	const name = newName('upload', ext);
+	await fsp.writeFile(path.join(paths.backups, name), data);
+	return name;
 }
 
 async function filesUnder(dir: string, prefix: string): Promise<ZipFile[]> {
 	try {
 		const names = await fsp.readdir(dir, { recursive: true });
-		return names.sort().map((name) => ({
-			name: `${prefix}/${name.split(path.sep).join('/')}`,
-			file: path.join(dir, name)
-		}));
+		const files: ZipFile[] = [];
+		for (const name of names.sort()) {
+			const file = path.join(dir, name);
+			if ((await fsp.stat(file)).isFile()) {
+				files.push({ name: `${prefix}/${name.split(path.sep).join('/')}`, file });
+			}
+		}
+		return files;
 	} catch {
 		return [];
 	}
 }
 
 /**
- * Everything needed to rebuild the site, as one ZIP: the database, every original photo and video,
- * and the hero image. Themes and uploaded fonts are in the database. Thumbnails are left out; they're made again when needed.
+ * Everything needed to rebuild the site, as one ZIP: the database (as a backup), every original
+ * photo and video, and the hero image. Themes and uploaded fonts are in the database. Thumbnails
+ * are left out; they're made again when needed.
  */
 export async function everythingResponse(request: Request): Promise<Response> {
-	fs.mkdirSync(paths.tmp, { recursive: true });
-	const snapshot = path.join(paths.tmp, `backup-${crypto.randomBytes(8).toString('hex')}.db`);
-	vacuumInto(getDb(), snapshot);
-	const cleanUp = () => fs.rm(snapshot, { force: true }, () => {});
-	try {
-		const files: ZipFile[] = [
-			{ name: 'gallery.db', file: snapshot },
-			...(await filesUnder(paths.originals, 'photos/originals')),
-			...(await filesUnder(paths.site, 'site'))
-		];
-		// The database copy is new each time, so this archive can't be resumed.
-		return await zipResponse(request, files, `Gallery backup ${todayIso()}.zip`, {
-			resumable: false,
-			onClose: cleanUp
-		});
-	} catch (error) {
-		cleanUp();
-		throw error;
-	}
+	const database = encodeExport(await exportData());
+	const files: ZipFile[] = [
+		{ name: `gallery-${todayIso()}.json.gz`, data: database },
+		...(await filesUnder(paths.originals, 'photos/originals')),
+		...(await filesUnder(paths.site, 'site'))
+	];
+	// The database copy is new each time, so this archive can't be resumed.
+	return zipResponse(request, files, `Gallery backup ${todayIso()}.zip`, { resumable: false });
 }

@@ -9,9 +9,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const name = typeof body?.name === 'string' ? body.name : '';
 	switch (body?.action) {
 		case 'create':
-			return Response.json({ name: createBackup() });
+			return Response.json({ name: await createBackup() });
 		case 'restore': {
-			const problem = restoreBackup(name);
+			const problem = await restoreBackup(name);
 			if (problem) error(400, problem);
 			return Response.json({ ok: true });
 		}

@@ -21,11 +21,13 @@ const PREFIX = 'gal_';
 
 const hash = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
 
-export function listApiTokens(scope: TokenScope): ApiToken[] {
-	return all<{ id: number; name: string; created_at: string; last_used_at: string | null }>(
-		`SELECT id, name, created_at, last_used_at FROM api_tokens WHERE scope = ?
+export async function listApiTokens(scope: TokenScope): Promise<ApiToken[]> {
+	return (
+		await all<{ id: number; name: string; created_at: string; last_used_at: string | null }>(
+			`SELECT id, name, created_at, last_used_at FROM api_tokens WHERE scope = ?
 		 ORDER BY created_at DESC, id DESC`,
-		scope
+			scope
+		)
 	).map((row) => ({
 		id: row.id,
 		name: row.name,
@@ -35,9 +37,9 @@ export function listApiTokens(scope: TokenScope): ApiToken[] {
 }
 
 /** Makes a token and returns it in full. This is the only time it can be seen. */
-export function createApiToken(name: string, scope: TokenScope): string {
+export async function createApiToken(name: string, scope: TokenScope): Promise<string> {
 	const token = PREFIX + crypto.randomBytes(32).toString('base64url');
-	run(
+	await run(
 		'INSERT INTO api_tokens (name, token_hash, scope) VALUES (?, ?, ?)',
 		name,
 		hash(token),
@@ -46,24 +48,21 @@ export function createApiToken(name: string, scope: TokenScope): string {
 	return token;
 }
 
-export function revokeApiToken(id: number, scope: TokenScope) {
-	run('DELETE FROM api_tokens WHERE id = ? AND scope = ?', id, scope);
+export async function revokeApiToken(id: number, scope: TokenScope) {
+	await run('DELETE FROM api_tokens WHERE id = ? AND scope = ?', id, scope);
 }
 
 /**
  * The token's id if it's valid and allowed `scope`, noting when it was used. A full token can do
  * anything the others can.
  */
-export function verifyApiToken(token: string, scope: TokenScope): number | null {
+export async function verifyApiToken(token: string, scope: TokenScope): Promise<number | null> {
 	if (!token.startsWith(PREFIX) || token.length > 200) return null;
-	const row = get<{ id: number; scope: string }>(
+	const row = await get<{ id: number; scope: string }>(
 		'SELECT id, scope FROM api_tokens WHERE token_hash = ?',
 		hash(token)
 	);
 	if (!row || (scope !== 'widget' && row.scope !== 'full' && row.scope !== scope)) return null;
-	run(
-		"UPDATE api_tokens SET last_used_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?",
-		row.id
-	);
+	await run('UPDATE api_tokens SET last_used_at = iso_now() WHERE id = ?', row.id);
 	return row.id;
 }

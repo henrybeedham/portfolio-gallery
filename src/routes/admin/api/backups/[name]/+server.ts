@@ -10,7 +10,7 @@ export const GET: RequestHandler = async ({ params, request, locals }) => {
 	const file = backupPath(params.name);
 	if (!file) error(404, 'Backup not found');
 	const response = await serveFile(request, file, {
-		type: 'application/vnd.sqlite3',
+		type: params.name.endsWith('.db') ? 'application/vnd.sqlite3' : 'application/gzip',
 		cacheControl: 'private, no-store',
 		disposition: contentDisposition(params.name)
 	});

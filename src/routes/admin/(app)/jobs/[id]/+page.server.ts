@@ -12,23 +12,23 @@ import { requireAdmin } from '#lib/server/guard.js';
 import { listInvoices } from '#lib/server/invoices.js';
 import type { Actions, PageServerLoad } from './$types';
 
-function requireBooking(id: string) {
-	const booking = getBooking(Number(id));
+async function requireBooking(id: string) {
+	const booking = await getBooking(Number(id));
 	if (!booking) error(404, 'Job not found');
 	return booking;
 }
 
-export const load: PageServerLoad = ({ params, locals, depends }) => {
+export const load: PageServerLoad = async ({ params, locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:booking');
-	const booking = requireBooking(params.id);
+	const booking = await requireBooking(params.id);
 	return {
 		booking,
-		addresses: listBillingAddresses(),
-		clients: clientSuggestions(),
-		others: clashCandidates(),
-		albums: albumOptions(),
-		invoices: listInvoices().map(({ id, number, billToName, total }) => ({
+		addresses: await listBillingAddresses(),
+		clients: await clientSuggestions(),
+		others: await clashCandidates(),
+		albums: await albumOptions(),
+		invoices: (await listInvoices()).map(({ id, number, billToName, total }) => ({
 			id,
 			number,
 			billToName,
@@ -52,10 +52,10 @@ export const load: PageServerLoad = ({ params, locals, depends }) => {
 export const actions: Actions = {
 	save: async ({ request, params, locals }) => {
 		requireAdmin(locals);
-		const booking = requireBooking(params.id);
-		const result = parseBookingForm(await request.formData());
+		const booking = await requireBooking(params.id);
+		const result = await parseBookingForm(await request.formData());
 		if (!result.ok) return fail(400, { error: result.error, field: result.field ?? null });
-		updateBooking(booking.id, result.input);
+		await updateBooking(booking.id, result.input);
 		return { saved: true };
 	}
 };

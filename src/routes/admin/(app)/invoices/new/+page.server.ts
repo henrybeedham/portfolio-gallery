@@ -4,18 +4,18 @@ import { editorOptions } from '#lib/server/invoice-editor.js';
 import { getInvoice, newInvoice, type InvoiceInput } from '#lib/server/invoices.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	requireAdmin(locals);
 
 	// ?from=<id> duplicates an invoice with a new number and today's dates. Imported records have
 	// none of your details on them, so they aren't copied.
-	const found = getInvoice(Number(url.searchParams.get('from')) || 0);
+	const found = await getInvoice(Number(url.searchParams.get('from')) || 0);
 	const source = found && !found.imported ? found : undefined;
 	const jobId = Number(url.searchParams.get('job'));
-	const jobs = (jobId ? [jobId] : (source?.bookingIds ?? []))
-		.map(getBooking)
-		.filter((job) => !!job);
-	const fresh = newInvoice(jobs);
+	const jobs = (
+		await Promise.all((jobId ? [jobId] : (source?.bookingIds ?? [])).map((id) => getBooking(id)))
+	).filter((job) => !!job);
+	const fresh = await newInvoice(jobs);
 
 	let initial: InvoiceInput = fresh;
 	if (source) {
@@ -29,5 +29,5 @@ export const load: PageServerLoad = ({ locals, url }) => {
 			draft: false
 		};
 	}
-	return { initial, duplicate: !!source, ...editorOptions() };
+	return { initial, duplicate: !!source, ...(await editorOptions()) };
 };

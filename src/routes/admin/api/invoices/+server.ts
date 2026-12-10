@@ -11,12 +11,12 @@ import type { RequestHandler } from './$types';
 /** Creates an invoice. The number shown in the editor is kept unless another invoice took it. */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	requireAdmin(locals);
-	const result = parseInvoice(await request.json().catch(() => null));
+	const result = await parseInvoice(await request.json().catch(() => null));
 	if (!result.ok) error(400, result.error);
 	const input = result.input;
-	if (!/^[1-9]\d{7}$/.test(input.number) || isInvoiceNumberTaken(input.number)) {
-		input.number = generateInvoiceNumber();
+	if (!/^[1-9]\d{7}$/.test(input.number) || (await isInvoiceNumberTaken(input.number))) {
+		input.number = await generateInvoiceNumber();
 	}
-	const id = createInvoice(input);
+	const id = await createInvoice(input);
 	return Response.json({ id, number: input.number });
 };

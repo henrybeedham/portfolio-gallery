@@ -3,6 +3,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {
 	DATA_DIR,
+	DATABASE_URL,
+	POSTGRES_URL,
 	IMPORT_DIR,
 	ADMIN_USERNAME,
 	ADMIN_PASSWORD,
@@ -11,6 +13,11 @@ import {
 
 export const dataDir = path.resolve(DATA_DIR);
 export const importDir = path.resolve(IMPORT_DIR ?? path.join(dataDir, 'import'));
+
+/** The Postgres URL, or undefined for the embedded database in DATA_DIR. */
+export function databaseUrl(): string | undefined {
+	return DATABASE_URL ?? POSTGRES_URL;
+}
 
 export const paths = {
 	db: path.join(dataDir, 'gallery.db'),

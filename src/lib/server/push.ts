@@ -89,9 +89,11 @@ function deviceName(userAgent: string) {
 	return device === 'iPhone' || device === 'iPad' || !browser ? device : `${browser} on ${device}`;
 }
 
-export function listPushDevices(): PushDevice[] {
-	return all<{ id: number; name: string; endpoint: string; created_at: string }>(
-		'SELECT id, name, endpoint, created_at FROM push_subscriptions ORDER BY created_at DESC, id DESC'
+export async function listPushDevices(): Promise<PushDevice[]> {
+	return (
+		await all<{ id: number; name: string; endpoint: string; created_at: string }>(
+			'SELECT id, name, endpoint, created_at FROM push_subscriptions ORDER BY created_at DESC, id DESC'
+		)
 	).map((row) => ({
 		id: row.id,
 		name: row.name,
@@ -100,15 +102,15 @@ export function listPushDevices(): PushDevice[] {
 	}));
 }
 
-export function hasPushDevices() {
-	return !!get('SELECT 1 FROM push_subscriptions LIMIT 1');
+export async function hasPushDevices() {
+	return !!(await get('SELECT 1 FROM push_subscriptions LIMIT 1'));
 }
 
 /**
  * Saves (or refreshes) a browser's subscription. `origin` is the site's address, which identifies
  * this server to the push service; Apple requires an https URL or a mailto: address.
  */
-export function savePushSubscription(input: unknown, userAgent: string, origin: string) {
+export async function savePushSubscription(input: unknown, userAgent: string, origin: string) {
 	const sub = input as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null;
 	const endpoint = typeof sub?.endpoint === 'string' ? sub.endpoint : '';
 	const p256dh = typeof sub?.keys?.p256dh === 'string' ? sub.keys.p256dh : '';
@@ -128,7 +130,7 @@ export function savePushSubscription(input: unknown, userAgent: string, origin: 
 		: email
 			? `mailto:${email}`
 			: 'mailto:admin@example.com';
-	run(
+	await run(
 		`INSERT INTO push_subscriptions (endpoint, p256dh, auth, name, subject) VALUES (?, ?, ?, ?, ?)
 		 ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth,
 			name = excluded.name, subject = excluded.subject`,
@@ -141,9 +143,9 @@ export function savePushSubscription(input: unknown, userAgent: string, origin: 
 	return true;
 }
 
-export function removePushSubscription(by: { id: number } | { endpoint: string }) {
-	if ('id' in by) run('DELETE FROM push_subscriptions WHERE id = ?', by.id);
-	else run('DELETE FROM push_subscriptions WHERE endpoint = ?', by.endpoint);
+export async function removePushSubscription(by: { id: number } | { endpoint: string }) {
+	if ('id' in by) await run('DELETE FROM push_subscriptions WHERE id = ?', by.id);
+	else await run('DELETE FROM push_subscriptions WHERE endpoint = ?', by.endpoint);
 }
 
 async function sendOne(
@@ -165,7 +167,7 @@ async function sendOne(
 		});
 		// Gone: the browser unsubscribed, or the app was removed from the Home Screen.
 		if (response.status === 404 || response.status === 410) {
-			removePushSubscription({ id: sub.id });
+			await removePushSubscription({ id: sub.id });
 			return false;
 		}
 		if (!response.ok) {
@@ -186,7 +188,7 @@ async function sendOne(
 
 /** Sends to every subscribed device and returns how many accepted it. */
 export async function sendPush(message: PushMessage): Promise<number> {
-	const subs = all<PushSubscriptionKeys & { id: number; subject: string }>(
+	const subs = await all<PushSubscriptionKeys & { id: number; subject: string }>(
 		'SELECT id, endpoint, p256dh, auth, subject FROM push_subscriptions'
 	);
 	if (!subs.length) return 0;

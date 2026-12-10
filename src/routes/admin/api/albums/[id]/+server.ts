@@ -63,7 +63,7 @@ async function importableFiles(dir: string) {
 
 export const POST: RequestHandler = async ({ request, params, locals }) => {
 	requireAdmin(locals);
-	const album = requireAlbum(params.id);
+	const album = await requireAlbum(params.id);
 	const body = await request.json().catch(() => null);
 	if (!body || typeof body.action !== 'string') error(400, 'Missing action');
 
@@ -78,10 +78,10 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 			const field = body.action === 'set-cover' ? 'cover' : 'background';
 			const photoId = body.photoId === null ? null : Number(body.photoId);
 			if (photoId !== null) {
-				const photo = getPhoto(photoId);
+				const photo = await getPhoto(photoId);
 				if (!photo || photo.album_id !== album.id) error(404, 'Photo not found');
 			}
-			setAlbumImage(album.id, field, photoId);
+			await setAlbumImage(album.id, field, photoId);
 			return Response.json({ ok: true });
 		}
 
@@ -90,55 +90,55 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 				.trim()
 				.slice(0, 60);
 			if (!name) error(400, 'Tag name is required');
-			return Response.json({ tag: createTag(album.id, name) });
+			return Response.json({ tag: await createTag(album.id, name) });
 		}
 
 		case 'delete-tag': {
-			deleteTag(album.id, Number(body.tagId));
+			await deleteTag(album.id, Number(body.tagId));
 			return Response.json({ ok: true });
 		}
 
 		case 'tag-photos': {
-			setTag(album.id, Number(body.tagId), ids(body.ids), body.applied !== false);
+			await setTag(album.id, Number(body.tagId), ids(body.ids), body.applied !== false);
 			return Response.json({ ok: true });
 		}
 
 		case 'create-section': {
-			const section = createSection(album.id, body);
+			const section = await createSection(album.id, body);
 			if (!section) error(400, 'Section title is required');
 			return Response.json({ section });
 		}
 
 		case 'update-section': {
-			if (!updateSection(album.id, Number(body.sectionId), body)) {
+			if (!(await updateSection(album.id, Number(body.sectionId), body))) {
 				error(400, 'Section title is required');
 			}
 			return Response.json({ ok: true });
 		}
 
 		case 'delete-section': {
-			deleteSection(album.id, Number(body.sectionId));
+			await deleteSection(album.id, Number(body.sectionId));
 			return Response.json({ ok: true });
 		}
 
 		case 'reorder-sections': {
-			reorderSections(album.id, ids(body.ids));
+			await reorderSections(album.id, ids(body.ids));
 			return Response.json({ ok: true });
 		}
 
 		case 'assign-section': {
 			const sectionId = body.sectionId === null ? null : Number(body.sectionId);
-			const moved = assignSection(album.id, sectionId, ids(body.ids));
+			const moved = await assignSection(album.id, sectionId, ids(body.ids));
 			return Response.json({ moved });
 		}
 
 		case 'set-public': {
-			setAlbumPublic(album.id, body.isPublic === true);
+			await setAlbumPublic(album.id, body.isPublic === true);
 			return Response.json({ ok: true });
 		}
 
 		case 'clear-analytics': {
-			clearAnalytics(album.id);
+			await clearAnalytics(album.id);
 			return Response.json({ ok: true });
 		}
 
@@ -147,9 +147,9 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 				albumId: album.id,
 				kind: 'regenerate',
 				label: 'Regenerating thumbnails',
-				items: photosForAlbum(album.id),
+				items: await photosForAlbum(album.id),
 				worker: async (row) => {
-					bumpVersion(row.id, await regenerateVariants(row));
+					await bumpVersion(row.id, await regenerateVariants(row));
 				}
 			});
 			return Response.json({ job });
@@ -160,7 +160,7 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 				albumId: album.id,
 				kind: 'metadata',
 				label: 'Re-extracting metadata',
-				items: photosForAlbum(album.id),
+				items: await photosForAlbum(album.id),
 				concurrency: 4,
 				worker: (row) => refreshMetadata(row)
 			});
@@ -198,7 +198,7 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 
 export const DELETE: RequestHandler = async ({ params, locals }) => {
 	requireAdmin(locals);
-	const album = requireAlbum(params.id);
+	const album = await requireAlbum(params.id);
 	await deleteAlbum(album.id);
 	return Response.json({ ok: true });
 };

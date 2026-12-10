@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { all, get, run, transaction } from './db.js';
+import { all, get, run, transaction, insert } from './db.js';
 import { billingAddressText, getBillingAddress, getInvoiceSettings } from './billing.js';
 import { getBooking, invoiceState } from './bookings.js';
 import { getTheme, hasTheme } from './themes.js';
@@ -60,29 +60,31 @@ function parseJson<T>(value: string, fallback: T): T {
 	}
 }
 
-function invoiceJobIds(invoiceId: number) {
-	return all<{ booking_id: number }>(
-		'SELECT booking_id FROM invoice_bookings WHERE invoice_id = ? ORDER BY booking_id',
-		invoiceId
+async function invoiceJobIds(invoiceId: number) {
+	return (
+		await all<{ booking_id: number }>(
+			'SELECT booking_id FROM invoice_bookings WHERE invoice_id = ? ORDER BY booking_id',
+			invoiceId
+		)
 	).map((row) => row.booking_id);
 }
 
-function setInvoiceJobs(invoiceId: number, bookingIds: number[]) {
-	run('DELETE FROM invoice_bookings WHERE invoice_id = ?', invoiceId);
+async function setInvoiceJobs(invoiceId: number, bookingIds: number[]) {
+	await run('DELETE FROM invoice_bookings WHERE invoice_id = ?', invoiceId);
 	for (const bookingId of bookingIds) {
-		run(
-			'INSERT OR IGNORE INTO invoice_bookings (invoice_id, booking_id) VALUES (?, ?)',
+		await run(
+			'INSERT INTO invoice_bookings (invoice_id, booking_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
 			invoiceId,
 			bookingId
 		);
 	}
 }
 
-function mapInvoice(row: InvoiceRow): Invoice {
+async function mapInvoice(row: InvoiceRow): Promise<Invoice> {
 	return {
 		id: row.id,
 		number: row.number,
-		bookingIds: invoiceJobIds(row.id),
+		bookingIds: await invoiceJobIds(row.id),
 		billingAddressId: row.billing_address_id,
 		issueDate: row.issue_date,
 		dueDate: row.due_date,
@@ -104,47 +106,51 @@ function mapInvoice(row: InvoiceRow): Invoice {
 }
 
 /** Checks invoices made here and the numbers on imported records (which can list several). */
-export function isInvoiceNumberTaken(number: string): boolean {
-	if (get('SELECT 1 FROM invoices WHERE number = ?', number)) return true;
-	return all<{ number: string }>(
-		"SELECT number FROM invoices WHERE imported = 1 AND number LIKE '%,%'"
+export async function isInvoiceNumberTaken(number: string): Promise<boolean> {
+	if (await get('SELECT 1 FROM invoices WHERE number = ?', number)) return true;
+	return (
+		await all<{ number: string }>(
+			"SELECT number FROM invoices WHERE imported = 1 AND number LIKE '%,%'"
+		)
 	).some((row) => row.number.split(/,\s*/).includes(number));
 }
 
 /** A random 8-digit number (never starting with 0) that no invoice, old or new, has used. */
-export function generateInvoiceNumber(): string {
+export async function generateInvoiceNumber(): Promise<string> {
 	for (let attempt = 0; attempt < 1000; attempt++) {
 		const number = String(crypto.randomInt(10_000_000, 100_000_000));
-		if (!isInvoiceNumberTaken(number)) return number;
+		if (!(await isInvoiceNumberTaken(number))) return number;
 	}
 	throw new Error('Could not find an unused invoice number.');
 }
 
-export function listInvoices(): InvoiceSummary[] {
+export async function listInvoices(): Promise<InvoiceSummary[]> {
 	const today = todayIso();
 	const jobs = new Map<number, JobRef[]>();
-	for (const link of all<JobRef & { invoice_id: number }>(
+	for (const link of await all<JobRef & { invoice_id: number }>(
 		`SELECT l.invoice_id, b.id, b.title
 		 FROM invoice_bookings l JOIN bookings b ON b.id = l.booking_id
-		 ORDER BY b.starts_at, b.id`
+		 ORDER BY b.starts_at NULLS FIRST, b.id`
 	)) {
 		const job = { id: link.id, title: link.title };
 		jobs.set(link.invoice_id, [...(jobs.get(link.invoice_id) ?? []), job]);
 	}
-	return all<{
-		id: number;
-		number: string;
-		bill_to_name: string;
-		issue_date: string;
-		due_date: string | null;
-		total: number;
-		paid_at: string | null;
-		draft: number;
-		imported: number;
-		style: string;
-	}>(
-		`SELECT id, number, bill_to_name, issue_date, due_date, total, paid_at, draft, imported, style
+	return (
+		await all<{
+			id: number;
+			number: string;
+			bill_to_name: string;
+			issue_date: string;
+			due_date: string | null;
+			total: number;
+			paid_at: string | null;
+			draft: number;
+			imported: number;
+			style: string;
+		}>(
+			`SELECT id, number, bill_to_name, issue_date, due_date, total, paid_at, draft, imported, style
 		 FROM invoices ORDER BY draft DESC, issue_date DESC, id DESC`
+		)
 	).map((row) => ({
 		id: row.id,
 		number: row.number,
@@ -160,14 +166,14 @@ export function listInvoices(): InvoiceSummary[] {
 	}));
 }
 
-export function getInvoice(id: number): Invoice | undefined {
-	const row = get<InvoiceRow>('SELECT * FROM invoices WHERE id = ?', id);
-	return row && mapInvoice(row);
+export async function getInvoice(id: number): Promise<Invoice | undefined> {
+	const row = await get<InvoiceRow>('SELECT * FROM invoices WHERE id = ?', id);
+	return row && (await mapInvoice(row));
 }
 
-export function createInvoice(input: InvoiceInput): number {
-	return transaction(() => {
-		const id = run(
+export async function createInvoice(input: InvoiceInput): Promise<number> {
+	return transaction(async () => {
+		const id = await insert(
 			`INSERT INTO invoices (number, billing_address_id, issue_date, due_date, bill_to_name,
 				bill_to_address, sender, payment_details, notes, items, discount, total, style, paid_at, draft,
 				imported)
@@ -188,8 +194,8 @@ export function createInvoice(input: InvoiceInput): number {
 			input.draft ? null : input.paidAt,
 			input.draft,
 			input.imported
-		).lastInsertRowid;
-		setInvoiceJobs(id, input.bookingIds);
+		);
+		await setInvoiceJobs(id, input.bookingIds);
 		return id;
 	});
 }
@@ -198,13 +204,13 @@ export function createInvoice(input: InvoiceInput): number {
  * The number, draft and imported flags never change here; issuing a draft is `issueInvoice`.
  * A draft can't be paid until it's issued.
  */
-export function updateInvoice(id: number, input: InvoiceInput) {
-	transaction(() => {
-		run(
+export async function updateInvoice(id: number, input: InvoiceInput) {
+	await transaction(async () => {
+		await run(
 			`UPDATE invoices SET billing_address_id = ?, issue_date = ?, due_date = ?, bill_to_name = ?,
 				bill_to_address = ?, sender = ?, payment_details = ?, notes = ?, items = ?, discount = ?, total = ?,
 				style = ?, paid_at = CASE WHEN draft = 1 THEN NULL ELSE ? END,
-				updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+				updated_at = iso_now()
 			 WHERE id = ?`,
 			input.billingAddressId,
 			input.issueDate,
@@ -221,28 +227,30 @@ export function updateInvoice(id: number, input: InvoiceInput) {
 			input.paidAt,
 			id
 		);
-		setInvoiceJobs(id, input.bookingIds);
+		await setInvoiceJobs(id, input.bookingIds);
 	});
 }
 
-function invoiceBookings(ids: number[]): Booking[] {
-	return ids.map(getBooking).filter((booking) => !!booking);
+async function invoiceBookings(ids: number[]): Promise<Booking[]> {
+	return (await Promise.all(ids.map((id) => getBooking(id)))).filter((booking) => !!booking);
 }
 
 /**
  * Sends a draft: it's dated today and due by your usual rule (the shoot date if it's still ahead,
  * otherwise after your payment terms), as a new invoice would be.
  */
-export function issueInvoice(invoice: Invoice): { issueDate: string; dueDate: string } {
+export async function issueInvoice(
+	invoice: Invoice
+): Promise<{ issueDate: string; dueDate: string }> {
 	const issueDate = todayIso();
 	const dueDate = invoiceDueDate(
 		issueDate,
-		lastShootDay(invoiceBookings(invoice.bookingIds)),
+		lastShootDay(await invoiceBookings(invoice.bookingIds)),
 		getInvoiceSettings()
 	);
-	run(
+	await run(
 		`UPDATE invoices SET draft = 0, issue_date = ?, due_date = ?,
-			updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+			updated_at = iso_now()
 		 WHERE id = ?`,
 		issueDate,
 		dueDate,
@@ -251,16 +259,12 @@ export function issueInvoice(invoice: Invoice): { issueDate: string; dueDate: st
 	return { issueDate, dueDate };
 }
 
-export function setInvoicePaid(id: number, paidAt: string | null) {
-	run(
-		`UPDATE invoices SET paid_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
-		paidAt,
-		id
-	);
+export async function setInvoicePaid(id: number, paidAt: string | null) {
+	await run(`UPDATE invoices SET paid_at = ?, updated_at = iso_now() WHERE id = ?`, paidAt, id);
 }
 
-export function deleteInvoice(id: number) {
-	run('DELETE FROM invoices WHERE id = ?', id);
+export async function deleteInvoice(id: number) {
+	await run('DELETE FROM invoices WHERE id = ?', id);
 }
 
 /**
@@ -268,10 +272,10 @@ export function deleteInvoice(id: number) {
  * that record, so its fee isn't counted twice. A blank amount keeps the draft's fee. Returns an
  * error message if the details aren't usable.
  */
-export function recordExternalInvoice(
+export async function recordExternalInvoice(
 	booking: Booking,
 	raw: Record<string, unknown>
-): string | null {
+): Promise<string | null> {
 	const issueDate = day(raw.date);
 	if (!issueDate) return 'Please set the date you invoiced.';
 	const amount = raw.amount == null ? null : Number(raw.amount);
@@ -284,15 +288,15 @@ export function recordExternalInvoice(
 	const fee = [{ description: settings.itemDescription, quantity: 1, rate: amount ?? 0 }];
 
 	const ref = booking.invoices.find((invoice) => invoice.state === 'draft');
-	const draft = ref && getInvoice(ref.id);
+	const draft = ref && (await getInvoice(ref.id));
 	if (draft) {
 		const keep = amount === null || amount === draft.total;
 		const items = keep ? draft.items : fee;
 		const discount = keep ? draft.discount : null;
-		run(
+		await run(
 			`UPDATE invoices SET number = ?, issue_date = ?, due_date = NULL, items = ?, discount = ?,
 				total = ?, paid_at = ?,
-				draft = 0, imported = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+				draft = 0, imported = 1, updated_at = iso_now()
 			 WHERE id = ?`,
 			number,
 			issueDate,
@@ -305,8 +309,8 @@ export function recordExternalInvoice(
 		return null;
 	}
 
-	const address = getBillingAddress(booking.billingAddressId);
-	createInvoice({
+	const address = await getBillingAddress(booking.billingAddressId);
+	await createInvoice({
 		number,
 		bookingIds: [booking.id],
 		billingAddressId: address?.id ?? null,
@@ -328,16 +332,16 @@ export function recordExternalInvoice(
 }
 
 /** A new invoice filled in from your invoice settings and, optionally, its jobs. */
-export function newInvoice(bookings: Booking[] = []): InvoiceInput {
+export async function newInvoice(bookings: Booking[] = []): Promise<InvoiceInput> {
 	const settings = getInvoiceSettings();
 	const issueDate = todayIso();
 	const dueDate = invoiceDueDate(issueDate, lastShootDay(bookings), settings);
 	const booking = bookings[0];
-	const address = getBillingAddress(booking?.billingAddressId);
+	const address = await getBillingAddress(booking?.billingAddressId);
 	const hours = bookings.reduce((sum, job) => sum + (jobHours(job.startsAt, job.endsAt) ?? 0), 0);
 
 	return {
-		number: generateInvoiceNumber(),
+		number: await generateInvoiceNumber(),
 		bookingIds: bookings.map((job) => job.id),
 		billingAddressId: address?.id ?? null,
 		issueDate,
@@ -381,7 +385,7 @@ function id(value: unknown): number | null {
 type InvoiceParseResult = { ok: true; input: InvoiceInput } | { ok: false; error: string };
 
 /** Validates an invoice sent by the editor (as JSON). `draft` only matters when creating one. */
-export function parseInvoice(raw: unknown): InvoiceParseResult {
+export async function parseInvoice(raw: unknown): Promise<InvoiceParseResult> {
 	if (!raw || typeof raw !== 'object') return { ok: false, error: 'Missing invoice details.' };
 	const body = raw as Record<string, unknown>;
 
@@ -432,9 +436,12 @@ export function parseInvoice(raw: unknown): InvoiceParseResult {
 		email: text(senderRaw.email, 200)
 	};
 
-	const bookingIds = (Array.isArray(body.bookingIds) ? body.bookingIds.slice(0, 50) : [])
-		.map(id)
-		.filter((value) => value !== null && !!getBooking(value)) as number[];
+	const bookingIds: number[] = [];
+	for (const value of (Array.isArray(body.bookingIds) ? body.bookingIds.slice(0, 50) : []).map(
+		id
+	)) {
+		if (value !== null && (await getBooking(value))) bookingIds.push(value);
+	}
 	const billingAddressId = id(body.billingAddressId);
 	const style = text(body.style, 40);
 
@@ -444,7 +451,7 @@ export function parseInvoice(raw: unknown): InvoiceParseResult {
 			number: text(body.number, 20),
 			bookingIds: [...new Set(bookingIds)].sort((a, b) => a - b),
 			billingAddressId:
-				billingAddressId && getBillingAddress(billingAddressId) ? billingAddressId : null,
+				billingAddressId && (await getBillingAddress(billingAddressId)) ? billingAddressId : null,
 			issueDate,
 			dueDate,
 			billToName: text(body.billToName, 200),

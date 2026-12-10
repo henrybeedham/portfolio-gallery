@@ -3,12 +3,12 @@ import { requireAdmin } from '#lib/server/guard.js';
 import { TOOLS } from '#lib/server/mcp-tools.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, depends, url }) => {
+export const load: PageServerLoad = async ({ locals, depends, url }) => {
 	requireAdmin(locals);
 	depends('admin:mcp');
 	return {
 		endpoint: `${url.origin}/mcp`,
-		tokens: listApiTokens('mcp'),
+		tokens: await listApiTokens('mcp'),
 		tools: TOOLS.map((tool) => ({
 			name: tool.name,
 			title: tool.title,

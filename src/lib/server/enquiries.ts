@@ -1,4 +1,4 @@
-import { all, get, run, transaction } from './db.js';
+import { all, get, run, transaction, insert } from './db.js';
 import { createBooking } from './bookings.js';
 import { notify } from './discord.js';
 
@@ -90,8 +90,8 @@ export function parseEnquiry(
 }
 
 /** Saves an enquiry from the homepage and lets the photographer know. */
-export function createEnquiry(input: EnquiryInput, origin: string): number {
-	const id = run(
+export async function createEnquiry(input: EnquiryInput, origin: string): Promise<number> {
+	const id = await insert(
 		`INSERT INTO enquiries (name, email, phone, event_date, location, message)
 		 VALUES (?, ?, ?, ?, ?, ?)`,
 		input.name,
@@ -100,7 +100,7 @@ export function createEnquiry(input: EnquiryInput, origin: string): number {
 		input.eventDate,
 		input.location,
 		input.message
-	).lastInsertRowid;
+	);
 
 	const details = [input.eventDate, input.location].filter(Boolean).join(' · ');
 	notify({
@@ -111,58 +111,61 @@ export function createEnquiry(input: EnquiryInput, origin: string): number {
 	return id;
 }
 
-export function getEnquiry(id: number): Enquiry | undefined {
-	const row = get<EnquiryRow>('SELECT * FROM enquiries WHERE id = ?', id);
+export async function getEnquiry(id: number): Promise<Enquiry | undefined> {
+	const row = await get<EnquiryRow>('SELECT * FROM enquiries WHERE id = ?', id);
 	return row && mapEnquiry(row);
 }
 
-export function listEnquiries(): Enquiry[] {
-	return all<EnquiryRow>('SELECT * FROM enquiries ORDER BY created_at DESC, id DESC').map(
+export async function listEnquiries(): Promise<Enquiry[]> {
+	return (await all<EnquiryRow>('SELECT * FROM enquiries ORDER BY created_at DESC, id DESC')).map(
 		mapEnquiry
 	);
 }
 
 /** Enquiries not yet read or archived, for the sidebar's count. */
-export function unreadEnquiryCount(): number {
-	return get<{ n: number }>(
+export async function unreadEnquiryCount(): Promise<number> {
+	return (await get<{ n: number }>(
 		'SELECT COUNT(*) AS n FROM enquiries WHERE read_at IS NULL AND archived = 0'
-	)!.n;
+	))!.n;
 }
 
-export function setEnquiryRead(id: number, read: boolean) {
-	run(
-		`UPDATE enquiries SET read_at = ${read ? `COALESCE(read_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))` : 'NULL'}
+export async function setEnquiryRead(id: number, read: boolean) {
+	await run(
+		`UPDATE enquiries SET read_at = ${read ? `COALESCE(read_at, iso_now())` : 'NULL'}
 		 WHERE id = ?`,
 		id
 	);
 }
 
-export function setEnquiryArchived(id: number, archived: boolean) {
-	run(
-		`UPDATE enquiries SET archived = ?, read_at = COALESCE(read_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+export async function setEnquiryArchived(id: number, archived: boolean) {
+	await run(
+		`UPDATE enquiries SET archived = ?, read_at = COALESCE(read_at, iso_now())
 		 WHERE id = ?`,
 		archived,
 		id
 	);
 }
 
-export function deleteEnquiry(id: number) {
-	run('DELETE FROM enquiries WHERE id = ?', id);
+export async function deleteEnquiry(id: number) {
+	await run('DELETE FROM enquiries WHERE id = ?', id);
 }
 
 /**
  * Makes a tentative job from an enquiry, with their name, date, place and message filled in, and
  * returns its id. An enquiry that already has a job returns that one.
  */
-export function makeJobFromEnquiry(id: number): number | undefined {
-	return transaction(() => {
-		const enquiry = getEnquiry(id);
+export async function makeJobFromEnquiry(id: number): Promise<number | undefined> {
+	return transaction(async () => {
+		const enquiry = await getEnquiry(id);
 		if (!enquiry) return undefined;
-		if (enquiry.bookingId && get('SELECT 1 FROM bookings WHERE id = ?', enquiry.bookingId)) {
+		if (
+			enquiry.bookingId &&
+			(await get('SELECT 1 FROM bookings WHERE id = ?', enquiry.bookingId))
+		) {
 			return enquiry.bookingId;
 		}
 		const contact = [enquiry.email, enquiry.phone].filter(Boolean).join(' · ');
-		const bookingId = createBooking({
+		const bookingId = await createBooking({
 			title: enquiry.location ? `${enquiry.name} — ${enquiry.location}` : enquiry.name,
 			client: enquiry.name,
 			billingAddressId: null,
@@ -173,8 +176,8 @@ export function makeJobFromEnquiry(id: number): number | undefined {
 			delivered: false,
 			notes: `Enquiry from ${contact}\n\n${enquiry.message}`
 		});
-		run(
-			`UPDATE enquiries SET booking_id = ?, read_at = COALESCE(read_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+		await run(
+			`UPDATE enquiries SET booking_id = ?, read_at = COALESCE(read_at, iso_now())
 			 WHERE id = ?`,
 			bookingId,
 			id

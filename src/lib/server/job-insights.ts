@@ -37,8 +37,8 @@ const jobMoney = (job: Booking) => job.invoices.reduce((sum, invoice) => sum + i
  * Enquiries received in the period: how many were read, became jobs, went ahead (confirmed, not
  * cancelled) and were paid for, and how long they took to be opened.
  */
-function enquiryFunnel(range: Range, jobs: Map<number, Booking>) {
-	const rows = all<{ created_at: string; read_at: string | null; booking_id: number | null }>(
+async function enquiryFunnel(range: Range, jobs: Map<number, Booking>) {
+	const rows = await all<{ created_at: string; read_at: string | null; booking_id: number | null }>(
 		`SELECT created_at, read_at, booking_id FROM enquiries
 		 WHERE substr(created_at, 1, 10) BETWEEN ? AND ?`,
 		range.from,
@@ -229,20 +229,19 @@ function repeatClients(range: Range, worked: Booking[]) {
 }
 
 /** Everything on the analytics page about enquiries and jobs, for the period. */
-export function jobInsights(range: Range) {
-	const bookings = listBookings();
+export async function jobInsights(range: Range) {
+	const bookings = await listBookings();
 	const jobs = new Map(bookings.map((job) => [job.id, job]));
 	const created = new Map(
-		all<{ id: number; created_at: string }>('SELECT id, created_at FROM bookings').map((row) => [
-			row.id,
-			row.created_at
-		])
+		(await all<{ id: number; created_at: string }>('SELECT id, created_at FROM bookings')).map(
+			(row) => [row.id, row.created_at]
+		)
 	);
 	// Confirmed, dated jobs: the work that went ahead.
 	const worked = bookings.filter((job) => job.status === 'confirmed' && job.startsAt);
 	const inPeriod = worked.filter((job) => inRange(job.startsAt!.slice(0, 10), range));
 	return {
-		enquiries: enquiryFunnel(range, jobs),
+		enquiries: await enquiryFunnel(range, jobs),
 		leadTime: leadTime(inPeriod, created),
 		seasonality: seasonality(inPeriod),
 		hourly: hourlyRate(inPeriod),

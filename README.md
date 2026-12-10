@@ -4,7 +4,7 @@
 
 [https://henrybeedham.com](https://henrybeedham.com)
 
-A self-hosted photography portfolio and client-delivery platform. It combines a public portfolio with private, password-protected client galleries, full-resolution downloads and an admin dashboard. Built with SvelteKit and Svelte 5, and runs as a single Docker container with an SQLite database.
+A self-hosted photography portfolio and client-delivery platform. It combines a public portfolio with private, password-protected client galleries, full-resolution downloads and an admin dashboard. Built with SvelteKit and Svelte 5, with a Postgres database (or an embedded one, so a single Docker container is enough).
 
 ## Features
 
@@ -98,7 +98,7 @@ page, photo pages and password screen are shown in it.
 
 ## Deployment
 
-The app is one container that keeps everything (the SQLite database, your photos and videos) on a persistent disk mounted at `/data`. Anywhere that can run a Docker image with a persistent volume can host it. A ready-built image for amd64 and arm64 (including a Raspberry Pi or an Apple Silicon Mac) is published with every change:
+The app is one container that keeps your photos and videos on a persistent disk mounted at `/data`, with its database either in a Postgres server (the compose file runs one beside it) or, when `DATABASE_URL` isn't set, embedded in `/data` too. Anywhere that can run a Docker image with a persistent volume can host it. A ready-built image for amd64 and arm64 (including a Raspberry Pi or an Apple Silicon Mac) is published with every change:
 
 ```
 ghcr.io/henrybeedham/portfolio-gallery:latest
@@ -145,7 +145,7 @@ cp .env.example .env      # set ADMIN_PASSWORD (and optionally SESSION_SECRET / 
 docker compose up -d
 ```
 
-This pulls the published image and keeps its data in `./data`. Update with `docker compose pull && docker compose up -d`, or build from your checkout with `docker compose up -d --build`.
+This pulls the published image and runs it beside a Postgres container, with photos in `./data` and the database in `./postgres`. Set `POSTGRES_PASSWORD` in `.env` to give the database a password of your own (only the gallery can reach it either way). Update with `docker compose pull && docker compose up -d`, or build from your checkout with `docker compose up -d --build`.
 
 The compose file doesn't publish a port: a reverse proxy on the same Docker network routes to the app on port 3000. To open it directly, add `ports: ['3000:3000']` to the `gallery` service, then open <http://localhost:3000>.
 
@@ -153,7 +153,11 @@ If `ADMIN_PASSWORD` isn't set, a password is generated on first start and saved 
 
 ### Coolify
 
-Create a resource from this repository using the **Docker Compose** build pack, then give the `gallery` service a domain with port 3000, e.g. `https://photos.example.com:3000`, and set `ADMIN_PASSWORD` in its environment variables. Coolify's proxy needs no other changes: uploads are sent in small pieces, so they stay within Traefik's 60-second request limit.
+Create a resource from this repository using the **Docker Compose** build pack, then give the `gallery` service a domain with port 3000, e.g. `https://photos.example.com:3000`, and set `ADMIN_PASSWORD` (and `POSTGRES_PASSWORD`) in its environment variables. Coolify runs the `db` service alongside it. Coolify's proxy needs no other changes: uploads are sent in small pieces, so they stay within Traefik's 60-second request limit.
+
+### Updating from the SQLite version
+
+Versions before the move to Postgres kept the database in `/data/gallery.db`. The first time this version starts with an empty database and finds that file, it imports it: albums, photos, jobs, invoices, settings, analytics, API tokens and passkeys all carry over, and the file itself is left as it was. With the compose file that just means pulling and starting it again. You can also restore a `gallery.db` (or any backup) into a running site from **Backups → Restore From a File**.
 
 ### Why not Vercel?
 
@@ -163,15 +167,16 @@ Vercel, Netlify, Cloudflare Pages and similar hosts run apps as short-lived func
 
 Everything lives in the `/data` volume (`./data` with the compose file):
 
-| Path                                 | Contents                                                   |
-| ------------------------------------ | ---------------------------------------------------------- |
-| `gallery.db`                         | SQLite database (albums, photos, jobs, invoices, settings) |
-| `photos/originals/`                  | Original uploads, untouched                                |
-| `photos/thumbs/`, `photos/medium/`   | Generated WebP derivatives                                 |
-| `site/`                              | Hero image                                                 |
-| `.session-secret`, `.admin-password` | Generated secrets (if not set via env)                     |
+| Path                                 | Contents                                                          |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| `postgres/`                          | The embedded database, when `DATABASE_URL` isn't set              |
+| `photos/originals/`                  | Original uploads, untouched                                       |
+| `photos/thumbs/`, `photos/medium/`   | Generated WebP derivatives                                        |
+| `site/`                              | Hero image                                                        |
+| `backups/`                           | Database backups (automatic before updates, and any made by hand) |
+| `.session-secret`, `.admin-password` | Generated secrets (if not set via env)                            |
 
-To back up, copy the `data` folder; stop the container first, or use `sqlite3 gallery.db .backup` for a live copy. Thumbnails can always be rebuilt from the originals with **Maintenance → Regenerate thumbnails**.
+The database (albums, jobs, invoices, settings and analytics) is backed up to `backups/` automatically after every update and before migrations change it, and from **Backups** whenever you like. A backup restores into any installation, whatever database it runs on. For a copy of everything, photos included, use **Backups → Download Everything**. Thumbnails can always be rebuilt from the originals with **Maintenance → Regenerate thumbnails**.
 
 ### Importing from a folder
 
@@ -181,6 +186,7 @@ Put images in `./import`, or in `./import/<album-slug>` to target one album. The
 
 | Variable          | Default        | Description                                                                                               |
 | ----------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`    | embedded       | Postgres URL (`postgres://user:password@host:5432/db`). Unset, an embedded Postgres is kept in `/data`    |
 | `ADMIN_USERNAME`  | `admin`        | Admin username                                                                                            |
 | `ADMIN_PASSWORD`  | generated      | Admin password                                                                                            |
 | `SESSION_SECRET`  | generated      | Secret used to sign cookies                                                                               |
@@ -220,12 +226,13 @@ Albums and photos imported from the previous version of this app keep working at
 
 ## Development
 
-Requires Node 22.17+ (the app uses the built-in `node:sqlite`) and [Bun](https://bun.sh) as the package manager.
+Requires Node 22.17+ and [Bun](https://bun.sh) as the package manager. Without `DATABASE_URL`, development uses an embedded Postgres (PGlite) in `./data/postgres`, so nothing else needs installing.
 
 ```sh
 bun install
 bun run dev          # http://localhost:5173 — data is stored in ./data
 bun run check        # type-check
+bun run db:generate  # after changing src/lib/server/schema.ts: writes a migration to drizzle/
 bun run build && bun run start   # production build on http://localhost:3000
 ```
 
@@ -234,7 +241,7 @@ In development, set `ADMIN_PASSWORD` in `.env` or use the generated one in `data
 ### Stack
 
 - SvelteKit 3 and Svelte 5 (runes), `adapter-node` with a small custom `server.js`
-- SQLite via `node:sqlite` (WAL mode)
+- Postgres through `pg`, or PGlite (Postgres in WebAssembly) embedded when there's no server; the schema is Drizzle's (`schema.ts`), with SQL migrations in `drizzle/`
 - `sharp` for thumbnails (WebP), `exifr` for capture dates and keywords, `yazl` for streaming uncompressed ZIPs with an exact `Content-Length`
 - `marked` for album descriptions (raw HTML is escaped, and only safe link protocols are allowed)
 - Fonts from `@fontsource` packages, served by the app itself; `pdfkit` embeds the same fonts in invoices

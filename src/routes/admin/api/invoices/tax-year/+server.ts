@@ -12,12 +12,12 @@ import { todayIso } from '#lib/utils.js';
 import type { RequestHandler } from './$types';
 
 /** A tax year's invoices as CSV: ?year=2025 (for 2025–26) and ?basis=paid|issued. */
-export const GET: RequestHandler = ({ url, locals }) => {
+export const GET: RequestHandler = async ({ url, locals }) => {
 	requireAdmin(locals);
 	const year = Number(url.searchParams.get('year')) || taxYearOf(todayIso());
 	const requested = url.searchParams.get('basis') as TaxBasis;
 	const basis = TAX_BASES.includes(requested) ? requested : 'paid';
-	const csv = taxYearCsv(taxYearInvoices(year, basis));
+	const csv = taxYearCsv(await taxYearInvoices(year, basis));
 	const filename = `Invoices ${taxYearLabel(year).replace('–', '-')} (${basis}).csv`;
 	return new Response(csv, {
 		headers: {

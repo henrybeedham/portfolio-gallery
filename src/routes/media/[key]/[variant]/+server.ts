@@ -29,9 +29,9 @@ async function exists(file: string) {
 
 export const GET: RequestHandler = async (event) => {
 	if (!VARIANTS.has(event.params.variant)) error(404, 'Not found');
-	const photo = getPhotoByKey(event.params.key);
+	const photo = await getPhotoByKey(event.params.key);
 	if (!photo) error(404, 'Not found');
-	const album = getAlbumById(photo.album_id);
+	const album = await getAlbumById(photo.album_id);
 	if (!album) error(404, 'Not found');
 
 	const response = await serve(event, photo, album);
@@ -51,7 +51,7 @@ async function serve(
 	if (access !== 'ok') {
 		// Password-protected albums still show their cover on public listings.
 		const coverAllowed =
-			access === 'locked' && IMAGES.has(variant) && effectiveCoverId(album.id) === photo.id;
+			access === 'locked' && IMAGES.has(variant) && (await effectiveCoverId(album.id)) === photo.id;
 		if (!coverAllowed) error(404, 'Not found');
 	}
 
@@ -79,7 +79,7 @@ async function serve(
 	if (variant === 'original') {
 		const download = url.searchParams.has('download');
 		if (download && request.method === 'GET' && !locals.isAdmin && !isContinuation(request)) {
-			recordPhotoDownload(album, photo, url.origin, visitOf(event));
+			await recordPhotoDownload(album, photo, url.origin, visitOf(event));
 		}
 		const response = await serveFile(request, originalPath(photo.key, photo.ext), {
 			type: photo.mime,

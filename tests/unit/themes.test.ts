@@ -154,7 +154,7 @@ describe('page CSS', () => {
 		expect(pageTheme('paper', 'system').css).toContain('@media (prefers-color-scheme: dark)');
 	});
 
-	test('an imported theme can’t break out of the page’s <style>', () => {
+	test('an imported theme can’t break out of the page’s <style>', async () => {
 		const evil = '#fff;}</style><script>alert(1)</script><style>';
 		const file = JSON.stringify({
 			name: 'Evil</style>',
@@ -162,7 +162,7 @@ describe('page CSS', () => {
 			dark: { seeds: { bg: evil, text: '#fff', accent: 'expression(alert(1))' } }
 		});
 		const check = checkThemeFile(file);
-		if (check.ok) importTheme('evil', file);
+		if (check.ok) await importTheme('evil', file);
 		for (const scheme of ['light', 'dark', 'system'] as const) {
 			const css = pageTheme(check.ok ? 'evil' : 'paper', scheme).css;
 			expect(css).not.toMatch(/<\/?(style|script)/i);
@@ -171,11 +171,14 @@ describe('page CSS', () => {
 		}
 	});
 
-	test('font names can’t inject CSS either', () => {
-		updateSettings({ headingFont: "x'}</style><script>alert(1)</script>", bodyFont: 'inter' });
+	test('font names can’t inject CSS either', async () => {
+		await updateSettings({
+			headingFont: "x'}</style><script>alert(1)</script>",
+			bodyFont: 'inter'
+		});
 		const css = pageTheme('paper', 'light').css;
 		expect(css).not.toMatch(/<\/?(style|script)/i);
-		updateSettings({ headingFont: 'playfair-display' });
+		await updateSettings({ headingFont: 'playfair-display' });
 	});
 });
 
@@ -193,23 +196,24 @@ describe('editing themes', () => {
 		expect(checkThemeFile('{"name":"Empty"}')).toMatchObject({ ok: false });
 	});
 
-	test('duplicating a built-in makes an editable copy', () => {
-		const id = duplicateTheme('paper')!;
+	test('duplicating a built-in makes an editable copy', async () => {
+		const id = (await duplicateTheme('paper'))!;
 		expect(id).not.toBe('paper');
 		expect(themeDraft(id)?.name).toBe('Paper Copy');
 		expect(getTheme(id).source).not.toBe('built-in');
 	});
 
-	test('deleting a built-in hides it until restored; the last theme stays', () => {
-		expect(deleteTheme('harbour')).toBe('deleted');
+	test('deleting a built-in hides it until restored; the last theme stays', async () => {
+		expect(await deleteTheme('harbour')).toBe('deleted');
 		expect(hasTheme('harbour')).toBe(false);
 		expect(hiddenBuiltIns()).toContain('harbour');
-		restoreBuiltIns();
+		await restoreBuiltIns();
 		expect(hasTheme('harbour')).toBe(true);
 
-		const results = listThemes().map((theme) => deleteTheme(theme.id));
+		const results = [];
+		for (const theme of listThemes()) results.push(await deleteTheme(theme.id));
 		expect(results.at(-1)).toBe('last');
 		expect(listThemes()).toHaveLength(1);
-		restoreBuiltIns();
+		await restoreBuiltIns();
 	});
 });

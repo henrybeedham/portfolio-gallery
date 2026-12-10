@@ -28,7 +28,7 @@ export const GET: RequestHandler = async ({ params, url }) => {
 		// A versioned URL never changes; anything else is checked again soon.
 		'cache-control': current ? 'public, max-age=31536000, immutable' : 'public, max-age=300'
 	};
-	if (file === 'favicon.svg') return new Response(iconSvg(theme, variant, true), { headers });
+	if (file === 'favicon.svg') return new Response(await iconSvg(theme, variant, true), { headers });
 	const png = await iconPng(theme, variant === 'dark' ? 'dark' : 'light', Number.parseInt(file));
 	return new Response(new Uint8Array(png), { headers });
 };

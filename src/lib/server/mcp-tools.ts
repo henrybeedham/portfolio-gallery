@@ -35,7 +35,7 @@ import {
 	setEnquiryArchived,
 	setEnquiryRead
 } from './enquiries.js';
-import { customRange, insights, PRESETS, rangeFor } from './insights.js';
+import { customRange, insights, PRESETS, rangeFor, type Range } from './insights.js';
 import {
 	createInvoice,
 	getInvoice,
@@ -152,20 +152,20 @@ function oneOf<T extends string>(args: Args, key: string, options: readonly T[])
 }
 
 /** An album by id or slug. */
-function findAlbum(args: Args, key = 'album'): Album {
+async function findAlbum(args: Args, key = 'album'): Promise<Album> {
 	const value = args[key];
 	const album =
 		typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))
-			? getAlbumById(Number(value))
+			? await getAlbumById(Number(value))
 			: typeof value === 'string'
-				? getAlbumBySlug(value.replace(/^\//, ''))
+				? await getAlbumBySlug(value.replace(/^\//, ''))
 				: undefined;
 	if (!album) throw new ToolError(`No album “${String(value)}”. Use list_albums to find one.`);
 	return album;
 }
 
-function findJob(args: Args, key = 'job'): Booking {
-	const job = getBooking(requiredInteger(args, key));
+async function findJob(args: Args, key = 'job'): Promise<Booking> {
+	const job = await getBooking(requiredInteger(args, key));
 	if (!job) throw new ToolError(`No job ${String(args[key])}. Use list_jobs to find one.`);
 	return job;
 }
@@ -243,7 +243,7 @@ function jobResult(job: Booking, origin: string) {
 	};
 }
 
-function rangeFrom(args: Args) {
+async function rangeFrom(args: Args): Promise<Range> {
 	const from = day(args, 'from');
 	const to = day(args, 'to');
 	if (from && to) {
@@ -394,8 +394,8 @@ export const TOOLS: Tool[] = [
 			'What the admin dashboard shows: what needs attention (overdue invoices, jobs to deliver or invoice, galleries nobody has opened), jobs in the next fortnight, money owed and earned, and recent gallery activity. A good place to start.',
 		inputSchema: { type: 'object', properties: {} },
 		annotations: read,
-		run: (_args, { origin }) => {
-			const data = dashboard();
+		run: async (_args, { origin }) => {
+			const data = await dashboard();
 			return {
 				today: todayIso(),
 				needsAttention: {
@@ -464,10 +464,10 @@ export const TOOLS: Tool[] = [
 			}
 		},
 		annotations: read,
-		run: (args, { origin }) => {
+		run: async (args, { origin }) => {
 			const query = text(args, 'query')?.toLowerCase();
 			const visibility = oneOf(args, 'visibility', ['all', 'public', 'private', 'expired']);
-			return listAdminAlbums()
+			return (await listAdminAlbums())
 				.filter(
 					(album) =>
 						!query || album.title.toLowerCase().includes(query) || album.slug.includes(query)
@@ -507,22 +507,22 @@ export const TOOLS: Tool[] = [
 			'One album in full: its settings, sections, tags, linked jobs, visits and downloads, where visits come from, and its favourite photos.',
 		inputSchema: { type: 'object', properties: { album: albumRef }, required: ['album'] },
 		annotations: read,
-		run: (args, { origin }) => {
-			const album = findAlbum(args);
-			const photos = adminPhotos(album.id);
+		run: async (args, { origin }) => {
+			const album = await findAlbum(args);
+			const photos = await adminPhotos(album.id);
 			return {
 				...albumResult(album, origin),
 				photos: photos.length,
-				sections: adminSections(album.id).map((section) => ({
+				sections: (await adminSections(album.id)).map((section) => ({
 					...section,
 					photos: photos.filter((photo) => photo.section === section.id).length
 				})),
 				photosWithoutSection: photos.filter((photo) => !photo.section).length,
-				tags: albumTags(album.id),
-				jobs: listBookings()
+				tags: await albumTags(album.id),
+				jobs: (await listBookings())
 					.filter((job) => job.albums.some((ref) => ref.id === album.id))
 					.map((job) => ({ id: job.id, title: job.title, startsAt: job.startsAt })),
-				audience: albumAudience(album.id)
+				audience: await albumAudience(album.id)
 			};
 		}
 	},
@@ -546,11 +546,11 @@ export const TOOLS: Tool[] = [
 			required: ['album']
 		},
 		annotations: read,
-		run: (args, { origin }) => {
-			const album = findAlbum(args);
+		run: async (args, { origin }) => {
+			const album = await findAlbum(args);
 			const section = args.section;
-			const tags = new Map(albumTags(album.id).map((tag) => [tag.id, tag.name]));
-			let photos = adminPhotos(album.id);
+			const tags = new Map((await albumTags(album.id)).map((tag) => [tag.id, tag.name]));
+			let photos = await adminPhotos(album.id);
 			if (section === 'none') photos = photos.filter((photo) => !photo.section);
 			else if (section !== undefined && section !== null) {
 				photos = photos.filter((photo) => photo.section === Number(section));
@@ -599,11 +599,11 @@ export const TOOLS: Tool[] = [
 			}
 		},
 		annotations: read,
-		run: (args, { origin }) => {
+		run: async (args, { origin }) => {
 			const show = oneOf(args, 'show', ['upcoming', 'past', 'all']) ?? 'upcoming';
 			const status = oneOf(args, 'status', ['confirmed', 'tentative', 'cancelled']);
 			const query = text(args, 'query')?.toLowerCase();
-			let jobs = listBookings();
+			let jobs = await listBookings();
 			if (show === 'upcoming') jobs = jobs.filter((job) => job.upcoming);
 			if (show === 'past') jobs = jobs.filter((job) => !job.upcoming).reverse();
 			return jobs
@@ -628,7 +628,7 @@ export const TOOLS: Tool[] = [
 			required: ['job']
 		},
 		annotations: read,
-		run: (args, { origin }) => jobResult(findJob(args), origin)
+		run: async (args, { origin }) => jobResult(await findJob(args), origin)
 	},
 	{
 		name: 'list_invoices',
@@ -647,10 +647,10 @@ export const TOOLS: Tool[] = [
 			}
 		},
 		annotations: read,
-		run: (args, { origin }) => {
+		run: async (args, { origin }) => {
 			const state = oneOf(args, 'state', INVOICE_STATES) ?? 'all';
 			const query = text(args, 'query')?.toLowerCase();
-			return listInvoices()
+			return (await listInvoices())
 				.filter(
 					(invoice) =>
 						state === 'all' ||
@@ -690,10 +690,10 @@ export const TOOLS: Tool[] = [
 			required: ['invoice']
 		},
 		annotations: read,
-		run: (args, { origin }) => {
-			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+		run: async (args, { origin }) => {
+			const invoice = await getInvoice(requiredInteger(args, 'invoice'));
 			if (!invoice) throw new ToolError('No such invoice. Use list_invoices to find one.');
-			const summary = listInvoices().find((item) => item.id === invoice.id);
+			const summary = (await listInvoices()).find((item) => item.id === invoice.id);
 			return {
 				id: invoice.id,
 				number: invoice.number,
@@ -735,9 +735,9 @@ export const TOOLS: Tool[] = [
 			}
 		},
 		annotations: read,
-		run: (args) => {
+		run: async (args) => {
 			const show = oneOf(args, 'show', ['inbox', 'unread', 'archived', 'all']) ?? 'inbox';
-			return listEnquiries()
+			return (await listEnquiries())
 				.filter(
 					(enquiry) =>
 						show === 'all' ||
@@ -775,13 +775,13 @@ export const TOOLS: Tool[] = [
 			}
 		},
 		annotations: read,
-		run: (args) => {
-			const range = rangeFrom(args);
-			const { favourites, ...rest } = audience(range);
+		run: async (args) => {
+			const range = await rangeFrom(args);
+			const { favourites, ...rest } = await audience(range);
 			return {
-				...insights(range),
+				...(await insights(range)),
 				audience: { ...rest, favouritePhotos: favourites },
-				business: jobInsights(range)
+				business: await jobInsights(range)
 			};
 		}
 	},
@@ -802,17 +802,17 @@ export const TOOLS: Tool[] = [
 			required: ['title']
 		},
 		annotations: write,
-		run: (args, { origin }) => {
+		run: async (args, { origin }) => {
 			requiredText(args, 'title', 200);
-			const result = parseAlbumForm(albumForm(null, args));
+			const result = await parseAlbumForm(albumForm(null, args));
 			if (!result.ok) throw new ToolError(result.error);
-			const id = createAlbum({
+			const id = await createAlbum({
 				...result.input,
 				expiresAt: args.expiresAt === undefined ? defaultExpiresAt() : result.input.expiresAt
 			});
 			const job = integer(args, 'job');
-			if (job && getBooking(job)) linkAlbum(job, id);
-			return albumResult(getAlbumById(id)!, origin);
+			if (job && (await getBooking(job))) await linkAlbum(job, id);
+			return albumResult((await getAlbumById(id))!, origin);
 		}
 	},
 	{
@@ -830,12 +830,12 @@ export const TOOLS: Tool[] = [
 			required: ['album']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args, { origin }) => {
-			const album = findAlbum(args);
-			const result = parseAlbumForm(albumForm(album, args), album);
+		run: async (args, { origin }) => {
+			const album = await findAlbum(args);
+			const result = await parseAlbumForm(albumForm(album, args), album);
 			if (!result.ok) throw new ToolError(result.error);
-			updateAlbum(album.id, result.input);
-			return albumResult(getAlbumById(album.id)!, origin);
+			await updateAlbum(album.id, result.input);
+			return albumResult((await getAlbumById(album.id))!, origin);
 		}
 	},
 	{
@@ -848,12 +848,12 @@ export const TOOLS: Tool[] = [
 			required: ['album', 'photo']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const album = findAlbum(args);
-			const photo = getPhoto(requiredInteger(args, 'photo'));
+		run: async (args) => {
+			const album = await findAlbum(args);
+			const photo = await getPhoto(requiredInteger(args, 'photo'));
 			if (!photo || photo.album_id !== album.id)
 				throw new ToolError('That photo isn’t in the album.');
-			setAlbumImage(album.id, 'cover', photo.id);
+			await setAlbumImage(album.id, 'cover', photo.id);
 			return { ok: true };
 		}
 	},
@@ -872,9 +872,9 @@ export const TOOLS: Tool[] = [
 			required: ['album', 'title']
 		},
 		annotations: write,
-		run: (args) => {
-			const album = findAlbum(args);
-			const section = createSection(album.id, {
+		run: async (args) => {
+			const album = await findAlbum(args);
+			const section = await createSection(album.id, {
 				title: requiredText(args, 'title'),
 				description: text(args, 'description') ?? ''
 			});
@@ -897,11 +897,11 @@ export const TOOLS: Tool[] = [
 			required: ['album', 'section']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const album = findAlbum(args);
-			const section = getSection(album.id, requiredInteger(args, 'section'));
+		run: async (args) => {
+			const album = await findAlbum(args);
+			const section = await getSection(album.id, requiredInteger(args, 'section'));
 			if (!section) throw new ToolError('That section isn’t in the album.');
-			updateSection(album.id, section.id, {
+			await updateSection(album.id, section.id, {
 				title: text(args, 'title') ?? section.title,
 				description: text(args, 'description') ?? section.description
 			});
@@ -918,9 +918,9 @@ export const TOOLS: Tool[] = [
 			required: ['album', 'sections']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const album = findAlbum(args);
-			reorderSections(album.id, ids(args, 'sections'));
+		run: async (args) => {
+			const album = await findAlbum(args);
+			await reorderSections(album.id, ids(args, 'sections'));
 			return adminSections(album.id);
 		}
 	},
@@ -938,13 +938,13 @@ export const TOOLS: Tool[] = [
 			required: ['album', 'photos', 'section']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const album = findAlbum(args);
+		run: async (args) => {
+			const album = await findAlbum(args);
 			const section = args.section === null ? null : requiredInteger(args, 'section');
-			if (section !== null && !getSection(album.id, section)) {
+			if (section !== null && !(await getSection(album.id, section))) {
 				throw new ToolError('That section isn’t in the album.');
 			}
-			return { moved: assignSection(album.id, section, ids(args, 'photos')) };
+			return { moved: await assignSection(album.id, section, ids(args, 'photos')) };
 		}
 	},
 	{
@@ -963,10 +963,10 @@ export const TOOLS: Tool[] = [
 			required: ['album', 'tag', 'photos']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const album = findAlbum(args);
-			const tag = createTag(album.id, requiredText(args, 'tag', 60));
-			setTag(album.id, tag.id, ids(args, 'photos'), bool(args, 'remove') !== true);
+		run: async (args) => {
+			const album = await findAlbum(args);
+			const tag = await createTag(album.id, requiredText(args, 'tag', 60));
+			await setTag(album.id, tag.id, ids(args, 'photos'), bool(args, 'remove') !== true);
 			return { tag };
 		}
 	},
@@ -977,10 +977,10 @@ export const TOOLS: Tool[] = [
 			'Adds a photography job. Its fee comes from invoices: use create_invoice for that.',
 		inputSchema: { type: 'object', properties: jobFields, required: ['title'] },
 		annotations: write,
-		run: (args, { origin }) => {
-			const result = parseBookingForm(jobForm(null, args));
+		run: async (args, { origin }) => {
+			const result = await parseBookingForm(jobForm(null, args));
 			if (!result.ok) throw new ToolError(result.error);
-			return jobResult(getBooking(createBooking(result.input))!, origin);
+			return jobResult((await getBooking(await createBooking(result.input)))!, origin);
 		}
 	},
 	{
@@ -993,12 +993,12 @@ export const TOOLS: Tool[] = [
 			required: ['job']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args, { origin }) => {
-			const job = findJob(args);
-			const result = parseBookingForm(jobForm(job, args));
+		run: async (args, { origin }) => {
+			const job = await findJob(args);
+			const result = await parseBookingForm(jobForm(job, args));
 			if (!result.ok) throw new ToolError(result.error);
-			updateBooking(job.id, result.input);
-			return jobResult(getBooking(job.id)!, origin);
+			await updateBooking(job.id, result.input);
+			return jobResult((await getBooking(job.id))!, origin);
 		}
 	},
 	{
@@ -1012,12 +1012,12 @@ export const TOOLS: Tool[] = [
 			required: ['job', 'album']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args, { origin }) => {
-			const job = findJob(args);
-			const album = findAlbum(args);
-			if (bool(args, 'unlink')) unlinkAlbum(job.id, album.id);
-			else linkAlbum(job.id, album.id);
-			return jobResult(getBooking(job.id)!, origin);
+		run: async (args, { origin }) => {
+			const job = await findJob(args);
+			const album = await findAlbum(args);
+			if (bool(args, 'unlink')) await unlinkAlbum(job.id, album.id);
+			else await linkAlbum(job.id, album.id);
+			return jobResult((await getBooking(job.id))!, origin);
 		}
 	},
 	{
@@ -1049,10 +1049,13 @@ export const TOOLS: Tool[] = [
 			}
 		},
 		annotations: write,
-		run: (args, { origin }) => {
-			const jobs = args.jobs === undefined ? [] : ids(args, 'jobs').map((id) => getBooking(id));
+		run: async (args, { origin }) => {
+			const jobs =
+				args.jobs === undefined
+					? []
+					: await Promise.all(ids(args, 'jobs').map((id) => getBooking(id)));
 			if (jobs.some((job) => !job)) throw new ToolError('One of those jobs doesn’t exist.');
-			const base = newInvoice(jobs as Booking[]);
+			const base = await newInvoice(jobs as Booking[]);
 			const items = Array.isArray(args.items)
 				? args.items.map((raw) => {
 						const item = (raw ?? {}) as Args;
@@ -1063,7 +1066,7 @@ export const TOOLS: Tool[] = [
 						};
 					})
 				: base.items;
-			const result = parseInvoice({
+			const result = await parseInvoice({
 				...base,
 				items,
 				billToName: text(args, 'billToName') ?? base.billToName,
@@ -1072,7 +1075,7 @@ export const TOOLS: Tool[] = [
 				draft: bool(args, 'draft') !== false
 			});
 			if (!result.ok) throw new ToolError(result.error);
-			const id = createInvoice({ ...result.input, number: base.number });
+			const id = await createInvoice({ ...result.input, number: base.number });
 			return { id, number: base.number, adminUrl: `${origin}/admin/invoices/${id}` };
 		}
 	},
@@ -1087,8 +1090,8 @@ export const TOOLS: Tool[] = [
 			required: ['invoice']
 		},
 		annotations: write,
-		run: (args) => {
-			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+		run: async (args) => {
+			const invoice = await getInvoice(requiredInteger(args, 'invoice'));
 			if (!invoice) throw new ToolError('No such invoice.');
 			if (!invoice.draft) throw new ToolError('This invoice has already been issued.');
 			return issueInvoice(invoice);
@@ -1109,12 +1112,12 @@ export const TOOLS: Tool[] = [
 			required: ['invoice']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+		run: async (args) => {
+			const invoice = await getInvoice(requiredInteger(args, 'invoice'));
 			if (!invoice) throw new ToolError('No such invoice.');
 			if (invoice.draft) throw new ToolError('Issue the invoice before marking it paid.');
 			const paidAt = bool(args, 'paid') === false ? null : (day(args, 'date') ?? todayIso());
-			setInvoicePaid(invoice.id, paidAt);
+			await setInvoicePaid(invoice.id, paidAt);
 			return { paidAt };
 		}
 	},
@@ -1128,14 +1131,18 @@ export const TOOLS: Tool[] = [
 			required: ['invoice', 'notes']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
-			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+		run: async (args) => {
+			const invoice = await getInvoice(requiredInteger(args, 'invoice'));
 			if (!invoice) throw new ToolError('No such invoice.');
 			if (invoice.paidAt) throw new ToolError('This invoice has been paid.');
 			if (invoice.imported) throw new ToolError('Imported records have no notes to print.');
-			const result = parseInvoice({ ...invoice, notes: text(args, 'notes', 4000) ?? '' });
+			const result = await parseInvoice({ ...invoice, notes: text(args, 'notes', 4000) ?? '' });
 			if (!result.ok) throw new ToolError(result.error);
-			updateInvoice(invoice.id, { ...result.input, number: invoice.number, draft: invoice.draft });
+			await updateInvoice(invoice.id, {
+				...result.input,
+				number: invoice.number,
+				draft: invoice.draft
+			});
 			return { ok: true };
 		}
 	},
@@ -1153,13 +1160,13 @@ export const TOOLS: Tool[] = [
 			required: ['enquiry']
 		},
 		annotations: { ...write, idempotentHint: true },
-		run: (args) => {
+		run: async (args) => {
 			const id = requiredInteger(args, 'enquiry');
-			if (!getEnquiry(id)) throw new ToolError('No such enquiry.');
+			if (!(await getEnquiry(id))) throw new ToolError('No such enquiry.');
 			const read = bool(args, 'read');
 			const archived = bool(args, 'archived');
-			if (read !== undefined) setEnquiryRead(id, read);
-			if (archived !== undefined) setEnquiryArchived(id, archived);
+			if (read !== undefined) await setEnquiryRead(id, read);
+			if (archived !== undefined) await setEnquiryArchived(id, archived);
 			return getEnquiry(id);
 		}
 	},
@@ -1174,10 +1181,10 @@ export const TOOLS: Tool[] = [
 			required: ['enquiry']
 		},
 		annotations: write,
-		run: (args, { origin }) => {
-			const id = makeJobFromEnquiry(requiredInteger(args, 'enquiry'));
+		run: async (args, { origin }) => {
+			const id = await makeJobFromEnquiry(requiredInteger(args, 'enquiry'));
 			if (!id) throw new ToolError('No such enquiry.');
-			return jobResult(getBooking(id)!, origin);
+			return jobResult((await getBooking(id))!, origin);
 		}
 	}
 ];

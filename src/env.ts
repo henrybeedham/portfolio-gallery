@@ -7,6 +7,15 @@ export const variables = defineEnvVars({
 		description: 'Directory holding the database, originals and generated images.',
 		schema: (value) => value || './data'
 	},
+	DATABASE_URL: {
+		description:
+			'Postgres connection URL (postgres://…). Unset, an embedded Postgres (PGlite) is kept in DATA_DIR.',
+		schema: optional
+	},
+	POSTGRES_URL: {
+		description: 'Read when DATABASE_URL is unset; some hosts (Vercel with Neon) set this name.',
+		schema: optional
+	},
 	IMPORT_DIR: {
 		description:
 			'Server-side folder that images can be imported from. Defaults to DATA_DIR/import.',

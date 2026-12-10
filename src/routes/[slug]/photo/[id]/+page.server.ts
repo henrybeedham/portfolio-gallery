@@ -6,27 +6,27 @@ import { albumPageTheme } from '#lib/server/themes.js';
 import { parseView } from '#lib/server/view.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params, url, cookies, locals, setHeaders }) => {
-	const album = getAlbumBySlug(params.slug);
+export const load: PageServerLoad = async ({ params, url, cookies, locals, setHeaders }) => {
+	const album = await getAlbumBySlug(params.slug);
 	if (!album) error(404, 'Gallery not found');
 
 	const access = albumAccess(album, { cookies, isAdmin: locals.isAdmin });
 	if (access === 'not_found') error(404, 'Gallery not found');
 	if (access !== 'ok') redirect(303, `/${album.slug}`);
 
-	const photo = getPhoto(Number(params.id));
+	const photo = await getPhoto(Number(params.id));
 	if (!photo || photo.album_id !== album.id) error(404, 'Photo not found');
 
 	const indexable = isIndexable(album);
 	if (!indexable) setHeaders({ 'x-robots-tag': 'noindex' });
 
-	const view = parseView(url, album, albumTags(album.id));
-	let ids = orderedPhotoIds(album.id, view);
+	const view = parseView(url, album, await albumTags(album.id));
+	let ids = await orderedPhotoIds(album.id, view);
 	let index = ids.indexOf(photo.id);
 	if (index === -1) {
 		// The photo isn't in the active tag filter; fall back to the whole album.
 		view.tag = null;
-		ids = orderedPhotoIds(album.id, view);
+		ids = await orderedPhotoIds(album.id, view);
 		index = ids.indexOf(photo.id);
 	}
 
@@ -44,7 +44,7 @@ export const load: PageServerLoad = ({ params, url, cookies, locals, setHeaders 
 			hasPassword: !!album.passwordHash,
 			isPublic: album.isPublic
 		},
-		photos: photoItems(ids.slice(offset, index + 2)),
+		photos: await photoItems(ids.slice(offset, index + 2)),
 		index,
 		offset,
 		total: ids.length,

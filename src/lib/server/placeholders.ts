@@ -26,7 +26,7 @@ async function drain() {
 		while (queue.size) {
 			const id = queue.values().next().value!;
 			queue.delete(id);
-			const row = get<{ key: string; version: number }>(
+			const row = await get<{ key: string; version: number }>(
 				'SELECT key, version FROM photos WHERE id = ? AND placeholder IS NULL',
 				id
 			);
@@ -34,7 +34,7 @@ async function drain() {
 			try {
 				const placeholder = await makePlaceholder(row.key);
 				// Skipped if the thumbnails changed meanwhile; that change queues the photo again.
-				run(
+				await run(
 					'UPDATE photos SET placeholder = ? WHERE id = ? AND version = ?',
 					placeholder,
 					id,
@@ -57,8 +57,10 @@ export function queuePlaceholder(photoId: number) {
 }
 
 /** Photos uploaded before placeholders existed, or whose thumbnails have changed since. */
-export function queueMissingPlaceholders() {
-	for (const { id } of all<{ id: number }>('SELECT id FROM photos WHERE placeholder IS NULL')) {
+export async function queueMissingPlaceholders() {
+	for (const { id } of await all<{ id: number }>(
+		'SELECT id FROM photos WHERE placeholder IS NULL'
+	)) {
 		queue.add(id);
 	}
 	void drain();

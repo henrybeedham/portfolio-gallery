@@ -14,14 +14,14 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 				.trim()
 				.slice(0, 100);
 			// Read-only: it can fetch the widget summary and nothing else.
-			const token = createApiToken(name || 'iPhone widgets', 'widget');
+			const token = await createApiToken(name || 'iPhone widgets', 'widget');
 			return Response.json({
 				token,
 				script: widgetScript(url.origin, getSettings().siteTitle, token)
 			});
 		}
 		case 'revoke-token':
-			revokeApiToken(Number(body.id), 'widget');
+			await revokeApiToken(Number(body.id), 'widget');
 			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');

@@ -18,11 +18,11 @@ import { getSettings } from '#lib/server/settings.js';
 import { getTheme, hasTheme, themeSummaries } from '#lib/server/themes.js';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params, locals, url, depends }) => {
+export const load: PageServerLoad = async ({ params, locals, url, depends }) => {
 	requireAdmin(locals);
 	depends('admin:album');
-	const album = requireAlbum(params.id);
-	const stats = albumPhotoStats(album.id);
+	const album = await requireAlbum(params.id);
+	const stats = await albumPhotoStats(album.id);
 
 	return {
 		origin: url.origin,
@@ -36,7 +36,7 @@ export const load: PageServerLoad = ({ params, locals, url, depends }) => {
 			expired: albumIsExpired(album),
 			coverPhotoId: album.coverPhotoId,
 			/** The chosen cover, or the earliest photo standing in for one. */
-			effectiveCoverId: effectiveCoverId(album.id),
+			effectiveCoverId: await effectiveCoverId(album.id),
 			albumDate: album.albumDate,
 			expiresAt: album.expiresAt,
 			listed: album.showOnHome || getSettings().featuredAlbumId === album.id,
@@ -65,14 +65,14 @@ export const load: PageServerLoad = ({ params, locals, url, depends }) => {
 		themes: themeSummaries(),
 		siteTheme: getTheme(getSettings().theme).id,
 		siteScheme: getSettings().scheme,
-		photos: adminPhotos(album.id),
-		tags: albumTags(album.id),
-		sections: adminSections(album.id),
+		photos: await adminPhotos(album.id),
+		tags: await albumTags(album.id),
+		sections: await adminSections(album.id),
 		stats,
-		activity: albumDailyActivity(album),
-		audience: albumAudience(album.id),
+		activity: await albumDailyActivity(album),
+		audience: await albumAudience(album.id),
 		job: runningJob(album.id),
-		bookings: bookingsForAlbum(album.id).map((booking) => ({
+		bookings: (await bookingsForAlbum(album.id)).map((booking) => ({
 			id: booking.id,
 			title: booking.title
 		}))
@@ -82,10 +82,10 @@ export const load: PageServerLoad = ({ params, locals, url, depends }) => {
 export const actions: Actions = {
 	save: async ({ request, params, locals }) => {
 		requireAdmin(locals);
-		const album = requireAlbum(params.id);
-		const result = parseAlbumForm(await request.formData(), album);
+		const album = await requireAlbum(params.id);
+		const result = await parseAlbumForm(await request.formData(), album);
 		if (!result.ok) return fail(400, { error: result.error, field: result.field ?? null });
-		updateAlbum(album.id, result.input);
+		await updateAlbum(album.id, result.input);
 		return { saved: true };
 	}
 };

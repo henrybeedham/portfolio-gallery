@@ -132,8 +132,8 @@ function current(id: number, key: string) {
 	return get<Row>('SELECT * FROM photos WHERE id = ? AND key = ?', id, key);
 }
 
-function record(id: number, key: string, preview: 0 | 1) {
-	run('UPDATE photos SET preview = ? WHERE id = ? AND key = ?', preview, id, key);
+async function record(id: number, key: string, preview: 0 | 1) {
+	await run('UPDATE photos SET preview = ? WHERE id = ? AND key = ?', preview, id, key);
 }
 
 async function exists(file: string) {
@@ -144,7 +144,7 @@ async function exists(file: string) {
 }
 
 async function makePreview(id: number, force: boolean) {
-	const row = get<Row>('SELECT * FROM photos WHERE id = ?', id);
+	const row = await get<Row>('SELECT * FROM photos WHERE id = ?', id);
 	if (!row || row.kind !== 'video') return;
 	const target = previewPath(row.key);
 	if (!force && row.preview === 0) return;
@@ -156,7 +156,7 @@ async function makePreview(id: number, force: boolean) {
 	const info = await streamInfo(source);
 	if (!info || playsWell(info, row.mime)) {
 		await fsp.rm(target, { force: true });
-		record(row.id, row.key, 0);
+		await record(row.id, row.key, 0);
 		return;
 	}
 
@@ -166,24 +166,24 @@ async function makePreview(id: number, force: boolean) {
 		await encode(source, tmp, row.duration);
 		const [original, preview] = await Promise.all([fsp.stat(source), fsp.stat(tmp)]);
 		// It was replaced or deleted while encoding.
-		if (!current(row.id, row.key)) return;
+		if (!(await current(row.id, row.key))) return;
 		if (preview.size >= original.size) {
 			await fsp.rm(target, { force: true });
-			record(row.id, row.key, 0);
+			await record(row.id, row.key, 0);
 			return;
 		}
 		await moveFile(tmp, target);
-		if (!current(row.id, row.key)) {
+		if (!(await current(row.id, row.key))) {
 			await fsp.rm(target, { force: true });
 			return;
 		}
-		record(row.id, row.key, 1);
+		await record(row.id, row.key, 1);
 		const seconds = Math.round((Date.now() - started) / 1000);
 		console.log(`[gallery] Made a preview of video ${row.id} in ${seconds}s.`);
 	} catch (error) {
 		console.warn(`[gallery] Couldn’t make a preview of video ${row.id}:`, error);
 		// It plays the original instead; regenerating thumbnails tries again.
-		if (current(row.id, row.key)) record(row.id, row.key, 0);
+		if (await current(row.id, row.key)) await record(row.id, row.key, 0);
 	} finally {
 		await fsp.rm(tmp, { force: true });
 	}
@@ -206,8 +206,8 @@ export function queuePreview(id: number, options: { force?: boolean } = {}) {
 }
 
 /** Queues the videos whose preview hasn't been decided, such as ones uploaded before previews. */
-export function queueMissingPreviews() {
-	const rows = all<{ id: number }>(
+export async function queueMissingPreviews() {
+	const rows = await all<{ id: number }>(
 		"SELECT id FROM photos WHERE kind = 'video' AND preview IS NULL ORDER BY id DESC"
 	);
 	for (const row of rows) queuePreview(row.id);

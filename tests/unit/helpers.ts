@@ -4,7 +4,7 @@ import type { Cookies } from '@sveltejs/kit';
 import { createAlbum, getAlbumById, type Album, type AlbumInput } from '#lib/server/albums.js';
 import { createBooking, getBooking, type BookingInput } from '#lib/server/bookings.js';
 import { paths } from '#lib/server/config.js';
-import { run } from '#lib/server/db.js';
+import { insert, run } from '#lib/server/db.js';
 import { createInvoice, getInvoice, type InvoiceInput } from '#lib/server/invoices.js';
 import { addPhoto, detectMedia } from '#lib/server/photos.js';
 import { writePhoto, type PhotoOptions } from '../fixtures/images.js';
@@ -46,19 +46,19 @@ export function albumInput(overrides: Partial<AlbumInput> = {}): AlbumInput {
 	};
 }
 
-export function makeAlbum(overrides: Partial<AlbumInput> = {}): Album {
-	return getAlbumById(createAlbum(albumInput(overrides)))!;
+export async function makeAlbum(overrides: Partial<AlbumInput> = {}): Promise<Album> {
+	return (await getAlbumById(await createAlbum(albumInput(overrides))))!;
 }
 
 let keyCounter = 0;
 
 /** A photo row without any files behind it, for tests about ordering and counting. */
-export function insertPhotoRow(
+export async function insertPhotoRow(
 	albumId: number,
 	fields: { takenAt?: string | null; sectionId?: number | null; name?: string } = {}
-): number {
+): Promise<number> {
 	keyCounter++;
-	return run(
+	return await insert(
 		`INSERT INTO photos (album_id, key, ext, original_name, mime, size, width, height, taken_at, section_id)
 		 VALUES (?, ?, 'jpg', ?, 'image/jpeg', 1000, 600, 400, ?, ?)`,
 		albumId,
@@ -66,7 +66,7 @@ export function insertPhotoRow(
 		fields.name ?? `photo-${keyCounter}.jpg`,
 		fields.takenAt ?? null,
 		fields.sectionId ?? null
-	).lastInsertRowid;
+	);
 }
 
 /** Uploads a real (generated) photo to an album, as the upload endpoint does. */
@@ -93,8 +93,8 @@ export function bookingInput(overrides: Partial<BookingInput> = {}): BookingInpu
 	};
 }
 
-export function makeBooking(overrides: Partial<BookingInput> = {}) {
-	return getBooking(createBooking(bookingInput(overrides)))!;
+export async function makeBooking(overrides: Partial<BookingInput> = {}) {
+	return (await getBooking(await createBooking(bookingInput(overrides))))!;
 }
 
 let invoiceCounter = 10_000_000;
@@ -122,6 +122,6 @@ export function invoiceInput(overrides: Partial<InvoiceInput> = {}): InvoiceInpu
 	};
 }
 
-export function makeInvoice(overrides: Partial<InvoiceInput> = {}) {
-	return getInvoice(createInvoice(invoiceInput(overrides)))!;
+export async function makeInvoice(overrides: Partial<InvoiceInput> = {}) {
+	return (await getInvoice(await createInvoice(invoiceInput(overrides))))!;
 }

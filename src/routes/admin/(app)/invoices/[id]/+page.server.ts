@@ -6,19 +6,18 @@ import { getInvoice } from '#lib/server/invoices.js';
 import { invoiceState } from '#lib/server/bookings.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params, locals, depends }) => {
+export const load: PageServerLoad = async ({ params, locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:invoice');
-	const invoice = getInvoice(Number(params.id));
+	const invoice = await getInvoice(Number(params.id));
 	if (!invoice) error(404, 'Invoice not found');
-	const linked = invoice.bookingIds
-		.map(getBooking)
+	const linked = (await Promise.all(invoice.bookingIds.map((id) => getBooking(id))))
 		.filter((job) => !!job)
 		.map(({ id, title, startsAt }) => ({ id, title, startsAt }));
 	return {
 		invoice,
 		state: invoiceState(invoice),
 		linked,
-		...editorOptions()
+		...(await editorOptions())
 	};
 };
