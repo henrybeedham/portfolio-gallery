@@ -290,8 +290,8 @@
 	</div>
 </header>
 
-<div class="grid max-w-[980px] gap-12">
-	<section class="grid gap-5">
+<div class="grid max-w-[980px] grid-cols-1 gap-12">
+	<section class="grid grid-cols-1 gap-5">
 		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Colour scheme</h2>
 			<p class="hint">
@@ -307,7 +307,7 @@
 		/>
 	</section>
 
-	<section class="grid gap-5">
+	<section class="grid grid-cols-1 gap-5">
 		<div
 			class="flex flex-wrap items-end justify-between gap-4 [&_h2]:text-[1.6rem] [&>div:first-child]:grid [&>div:first-child]:gap-[0.35rem]"
 		>
@@ -374,7 +374,7 @@
 		</p>
 	</section>
 
-	<section class="grid gap-5">
+	<section class="grid grid-cols-1 gap-5">
 		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Interface</h2>
 			<p class="hint">These apply to every theme, on the public site and here.</p>
@@ -521,7 +521,7 @@
 		</div>
 	</section>
 
-	<section class="grid gap-5">
+	<section class="grid grid-cols-1 gap-5">
 		<div
 			class="flex flex-wrap items-end justify-between gap-4 [&_h2]:text-[1.6rem] [&>div:first-child]:grid [&>div:first-child]:gap-[0.35rem]"
 		>
@@ -642,7 +642,7 @@
 		</p>
 	</section>
 
-	<section class="grid gap-5">
+	<section class="grid grid-cols-1 gap-5">
 		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Admin</h2>
 			<p class="hint">

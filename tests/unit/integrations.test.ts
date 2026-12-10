@@ -1,0 +1,290 @@
+/**
+ * The pieces that leave the server: the Lightroom plugin (Lua 5.1), the Scriptable widget script,
+ * Web Push, backups and the enquiry form.
+ */
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import luaparse from 'luaparse';
+import { describe, expect, test } from 'vitest';
+import {
+	backupPath,
+	createBackup,
+	deleteBackup,
+	listBackups,
+	restoreBackup
+} from '#lib/server/backups.js';
+import { paths } from '#lib/server/config.js';
+import { get } from '#lib/server/db.js';
+import {
+	createEnquiry,
+	getEnquiry,
+	listEnquiries,
+	makeJobFromEnquiry,
+	parseEnquiry,
+	setEnquiryArchived,
+	unreadEnquiryCount
+} from '#lib/server/enquiries.js';
+import { pluginBuild, pluginZip } from '#lib/server/lightroom-plugin.js';
+import { getSettings, publicSettings, updateSettings } from '#lib/server/settings.js';
+import {
+	encryptPayload,
+	generateVapidJwk,
+	vapidAuthorization,
+	vapidKeysFromJwk
+} from '#lib/server/web-push.js';
+import { widgetScript } from '#lib/server/widget-script.js';
+import { makeAlbum } from './helpers.js';
+
+const PLUGIN_DIR = path.resolve('lightroom/GalleryPublisher.lrplugin');
+const luaFiles = fs.readdirSync(PLUGIN_DIR).filter((file) => file.endsWith('.lua'));
+
+/** Lightroom runs Lua 5.1: anything newer (goto, //, bit operators, \u escapes) won't load. */
+function parseLua51(source: string) {
+	return luaparse.parse(source, { luaVersion: '5.1', comments: false, scope: false });
+}
+
+describe('Lightroom plugin', () => {
+	test.each(luaFiles)('%s is valid Lua 5.1', (file) => {
+		const source = fs.readFileSync(path.join(PLUGIN_DIR, file), 'utf8');
+		expect(() => parseLua51(source)).not.toThrow();
+	});
+
+	test('Info.lua names the plugin’s files that exist', () => {
+		const info = fs.readFileSync(path.join(PLUGIN_DIR, 'Info.lua'), 'utf8');
+		for (const [, file] of info.matchAll(/["']([\w]+\.lua)["']/g)) {
+			expect(luaFiles, file).toContain(file);
+		}
+	});
+
+	test('the download fills in Defaults.lua safely', async () => {
+		const zip = Buffer.from(
+			await new Response(
+				pluginZip('https://photos.example.com', 'Jane\'s \\ "Studio"\nTwo')
+			).arrayBuffer()
+		);
+		// Find Defaults.lua's stored bytes (yazl deflates, so read the central directory and inflate).
+		const zlib = await import('node:zlib');
+		const eocd = zip.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+		let offset = zip.readUInt32LE(eocd + 16);
+		const files = new Map<string, string>();
+		for (let i = 0; i < zip.readUInt16LE(eocd + 10); i++) {
+			const method = zip.readUInt16LE(offset + 10);
+			const compressed = zip.readUInt32LE(offset + 20);
+			const nameLength = zip.readUInt16LE(offset + 28);
+			const extra = zip.readUInt16LE(offset + 30);
+			const comment = zip.readUInt16LE(offset + 32);
+			const local = zip.readUInt32LE(offset + 42);
+			const name = zip.subarray(offset + 46, offset + 46 + nameLength).toString();
+			const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+			const data = zip.subarray(start, start + compressed);
+			files.set(name, (method === 8 ? zlib.inflateRawSync(data) : data).toString());
+			offset += 46 + nameLength + extra + comment;
+		}
+		expect([...files.keys()].sort()).toEqual(
+			luaFiles.map((file) => `GalleryPublisher.lrplugin/${file}`).sort()
+		);
+		const defaults = files.get('GalleryPublisher.lrplugin/Defaults.lua')!;
+		expect(() => parseLua51(defaults)).not.toThrow();
+		expect(defaults).toContain(`serverUrl = 'https://photos.example.com'`);
+		expect(defaults).toContain(`build = '${pluginBuild}'`);
+		expect(defaults).toContain(`siteTitle = 'Jane\\'s \\\\ "Studio"\\nTwo'`);
+	});
+
+	test('the build fingerprint is stable', () => {
+		expect(pluginBuild).toMatch(/^[0-9a-f]{12}$/);
+	});
+});
+
+describe('widget script', () => {
+	test('is valid JavaScript with the site and token filled in', () => {
+		const script = widgetScript('https://photos.example.com', '  Jane   Doe ', 'gal_abc-123');
+		expect(script).toContain('const SITE = "https://photos.example.com";');
+		expect(script).toContain('const TOKEN = "gal_abc-123";');
+		expect(script).toContain('widgets for Jane Doe');
+		// Scriptable runs the script as the body of an async function.
+		expect(() => new vm.Script(`(async () => {\n${script}\n})`)).not.toThrow();
+	});
+
+	test('anything that isn’t a token is left out, and the address is quoted', () => {
+		const script = widgetScript("https://x.example/'; alert(1); '", 'Site', '"; alert(1); "');
+		expect(script).toContain('const TOKEN = "";');
+		expect(() => new vm.Script(`(async () => {\n${script}\n})`)).not.toThrow();
+		expect(script).toContain(`const SITE = "https://x.example/'; alert(1); '";`);
+	});
+});
+
+describe('Web Push', () => {
+	test('a payload can be decrypted by the browser it was meant for', () => {
+		const browser = crypto.createECDH('prime256v1');
+		browser.generateKeys();
+		const auth = crypto.randomBytes(16);
+		const payload = Buffer.from(JSON.stringify({ title: 'New enquiry', body: '“Hello” £' }));
+		const message = encryptPayload(payload, {
+			p256dh: browser.getPublicKey().toString('base64url'),
+			auth: auth.toString('base64url')
+		});
+
+		// Decrypt as RFC 8291 describes, from the browser's side.
+		const salt = message.subarray(0, 16);
+		const idLength = message[20];
+		const serverPublic = message.subarray(21, 21 + idLength);
+		const body = message.subarray(21 + idLength);
+		const shared = browser.computeSecret(serverPublic);
+		const hkdf = (ikm: Buffer, s: Buffer, info: Buffer, n: number) =>
+			Buffer.from(crypto.hkdfSync('sha256', ikm, s, info, n));
+		const ikm = hkdf(
+			shared,
+			auth,
+			Buffer.concat([Buffer.from('WebPush: info\0'), browser.getPublicKey(), serverPublic]),
+			32
+		);
+		const cek = hkdf(ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16);
+		const nonce = hkdf(ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12);
+		const decipher = crypto.createDecipheriv('aes-128-gcm', cek, nonce);
+		decipher.setAuthTag(body.subarray(-16));
+		const plain = Buffer.concat([decipher.update(body.subarray(0, -16)), decipher.final()]);
+		expect(plain.subarray(0, -1).equals(payload)).toBe(true);
+		expect(plain.at(-1)).toBe(2);
+	});
+
+	test('refuses keys of the wrong size', () => {
+		expect(() => encryptPayload(Buffer.from('x'), { p256dh: 'AAAA', auth: 'AAAA' })).toThrow();
+	});
+
+	test('the VAPID header is a valid ES256 JWT for the push service', () => {
+		const keys = vapidKeysFromJwk(generateVapidJwk());
+		const header = vapidAuthorization('https://push.example.net/send/abc', keys, 'mailto:a@b.c');
+		const match = /^vapid t=([\w-]+)\.([\w-]+)\.([\w-]+), k=([\w-]+)$/.exec(header)!;
+		expect(match).toBeTruthy();
+		const [, head, claims, signature, publicKey] = match;
+		expect(JSON.parse(Buffer.from(claims, 'base64url').toString())).toMatchObject({
+			aud: 'https://push.example.net',
+			sub: 'mailto:a@b.c'
+		});
+		const raw = Buffer.from(publicKey, 'base64url');
+		const key = crypto.createPublicKey({
+			key: {
+				kty: 'EC',
+				crv: 'P-256',
+				x: raw.subarray(1, 33).toString('base64url'),
+				y: raw.subarray(33).toString('base64url')
+			},
+			format: 'jwk'
+		});
+		expect(
+			crypto.verify(
+				'sha256',
+				Buffer.from(`${head}.${claims}`),
+				{ key, dsaEncoding: 'ieee-p1363' },
+				Buffer.from(signature, 'base64url')
+			)
+		).toBe(true);
+	});
+});
+
+describe('backups', () => {
+	test('make, list, restore and delete', () => {
+		const keep = makeAlbum({ title: 'Before Backup' });
+		const name = createBackup();
+		expect(listBackups().map((b) => b.name)).toContain(path.basename(name));
+		const later = makeAlbum({ title: 'After Backup' });
+		updateSettings({ siteTitle: 'Changed After Backup' });
+
+		expect(restoreBackup(path.basename(name))).toBeNull();
+		expect(get('SELECT 1 FROM albums WHERE id = ?', keep.id)).toBeTruthy();
+		expect(get('SELECT 1 FROM albums WHERE id = ?', later.id)).toBeUndefined();
+		expect(getSettings().siteTitle).not.toBe('Changed After Backup');
+		// The restore backed up what was there first.
+		expect(listBackups().some((b) => b.reason === 'restore')).toBe(true);
+
+		expect(deleteBackup(path.basename(name))).toBe(true);
+		expect(backupPath(path.basename(name))).toBeNull();
+	});
+
+	test('names can’t reach other files', () => {
+		expect(backupPath('../gallery.db')).toBeNull();
+		expect(backupPath('/etc/passwd')).toBeNull();
+		expect(deleteBackup('../gallery.db')).toBe(false);
+		expect(fs.existsSync(paths.db)).toBe(true);
+		expect(restoreBackup('nope.db')).toMatch(/no longer exists/);
+	});
+
+	test('a damaged backup is refused', () => {
+		const name = path.basename(createBackup());
+		fs.writeFileSync(path.join(paths.backups, name), 'not a database');
+		expect(restoreBackup(name)).toMatch(/damaged|couldn’t be read/);
+	});
+});
+
+describe('enquiries', () => {
+	const form = (fields: Record<string, string>) => {
+		const data = new FormData();
+		for (const [key, value] of Object.entries(fields)) data.set(key, value);
+		return data;
+	};
+	const valid = {
+		name: ' Ada  Lovelace ',
+		email: 'ada@example.com',
+		message: 'We are planning a ball in May.'
+	};
+
+	test('the form is checked and tidied', () => {
+		const result = parseEnquiry(
+			form({ ...valid, eventDate: '2026-05-01', location: ' Town   Hall ' })
+		);
+		expect(result.ok && result.input).toMatchObject({
+			name: 'Ada Lovelace',
+			eventDate: '2026-05-01',
+			location: 'Town Hall'
+		});
+		expect(parseEnquiry(form({ ...valid, name: '' }))).toMatchObject({ ok: false, field: 'name' });
+		expect(parseEnquiry(form({ ...valid, email: 'not-an-email' }))).toMatchObject({
+			ok: false,
+			field: 'email'
+		});
+		expect(parseEnquiry(form({ ...valid, message: 'hi' }))).toMatchObject({
+			ok: false,
+			field: 'message'
+		});
+		expect(parseEnquiry(form({ ...valid, eventDate: 'next week' })).ok && true).toBe(true);
+		const long = parseEnquiry(form({ ...valid, message: 'x'.repeat(10_000) }));
+		expect(long.ok && long.input.message.length).toBe(5000);
+	});
+
+	test('new enquiries are unread until read or archived, and make one job', () => {
+		const before = unreadEnquiryCount();
+		const id = createEnquiry(
+			{
+				name: 'Bo',
+				email: 'bo@example.com',
+				phone: '',
+				eventDate: null,
+				location: '',
+				message: 'Hello there, a party.'
+			},
+			'https://x'
+		);
+		expect(unreadEnquiryCount()).toBe(before + 1);
+		expect(listEnquiries()[0].id).toBe(id);
+		setEnquiryArchived(id, true);
+		expect(unreadEnquiryCount()).toBe(before);
+		const job = makeJobFromEnquiry(id)!;
+		expect(makeJobFromEnquiry(id)).toBe(job);
+		expect(getEnquiry(id)?.bookingId).toBe(job);
+		expect(makeJobFromEnquiry(999_999)).toBeUndefined();
+	});
+});
+
+describe('settings', () => {
+	test('the Discord webhook never reaches the browser', () => {
+		updateSettings({ discordWebhook: 'https://discord.com/api/webhooks/secret' });
+		expect(JSON.stringify(publicSettings())).not.toContain('secret');
+	});
+
+	test('unknown stored keys are dropped', () => {
+		updateSettings({ siteTitle: 'Known' });
+		expect(Object.keys(getSettings())).not.toContain('accentColour');
+	});
+});

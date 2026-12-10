@@ -25,3 +25,7 @@ vite.config.ts.timestamp-*
 # Gallery data (database, photos, imports)
 /data
 /import
+
+# Test output
+/test-results
+/playwright-report

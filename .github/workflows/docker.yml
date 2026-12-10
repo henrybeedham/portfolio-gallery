@@ -2,14 +2,14 @@
 # ghcr.io/<owner>/<repo>, for amd64 and arm64 (built natively on each, then merged).
 #
 # Tags: "latest" for the default branch, "1.2.3" and "1.2" for v1.2.3 tags, and "sha-<commit>".
+#
+# It only runs from ci.yml, after the checks and tests pass, so a failing commit is never published.
+# To publish by hand, run the CI workflow (it has a "Run workflow" button) on main.
 
 name: Docker image
 
 on:
-  push:
-    branches: [main]
-    tags: ['v*']
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

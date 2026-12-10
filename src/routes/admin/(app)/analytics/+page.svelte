@@ -238,7 +238,7 @@
 <!-- Refetch keeps the frame: the previous numbers stay, dimmed, until the new ones arrive. -->
 <div
 	class={[
-		'grid gap-6 transition-opacity duration-200 ease-editorial [&_[data-slot=card]+[data-slot=card]]:mt-0',
+		'grid grid-cols-1 gap-6 transition-opacity duration-200 ease-editorial [&_[data-slot=card]+[data-slot=card]]:mt-0',
 		navigating.to && 'opacity-55'
 	]}
 >

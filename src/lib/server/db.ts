@@ -11,11 +11,11 @@ type Migration = string | ((db: DatabaseSync) => void);
 /**
  * The schema after the first 18 migrations, which have been folded into it. A new database starts
  * here. One older than this must first be opened by a build from before the fold (commit ff17783),
- * which brings it up to version 18.
+ * which brings it up to version 18. Exported (with MIGRATIONS) for the migration tests.
  */
-const BASELINE_VERSION = 18;
+export const BASELINE_VERSION = 18;
 
-const BASELINE = `
+export const BASELINE = `
 	CREATE TABLE settings (
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL
@@ -203,7 +203,7 @@ const BASELINE = `
 `;
 
 /** Changes since the baseline, in order: entry i takes the schema to BASELINE_VERSION + i + 1. */
-const MIGRATIONS: Migration[] = [
+export const MIGRATIONS: Migration[] = [
 	// 19: the /galleries page is gone, so an album listed there now shows on the homepage, and the
 	// featured album moves from a per-album flag to the site settings (`featuredAlbumId`).
 	(db) => {

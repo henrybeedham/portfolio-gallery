@@ -138,7 +138,7 @@
 		<Tabs.Content
 			value="site"
 			data-tab="site"
-			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+			class="grid grid-cols-1 gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
 		>
 			<Card.Root tag="section" id="branding">
 				<Card.Header>
@@ -149,7 +149,7 @@
 				<Field.Field>
 					<span class="label">Hero image</span>
 					<div
-						class="grid gap-5 min-[720px]:grid-cols-[320px_minmax(0,1fr)] min-[720px]:items-start"
+						class="grid grid-cols-1 gap-5 min-[720px]:grid-cols-[320px_minmax(0,1fr)] min-[720px]:items-start"
 					>
 						<div
 							class="grid aspect-[3/2] place-items-center overflow-hidden rounded-(--photo-radius) border bg-placeholder text-[0.82rem] text-subtle"
@@ -162,7 +162,7 @@
 								</span>
 							{/if}
 						</div>
-						<div class="grid justify-items-start gap-3">
+						<div class="grid grid-cols-1 justify-items-start gap-3">
 							<input
 								bind:this={fileInput}
 								type="file"
@@ -281,7 +281,7 @@
 		<Tabs.Content
 			value="contact"
 			data-tab="contact"
-			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+			class="grid grid-cols-1 gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
 		>
 			<Card.Root tag="section" id="contact">
 				<Card.Header>
@@ -326,7 +326,7 @@
 		<Tabs.Content
 			value="notifications"
 			data-tab="notifications"
-			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+			class="grid grid-cols-1 gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
 		>
 			<Card.Root tag="section" id="notifications">
 				<Card.Header>
@@ -374,7 +374,7 @@
 		<Tabs.Content
 			value="sign-in"
 			data-tab="sign-in"
-			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+			class="grid grid-cols-1 gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
 		>
 			<Card.Root tag="section" id="sign-in">
 				<Card.Header>
@@ -392,7 +392,7 @@
 		<Tabs.Content
 			value="defaults"
 			data-tab="defaults"
-			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+			class="grid grid-cols-1 gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
 		>
 			<Card.Root tag="section" id="defaults">
 				<Card.Header>

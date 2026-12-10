@@ -10,3 +10,6 @@ import
 .DS_Store
 .vscode
 .github
+test-results
+playwright-report
+tests

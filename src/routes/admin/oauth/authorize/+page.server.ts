@@ -43,7 +43,8 @@ function check(params: URLSearchParams) {
 export const load: PageServerLoad = ({ locals, url }) => {
 	const request = check(url.searchParams);
 	if (!request.ok) {
-		if ('back' in request && request.back) redirect(303, request.back);
+		// Back to the app, at an address it registered (checked above), so it may be another site.
+		if ('back' in request && request.back) redirect(303, request.back, { external: true });
 		return { problem: request.problem ?? 'Something is wrong with this request.' };
 	}
 	if (!locals.isAdmin) {

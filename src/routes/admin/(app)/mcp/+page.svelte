@@ -114,7 +114,7 @@
 	</p>
 </header>
 
-<div class="grid max-w-[980px] gap-6">
+<div class="grid max-w-[980px] grid-cols-1 gap-6">
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Server address</h2>
@@ -184,7 +184,7 @@
 			</div>
 		{/if}
 
-		<div class="grid justify-items-start gap-[0.85rem]">
+		<div class="grid grid-cols-1 justify-items-start gap-[0.85rem]">
 			<Segmented
 				label="App"
 				options={[
