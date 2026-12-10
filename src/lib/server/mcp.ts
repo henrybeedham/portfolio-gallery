@@ -13,7 +13,7 @@
  */
 import { version } from '$app/env';
 import { getSettings } from './settings.js';
-import { TOOLS, ToolError, type ToolContext } from './mcp-tools.js';
+import { availableTools, TOOLS, ToolError, type ToolContext } from './mcp-tools.js';
 
 /** Newest first. A client asking for one of these gets it; otherwise the newest. */
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -38,21 +38,41 @@ const failure = (id: Message['id'], code: number, message: string): Reply => ({
 	error: { code, message }
 });
 
+/** What the server tells the model about the site, mentioning only the features that are on. */
 function instructions() {
-	const title = getSettings().siteTitle;
+	const { siteTitle: title, features } = getSettings();
+	const areas = [
+		features.jobs && 'jobs',
+		features.invoices && 'invoices',
+		features.enquiries && 'enquiries',
+		features.analytics && 'analytics'
+	].filter(Boolean);
+	const admin = areas.length
+		? `an admin area for ${areas.length > 1 ? `${areas.slice(0, -1).join(', ')} and ${areas.at(-1)}` : areas[0]}`
+		: 'an admin area';
 	return [
-		`This is ${title}, a photographer's own website, with a public portfolio, client galleries (albums) and an admin area for jobs, invoices, enquiries and analytics.`,
+		`This is ${title}, a photographer's own website, with a public portfolio, client galleries (albums) and ${admin}.`,
 		'Albums are galleries of photos at the site address followed by their slug. They can be private, password-protected or expire. Sections split an album into named parts; tags let visitors filter it.',
-		'Jobs are photography bookings. A job holds no money of its own: its fee and payment come from its invoices. A draft invoice holds the expected fee and has not been sent.',
-		'Money is given in pence, with a formatted copy. Dates are YYYY-MM-DD; job times are local, without a time zone. Academic years run from September; UK tax years from 6 April.',
-		'Nothing here deletes anything. Deleting is done in the admin area, where it is confirmed first. Issuing an invoice does not email it.',
+		features.jobs && features.invoices
+			? 'Jobs are photography bookings. A job holds no money of its own: its fee and payment come from its invoices. A draft invoice holds the expected fee and has not been sent.'
+			: features.jobs
+				? 'Jobs are photography bookings.'
+				: features.invoices
+					? 'A draft invoice holds an expected fee and has not been sent.'
+					: '',
+		features.invoices
+			? 'Money is given in pence, with a formatted copy. Dates are YYYY-MM-DD; job times are local, without a time zone. Academic years run from September; UK tax years from 6 April.'
+			: 'Dates are YYYY-MM-DD; job times are local, without a time zone. Academic years run from September.',
+		`Nothing here deletes anything. Deleting is done in the admin area, where it is confirmed first.${features.invoices ? ' Issuing an invoice does not email it.' : ''}`,
 		'get_overview is a good place to start.'
-	].join('\n\n');
+	]
+		.filter(Boolean)
+		.join('\n\n');
 }
 
 async function callTool(id: Message['id'], params: Message['params'], context: ToolContext) {
 	const name = params?.name;
-	const tool = TOOLS.find((item) => item.name === name);
+	const tool = availableTools(getSettings().features).find((item) => item.name === name);
 	if (!tool) return failure(id, -32602, `Unknown tool: ${String(name)}`);
 	const args = (
 		params?.arguments && typeof params.arguments === 'object' ? params.arguments : {}
@@ -100,13 +120,15 @@ async function handle(message: Message, context: ToolContext): Promise<Reply | n
 			return result(id, {});
 		case 'tools/list':
 			return result(id, {
-				tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({
-					name,
-					title,
-					description,
-					inputSchema,
-					annotations: { title, ...annotations }
-				}))
+				tools: availableTools(getSettings().features).map(
+					({ name, title, description, inputSchema, annotations }) => ({
+						name,
+						title,
+						description,
+						inputSchema,
+						annotations: { title, ...annotations }
+					})
+				)
 			});
 		case 'tools/call':
 			return callTool(id, params, context);

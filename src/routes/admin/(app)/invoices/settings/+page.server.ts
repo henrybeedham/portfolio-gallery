@@ -51,10 +51,6 @@ export const actions: Actions = {
 		}
 		const rate = parseMoney(text(data, 'hourlyRate'));
 		if (rate === null || rate < 0) return fail(400, { error: 'Enter the hourly rate in pounds.' });
-		const terms = Number(text(data, 'paymentTermsDays'));
-		if (!Number.isInteger(terms) || terms < 0 || terms > 365) {
-			return fail(400, { error: 'Payment terms should be a number of days, 0–365.' });
-		}
 		const style = text(data, 'style', 40);
 
 		await updateInvoiceSettings({
@@ -68,8 +64,6 @@ export const actions: Actions = {
 			notes: text(data, 'notes', 4000),
 			itemDescription: text(data, 'itemDescription', 300) || current.itemDescription,
 			hourlyRate: rate,
-			paymentTermsDays: terms,
-			dueOnShootDate: data.get('dueOnShootDate') === 'on',
 			style: hasTheme(style) ? style : current.style
 		});
 		return { saved: 'settings' };

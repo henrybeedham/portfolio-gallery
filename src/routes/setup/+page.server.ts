@@ -20,10 +20,11 @@ import { configChanged } from '#lib/server/snapshot.js';
 import { hasTheme, isScheme, themeSummaries } from '#lib/server/themes.js';
 import { parseStorageForm } from '#lib/server/storage/form.js';
 import { publicStorageConfig, saveStorageConfig, storageFor } from '#lib/server/storage/index.js';
+import { featuresFromForm } from '#lib/features.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The steps after the account, in order. Each can be skipped. */
-const LATER_STEPS = ['storage', 'passkey', 'site', 'look', 'done'] as const;
+const LATER_STEPS = ['storage', 'passkey', 'features', 'site', 'look', 'done'] as const;
 type LaterStep = (typeof LATER_STEPS)[number];
 
 function laterStep(value: string | null): LaterStep {
@@ -55,6 +56,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals, depends }) =>
 			current: publicStorageConfig(),
 			blobInEnvironment: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)
 		},
+		features: settings.features,
 		site: {
 			siteTitle: settings.siteTitle,
 			ownerName: getInvoiceSettings().sender.name,
@@ -123,6 +125,13 @@ export const actions: Actions = {
 		redirect(303, '/setup?step=passkey');
 	},
 
+	/** Which parts of the app to use. All of them can be changed later under Settings → Features. */
+	features: async ({ request, locals }) => {
+		if (!locals.isAdmin) redirect(303, '/admin/login?next=/setup');
+		await updateSettings({ features: featuresFromForm(await request.formData()) });
+		redirect(303, '/setup?step=site');
+	},
+
 	site: async ({ request, locals }) => {
 		if (!locals.isAdmin) redirect(303, '/admin/login?next=/setup');
 		const data = await request.formData();
@@ -135,7 +144,8 @@ export const actions: Actions = {
 		await updateSettings({ siteTitle, contactEmail });
 		const ownerName = text(data, 'ownerName', 200);
 		const invoicing = getInvoiceSettings();
-		if (ownerName !== invoicing.sender.name) {
+		// Only asked for with Invoices on.
+		if (data.has('ownerName') && ownerName !== invoicing.sender.name) {
 			await updateInvoiceSettings({ sender: { ...invoicing.sender, name: ownerName } });
 		}
 		redirect(303, '/setup?step=look');

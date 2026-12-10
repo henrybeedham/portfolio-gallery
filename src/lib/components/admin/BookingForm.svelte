@@ -42,6 +42,8 @@
 		submitLabel?: string;
 		error?: string | null;
 		errorField?: string | null;
+		/** Invoices are on (Settings → Features): the billing address and invoice hints show. */
+		invoicing?: boolean;
 	}
 
 	let {
@@ -53,7 +55,8 @@
 		action = '',
 		submitLabel = 'Save Job',
 		error = null,
-		errorField = null
+		errorField = null,
+		invoicing = true
 	}: Props = $props();
 
 	const start = untrack(() => initial);
@@ -173,7 +176,9 @@
 			</Field.Field>
 		</div>
 		<p class="hint">
-			An end time sets the length in your calendar and the hours on new invoices.
+			An end time sets the length in your calendar{invoicing
+				? ' and the hours on new invoices'
+				: ''}.
 			{#if time && endTime && endTime < time}This job finishes the next day.{/if}
 		</p>
 		{#if clashes.length}
@@ -224,7 +229,7 @@
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Client</h2>
-			<p class="hint">Used to fill in “Bill to” on this job’s invoices.</p>
+			{#if invoicing}<p class="hint">Used to fill in “Bill to” on this job’s invoices.</p>{/if}
 		</Card.Header>
 		<Field.Field>
 			<Field.Label for="client">Client</Field.Label>
@@ -241,58 +246,63 @@
 				{#each clients as item (item.client)}<option value={item.client}></option>{/each}
 			</datalist>
 		</Field.Field>
-		<Field.Field>
-			<span class="label">Billing address</span>
-			<div class="flex flex-wrap gap-[0.4rem]" role="radiogroup" aria-label="Billing address">
-				{#each addresses as address (address.id)}
-					<label
-						class={chipVariants()}
-						data-active={billingAddressId === address.id}
-						title={address.organisation}
-					>
+		{#if invoicing}
+			<Field.Field>
+				<span class="label">Billing address</span>
+				<div class="flex flex-wrap gap-[0.4rem]" role="radiogroup" aria-label="Billing address">
+					{#each addresses as address (address.id)}
+						<label
+							class={chipVariants()}
+							data-active={billingAddressId === address.id}
+							title={address.organisation}
+						>
+							<input
+								type="radio"
+								class="visually-hidden"
+								name="billing_address_id"
+								value={address.id}
+								checked={billingAddressId === address.id}
+								onchange={() => {
+									billingAddressId = address.id;
+									addressTouched = true;
+								}}
+							/>
+							{address.label}
+						</label>
+					{/each}
+					<label class={chipVariants()} data-active={billingAddressId === null}>
 						<input
 							type="radio"
 							class="visually-hidden"
 							name="billing_address_id"
-							value={address.id}
-							checked={billingAddressId === address.id}
+							value=""
+							checked={billingAddressId === null}
 							onchange={() => {
-								billingAddressId = address.id;
+								billingAddressId = null;
 								addressTouched = true;
 							}}
 						/>
-						{address.label}
+						Other
 					</label>
-				{/each}
-				<label class={chipVariants()} data-active={billingAddressId === null}>
-					<input
-						type="radio"
-						class="visually-hidden"
-						name="billing_address_id"
-						value=""
-						checked={billingAddressId === null}
-						onchange={() => {
-							billingAddressId = null;
-							addressTouched = true;
-						}}
-					/>
-					Other
-				</label>
-			</div>
-			<Field.Description>
-				{#if selectedAddress}
-					{selectedAddress.organisation}, {selectedAddress.address.split('\n').join(', ')}
-				{:else}
-					Type the address on the invoice instead.
-				{/if}
-				<a
-					href="/admin/invoices/settings#addresses"
-					class="ml-[0.4rem] text-muted-foreground underline underline-offset-3"
-				>
-					Edit saved addresses
-				</a>
-			</Field.Description>
-		</Field.Field>
+				</div>
+				<Field.Description>
+					{#if selectedAddress}
+						{selectedAddress.organisation}, {selectedAddress.address.split('\n').join(', ')}
+					{:else}
+						Type the address on the invoice instead.
+					{/if}
+					<a
+						href="/admin/invoices/settings#addresses"
+						class="ml-[0.4rem] text-muted-foreground underline underline-offset-3"
+					>
+						Edit saved addresses
+					</a>
+				</Field.Description>
+			</Field.Field>
+		{:else}
+			<!-- Kept as it was, for when Invoices is turned back on. -->
+			<input type="hidden" name="billing_address_id" value={billingAddressId ?? ''} />
+		{/if}
 	</Card.Root>
 
 	<Card.Root tag="section">

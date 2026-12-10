@@ -46,7 +46,7 @@ export const load: PageServerLoad = async ({ cookies, locals }) => {
 
 export const actions: Actions = {
 	enquire: async (event) => {
-		if (!getSettings().enquiryForm)
+		if (!getSettings().features.enquiries)
 			return fail(404, { enquiry: { error: 'Enquiries are closed.' } });
 		const data = await event.request.formData();
 		const values = Object.fromEntries(

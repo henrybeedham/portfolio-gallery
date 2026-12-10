@@ -23,6 +23,9 @@ export default defineConfig({
 						memory: 2048
 					})
 				: nodeAdapter(),
+			// OpenTelemetry spans for requests, loads and actions; they're only sent anywhere when
+			// OTEL_EXPORTER_OTLP_ENDPOINT is set (src/instrumentation.server.ts).
+			tracing: { server: true },
 			// Only the admin area registers it (push-client.ts), so public pages are left alone.
 			serviceWorker: { register: false },
 			// Every stylesheet goes inside the page (the global one, which holds every Tailwind class in

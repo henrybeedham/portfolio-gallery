@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, DATABASE_URL, POSTGRES_URL, IMPORT_DIR } from '$app/env/private';
+import { DATA_DIR, DATABASE_URL, POSTGRES_URL, IMPORT_DIR, SENTRY_DSN } from '$app/env/private';
 
 export const dataDir = path.resolve(DATA_DIR);
+/** Where errors are also sent, if anywhere (errors.ts). */
+export const sentryDsn = SENTRY_DSN;
 export const importDir = path.resolve(IMPORT_DIR ?? path.join(dataDir, 'import'));
 
 /** The Postgres URL, or undefined for the embedded database in DATA_DIR. */

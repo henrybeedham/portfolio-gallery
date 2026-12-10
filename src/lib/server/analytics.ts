@@ -1,4 +1,5 @@
 import { claim } from './ephemeral.js';
+import { featureOn } from './settings.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { all, placeholders, run, transaction } from './db.js';
 import { clientIp } from './ratelimit.js';
@@ -151,8 +152,11 @@ export async function recordView(album: Album | null, visit: Visit) {
 			);
 			await bumpDaily(album.id, 'views');
 		}
-		await bumpTraffic(albumId, 'source', visitSource(visit));
-		await bumpTraffic(albumId, 'device', visitDevice(visit.userAgent));
+		// Where visits come from and on what device are only kept while Analytics is on.
+		if (featureOn('analytics')) {
+			await bumpTraffic(albumId, 'source', visitSource(visit));
+			await bumpTraffic(albumId, 'device', visitDevice(visit.userAgent));
+		}
 	});
 }
 

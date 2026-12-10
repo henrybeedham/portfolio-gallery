@@ -14,7 +14,7 @@ async function themesInUse() {
 	const add = (id: string, use: string) => (uses[id] ??= []).push(use);
 	add(getTheme(settings.theme).id, 'the site');
 	if (hasTheme(settings.adminTheme)) add(settings.adminTheme, 'the admin');
-	add(getTheme(getInvoiceSettings().style).id, 'new invoices');
+	if (settings.features.invoices) add(getTheme(getInvoiceSettings().style).id, 'new invoices');
 	if (hasTheme(settings.defaultAlbumTheme)) add(settings.defaultAlbumTheme, 'new albums');
 	for (const [id, count] of await albumThemeCounts()) {
 		if (hasTheme(id)) add(id, plural(count, 'album'));

@@ -20,8 +20,11 @@ export function setWaitUntil(fn: WaitUntil) {
  * is kept alive until it's done (within the function's time limit).
  */
 export function background(work: Promise<unknown> | (() => Promise<unknown>)) {
-	const promise = (typeof work === 'function' ? work() : work).catch((error) =>
-		console.warn('[gallery] Background work failed:', error)
-	);
+	const promise = (typeof work === 'function' ? work() : work).catch(async (error) => {
+		console.warn('[gallery] Background work failed:', error);
+		// Loaded here, since errors.ts needs the database, which needs this module.
+		const { recordError } = await import('./errors.js');
+		await recordError({ source: 'server', error, path: '(background)' });
+	});
 	waitUntil?.(promise);
 }

@@ -46,7 +46,7 @@
 		InvoiceSettings,
 		ThemeSummary
 	} from '#lib/types.js';
-	import { formatJobDate, jobHours, lastShootDay, todayIso } from '#lib/utils.js';
+	import { formatJobDate, jobHours, todayIso } from '#lib/utils.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -66,6 +66,8 @@
 		clients: { client: string; billingAddressId: number | null }[];
 		themes: ThemeSummary[];
 		settings: InvoiceSettings;
+		/** Jobs are on (Settings → Features), so invoices can be linked to them. */
+		linkJobs?: boolean;
 		/** Called after a successful save in edit mode. */
 		onsaved?: () => void;
 	}
@@ -80,6 +82,7 @@
 		clients,
 		themes,
 		settings,
+		linkJobs = true,
 		onsaved
 	}: Props = $props();
 
@@ -199,8 +202,6 @@
 			billToName = first.client || first.title;
 			if (first.billingAddressId) applyAddress(first.billingAddressId);
 		}
-		const shootDay = lastShootDay(linkedJobs);
-		if (settings.dueOnShootDate && shootDay && shootDay >= issueDate) dueDate = shootDay;
 		if (hoursFromJobs) items[0].quantity = String(totalHours);
 	}
 
@@ -351,50 +352,53 @@
 			<Card.Header>
 				<h2>Bill to</h2>
 			</Card.Header>
-			<Field.Field>
-				<Field.Label for="job">
-					Jobs <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
-				</Field.Label>
-				{#if linkedJobs.length}
-					<ul class="m-0 list-none rounded-md border p-0">
-						{#each linkedJobs as job (job.id)}
-							{@const when = formatJobDate(job.startsAt)}
-							<li
-								class="flex items-center justify-between gap-3 py-[0.35rem] pr-[0.35rem] pl-[0.85rem] text-[0.95rem] not-first:border-t"
-							>
-								<span class="min-w-0 wrap-anywhere">
-									{job.title}{when.day ? ` — ${when.day}` : ''}
-								</span>
-								<Button
-									type="button"
-									onclick={() => removeJob(job.id)}
-									aria-label="Remove {job.title}"
-									title="Remove"
-									variant="ghostDestructive"
-									size="icon"
+			<!-- With Jobs off, any links the invoice has are kept as they are, unseen. -->
+			{#if linkJobs}
+				<Field.Field>
+					<Field.Label for="job">
+						Jobs <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+					</Field.Label>
+					{#if linkedJobs.length}
+						<ul class="m-0 list-none rounded-md border p-0">
+							{#each linkedJobs as job (job.id)}
+								{@const when = formatJobDate(job.startsAt)}
+								<li
+									class="flex items-center justify-between gap-3 py-[0.35rem] pr-[0.35rem] pl-[0.85rem] text-[0.95rem] not-first:border-t"
 								>
-									<X size={15} strokeWidth={1.5} />
-								</Button>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-				<SearchSelect
-					id="job"
-					label="Link a job"
-					placeholder={linkedJobs.length ? 'Add another job…' : 'Search jobs to link…'}
-					options={availableJobs.map((job) => ({
-						value: String(job.id),
-						label: job.title,
-						detail: [formatJobDate(job.startsAt).day, job.client].filter(Boolean).join(' · ')
-					}))}
-					onselect={addJob}
-				/>
-				<Field.Description>
-					{#if mode === 'create'}Choosing a job fills in the client, address, due date and hours.{/if}
-					With more than one job, the amount is split evenly between them.
-				</Field.Description>
-			</Field.Field>
+									<span class="min-w-0 wrap-anywhere">
+										{job.title}{when.day ? ` — ${when.day}` : ''}
+									</span>
+									<Button
+										type="button"
+										onclick={() => removeJob(job.id)}
+										aria-label="Remove {job.title}"
+										title="Remove"
+										variant="ghostDestructive"
+										size="icon"
+									>
+										<X size={15} strokeWidth={1.5} />
+									</Button>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					<SearchSelect
+						id="job"
+						label="Link a job"
+						placeholder={linkedJobs.length ? 'Add another job…' : 'Search jobs to link…'}
+						options={availableJobs.map((job) => ({
+							value: String(job.id),
+							label: job.title,
+							detail: [formatJobDate(job.startsAt).day, job.client].filter(Boolean).join(' · ')
+						}))}
+						onselect={addJob}
+					/>
+					<Field.Description>
+						{#if mode === 'create'}Choosing a job fills in the client, address and hours.{/if}
+						With more than one job, the amount is split evenly between them.
+					</Field.Description>
+				</Field.Field>
+			{/if}
 			<Field.Field>
 				<Field.Label for="bill-name">Client</Field.Label>
 				<Input
@@ -471,7 +475,7 @@
 			</div>
 			{#if draft}
 				<p class="hint -mt-2">
-					When you issue this draft, it’s dated that day and these dates are worked out again.
+					When you issue this draft, it’s dated that day. The due date stays as it is.
 				</p>
 			{/if}
 

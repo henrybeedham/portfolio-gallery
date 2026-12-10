@@ -27,6 +27,9 @@
 	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
+	/** Fees, invoices and payment, unless Invoices is off (Settings → Features). */
+	const invoicing = $derived(data.settings.features.invoices);
+	const stage = (b: Booking) => stageOf(b, invoicing);
 
 	// So the back links on a job's page return to this filter and search.
 	$effect(() => rememberList('jobs', page.url.search));
@@ -42,7 +45,7 @@
 				b.location,
 				b.billingLabel,
 				b.notes,
-				...b.invoices.map((invoice) => invoice.number),
+				...(invoicing ? b.invoices.map((invoice) => invoice.number) : []),
 				...b.albums.map((album) => album.title)
 			)
 		)
@@ -50,12 +53,14 @@
 
 	type Filter = 'active' | 'upcoming' | 'deliver' | 'invoice' | 'unpaid' | 'all';
 
-	const filters: { id: Filter; label: string; test: (b: Booking) => boolean }[] = [
+	const allFilters: { id: Filter; label: string; test: (b: Booking) => boolean }[] = $derived([
 		{
 			id: 'active',
 			label: 'Active',
-			// Done once it's happened, been delivered and been paid.
-			test: (b) => b.status !== 'cancelled' && !(b.payment === 'paid' && b.delivered && !b.upcoming)
+			// Done once it's happened, been delivered and (with invoices) been paid.
+			test: (b) =>
+				b.status !== 'cancelled' &&
+				!((!invoicing || b.payment === 'paid') && b.delivered && !b.upcoming)
 		},
 		{ id: 'upcoming', label: 'Upcoming', test: (b) => b.status !== 'cancelled' && b.upcoming },
 		{
@@ -76,7 +81,10 @@
 			test: (b) => b.status === 'confirmed' && b.payment !== 'paid'
 		},
 		{ id: 'all', label: 'All', test: () => true }
-	];
+	]);
+	const filters = $derived(
+		invoicing ? allFilters : allFilters.filter((f) => f.id !== 'invoice' && f.id !== 'unpaid')
+	);
 
 	const filter = $derived(
 		filters.find((f) => f.id === page.url.searchParams.get('show')) ?? filters[0]
@@ -106,15 +114,23 @@
 	const elsewhere = $derived(query.trim() ? matching.length - shown.length : 0);
 
 	const shownStages = $derived(
-		(Object.keys(stageLabels) as Stage[]).filter((stage) => shown.some((b) => stageOf(b) === stage))
+		(Object.keys(stageLabels) as Stage[]).filter((each) => shown.some((b) => stage(b) === each))
 	);
 
 	const stats = $derived([
 		{ label: 'Upcoming', value: String(data.stats.upcoming), href: '?show=upcoming' },
 		{ label: 'To deliver', value: String(data.stats.toDeliver), href: '?show=deliver' },
-		{ label: 'To invoice', value: String(data.stats.toInvoice), href: '?show=invoice' },
-		{ label: 'Outstanding', value: formatMoney(data.stats.outstanding), href: '?show=unpaid' },
-		{ label: 'Paid', value: formatMoney(data.stats.paid), href: null }
+		...(invoicing
+			? [
+					{ label: 'To invoice', value: String(data.stats.toInvoice), href: '?show=invoice' },
+					{
+						label: 'Outstanding',
+						value: formatMoney(data.stats.outstanding),
+						href: '?show=unpaid'
+					},
+					{ label: 'Paid', value: formatMoney(data.stats.paid), href: null }
+				]
+			: [])
 	]);
 
 	async function setFlag(booking: Booking, flag: 'delivered', value: boolean) {
@@ -165,7 +181,7 @@
 		<SearchBox
 			bind:value={query}
 			label="Search jobs"
-			placeholder="Search jobs, clients, invoices"
+			placeholder={invoicing ? 'Search jobs, clients, invoices' : 'Search jobs and clients'}
 		/>
 		<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Filter jobs">
 			{#each filters as item (item.id)}
@@ -201,9 +217,11 @@
 				<Table.Row>
 					<Table.Head>Date</Table.Head>
 					<Table.Head>Job</Table.Head>
-					<Table.Head class="text-right whitespace-nowrap tabular-nums">Fee</Table.Head>
-					<Table.Head>Invoice</Table.Head>
-					<Table.Head>Paid</Table.Head>
+					{#if invoicing}
+						<Table.Head class="text-right whitespace-nowrap tabular-nums">Fee</Table.Head>
+						<Table.Head>Invoice</Table.Head>
+						<Table.Head>Paid</Table.Head>
+					{/if}
 					<Table.Head>Delivered</Table.Head>
 					<Table.Head class="w-px whitespace-nowrap">
 						<span class="visually-hidden">Actions</span>
@@ -213,26 +231,26 @@
 			<Table.Body>
 				{#each shown as booking (booking.id)}
 					{@const when = formatJobDate(booking.startsAt, booking.endsAt)}
-					{@const stage = stageOf(booking)}
+					{@const current = stage(booking)}
 					<Table.Row
-						class={[stage && `stage-${stage}`, booking.status === 'cancelled' && 'opacity-55']}
+						class={[current && `stage-${current}`, booking.status === 'cancelled' && 'opacity-55']}
 					>
 						<Table.Cell
-							title={stage ? stageLabels[stage] : undefined}
+							title={current ? stageLabels[current] : undefined}
 							class={[
 								'w-[1%] whitespace-nowrap',
 								// The stage stripe down the date cell, dashed for tentative jobs: not settled yet.
-								stage === 'tentative'
+								current === 'tentative'
 									? 'bg-[repeating-linear-gradient(to_bottom,var(--stage)_0_5px,transparent_5px_9px)] bg-size-[4px_100%] bg-left bg-no-repeat'
-									: stage && 'shadow-[inset_4px_0_0_var(--stage)]'
+									: current && 'shadow-[inset_4px_0_0_var(--stage)]'
 							]}
 						>
 							<div class="flex items-start gap-[0.6rem]">
-								{#if stage}
+								{#if current}
 									<span class="mt-[0.1rem] inline-flex flex-none text-(--stage)" aria-hidden="true">
-										<StageIcon {stage} />
+										<StageIcon stage={current} />
 									</span>
-									<span class="visually-hidden">{stageLabels[stage]}:</span>
+									<span class="visually-hidden">{stageLabels[current]}:</span>
 								{/if}
 								<div>
 									{#if when.day}
@@ -271,60 +289,62 @@
 								<div class="mt-[0.35rem]"><StateBadge state={booking.status} /></div>
 							{/if}
 						</Table.Cell>
-						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
-							{#if booking.invoices.length}
-								{formatMoney(booking.total)}
-								{#if booking.payment === 'draft'}<span
-										class="block text-[0.78rem] leading-normal text-subtle"
-									>
-										Draft
-									</span>{/if}
-								{#if booking.invoices.some((invoice) => invoice.sharedWith.length)}
-									<span class="block text-[0.78rem] leading-normal text-subtle">
-										Shared invoice
-									</span>
+						{#if invoicing}
+							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
+								{#if booking.invoices.length}
+									{formatMoney(booking.total)}
+									{#if booking.payment === 'draft'}<span
+											class="block text-[0.78rem] leading-normal text-subtle"
+										>
+											Draft
+										</span>{/if}
+									{#if booking.invoices.some((invoice) => invoice.sharedWith.length)}
+										<span class="block text-[0.78rem] leading-normal text-subtle">
+											Shared invoice
+										</span>
+									{/if}
+								{:else}
+									<span class="text-subtle">—</span>
 								{/if}
-							{:else}
-								<span class="text-subtle">—</span>
-							{/if}
-						</Table.Cell>
-						<Table.Cell>
-							<div class="flex flex-wrap gap-[0.35rem]">
-								{#each booking.invoices as invoice (invoice.id)}
-									<Badge
-										title={invoice.state === 'draft'
-											? 'Draft, not sent yet'
-											: invoice.imported
-												? 'Imported record'
-												: undefined}
-										href="/admin/invoices/{invoice.id}"
-										variant={invoice.state === 'paid'
-											? 'success'
-											: invoice.state === 'overdue'
-												? 'destructive'
-												: 'outline'}
-										class={[invoice.state === 'draft' && 'border-dashed text-muted-foreground']}
-									>
-										{invoiceLabel(invoice.number)}
-									</Badge>
-								{/each}
-								{#if !booking.invoices.length && booking.status !== 'cancelled'}
-									<a
-										class="border-b border-border-strong text-[0.6875rem] font-medium tracking-[0.14em] text-muted-foreground uppercase no-underline hover:border-foreground hover:text-foreground"
-										href="/admin/invoices/new?job={booking.id}"
-									>
-										Create
-									</a>
+							</Table.Cell>
+							<Table.Cell>
+								<div class="flex flex-wrap gap-[0.35rem]">
+									{#each booking.invoices as invoice (invoice.id)}
+										<Badge
+											title={invoice.state === 'draft'
+												? 'Draft, not sent yet'
+												: invoice.imported
+													? 'Imported record'
+													: undefined}
+											href="/admin/invoices/{invoice.id}"
+											variant={invoice.state === 'paid'
+												? 'success'
+												: invoice.state === 'overdue'
+													? 'destructive'
+													: 'outline'}
+											class={[invoice.state === 'draft' && 'border-dashed text-muted-foreground']}
+										>
+											{invoiceLabel(invoice.number)}
+										</Badge>
+									{/each}
+									{#if !booking.invoices.length && booking.status !== 'cancelled'}
+										<a
+											class="border-b border-border-strong text-[0.6875rem] font-medium tracking-[0.14em] text-muted-foreground uppercase no-underline hover:border-foreground hover:text-foreground"
+											href="/admin/invoices/new?job={booking.id}"
+										>
+											Create
+										</a>
+									{/if}
+								</div>
+							</Table.Cell>
+							<Table.Cell>
+								{#if booking.payment === 'not-invoiced' || booking.payment === 'draft'}
+									<span class="text-subtle">—</span>
+								{:else}
+									<StateBadge state={booking.payment} />
 								{/if}
-							</div>
-						</Table.Cell>
-						<Table.Cell>
-							{#if booking.payment === 'not-invoiced' || booking.payment === 'draft'}
-								<span class="text-subtle">—</span>
-							{:else}
-								<StateBadge state={booking.payment} />
-							{/if}
-						</Table.Cell>
+							</Table.Cell>
+						{/if}
 						<Table.Cell>
 							<div class="flex min-w-[120px] flex-wrap items-center gap-2">
 								<FlagCheck
@@ -347,15 +367,17 @@
 						</Table.Cell>
 						<Table.Cell class="w-px whitespace-nowrap">
 							<div class="flex justify-end gap-1">
-								<Button
-									href="/admin/invoices/new?job={booking.id}"
-									title="New invoice"
-									aria-label="New invoice for {booking.title}"
-									variant="ghost"
-									size="icon"
-								>
-									<FilePlus size={15} strokeWidth={1.5} />
-								</Button>
+								{#if invoicing}
+									<Button
+										href="/admin/invoices/new?job={booking.id}"
+										title="New invoice"
+										aria-label="New invoice for {booking.title}"
+										variant="ghost"
+										size="icon"
+									>
+										<FilePlus size={15} strokeWidth={1.5} />
+									</Button>
+								{/if}
 								<Button
 									href="/admin/jobs/{booking.id}"
 									title="Edit"

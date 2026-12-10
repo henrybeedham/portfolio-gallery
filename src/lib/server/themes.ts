@@ -30,7 +30,7 @@ import { parseColor } from '#lib/color.js';
 import type { PageTheme, SiteSettings, ThemeDraft, ThemeSummary } from '#lib/types.js';
 import { siteInitials } from '#lib/utils.js';
 
-export const DEFAULT_THEME = 'paper';
+export const DEFAULT_THEME = 'harbour';
 
 /** Theme ids from before themes had two variants, and what they became (see db.ts, migration 25). */
 const LEGACY: Record<string, { id: string; variant: Variant }> = {

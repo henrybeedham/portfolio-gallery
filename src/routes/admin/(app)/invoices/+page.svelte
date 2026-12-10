@@ -24,6 +24,8 @@
 	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
+	/** Jobs are on (Settings → Features), so invoices show the jobs they’re for. */
+	const linkJobs = $derived(data.settings.features.jobs);
 
 	// So the back links on an invoice's page return to this filter and search.
 	$effect(() => rememberList('invoices', page.url.search));
@@ -37,7 +39,7 @@
 				i.number,
 				i.billToName,
 				formatMoney(i.total),
-				...i.jobs.map((job) => job.title)
+				...(linkJobs ? i.jobs.map((job) => job.title) : [])
 			)
 		)
 	);
@@ -141,7 +143,7 @@
 		<SearchBox
 			bind:value={query}
 			label="Search invoices"
-			placeholder="Search number, client, job"
+			placeholder={linkJobs ? 'Search number, client, job' : 'Search number or client'}
 		/>
 		<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Filter invoices">
 			{#each filters as item (item.id)}
@@ -190,7 +192,7 @@
 						</Table.Cell>
 						<Table.Cell>
 							{invoice.billToName || '—'}
-							{#each invoice.jobs as job (job.id)}
+							{#each linkJobs ? invoice.jobs : [] as job (job.id)}
 								<a
 									class="block text-[0.78rem] leading-normal text-subtle no-underline hover:text-foreground hover:underline hover:underline-offset-3"
 									href="/admin/jobs/{job.id}"
@@ -274,9 +276,11 @@
 		>
 			<Receipt size={28} strokeWidth={1} />
 			<h3 class="text-[1.6rem] text-foreground">No invoices yet</h3>
-			<p>Create one from a job, or start a blank invoice.</p>
+			<p>
+				{linkJobs ? 'Create one from a job, or start a blank invoice.' : 'Start your first one.'}
+			</p>
 			<div class="flex flex-wrap items-center gap-2">
-				<Button href="/admin/jobs" variant="secondary">Go to Jobs</Button>
+				{#if linkJobs}<Button href="/admin/jobs" variant="secondary">Go to Jobs</Button>{/if}
 				<Button href="/admin/invoices/new" variant="default"><Plus size={14} /> New Invoice</Button>
 			</div>
 		</div>
