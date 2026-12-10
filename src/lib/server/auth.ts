@@ -1,18 +1,12 @@
 import crypto from 'node:crypto';
-import { promisify } from 'node:util';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
-import { adminCredentials, sessionSecret } from './config.js';
+import { adminAccount, sessionSecret, verifyAdminCredentials } from './account.js';
 import type { Album } from './albums.js';
+
+export { hashPassword, verifyPassword } from './passwords.js';
 
 const SESSION_COOKIE = 'gallery_session';
 const SESSION_DAYS = 30;
-
-const scrypt = promisify(crypto.scrypt) as (
-	password: crypto.BinaryLike,
-	salt: crypto.BinaryLike,
-	keylen: number,
-	options: crypto.ScryptOptions
-) => Promise<Buffer>;
 
 function hmac(value: string) {
 	return crypto.createHmac('sha256', sessionSecret()).update(value).digest('base64url');
@@ -47,27 +41,26 @@ function cookieOptions(event: Pick<RequestEvent, 'url'>) {
 
 /* -------------------------------------------------------------------- admin */
 
-export function checkAdminCredentials(username: string, password: string) {
-	const expected = adminCredentials();
-	// Evaluate both comparisons to avoid leaking which one failed through timing.
-	const userOk = safeEqual(username, expected.username);
-	const passOk = safeEqual(password, expected.password);
-	return userOk && passOk;
+export function checkAdminCredentials(username: string, password: string): Promise<boolean> {
+	return verifyAdminCredentials(username, password);
 }
 
 /**
- * Ties sessions to the current credentials: changing ADMIN_USERNAME or ADMIN_PASSWORD signs out
- * every existing session.
+ * Ties sessions to the current credentials: changing the username or password signs out every
+ * existing session.
  */
-function credentialStamp() {
-	const { username, password } = adminCredentials();
-	return hmac(`admin-credentials:${username}:${password}`).slice(0, 22);
+function credentialStamp(): string | null {
+	const account = adminAccount();
+	if (!account) return null;
+	return hmac(`admin-credentials:${account.username}:${account.passwordHash}`).slice(0, 22);
 }
 
 export function createAdminSession(event: Pick<RequestEvent, 'cookies' | 'url'>) {
+	const account = adminAccount();
+	if (!account) throw new Error('There’s no admin account to sign in to.');
 	const expires = Date.now() + SESSION_DAYS * 864e5;
 	const payload = Buffer.from(
-		JSON.stringify({ u: adminCredentials().username, c: credentialStamp(), e: expires })
+		JSON.stringify({ u: account.username, c: credentialStamp(), e: expires })
 	).toString('base64url');
 	event.cookies.set(SESSION_COOKIE, sign(payload), {
 		...cookieOptions(event),
@@ -84,10 +77,12 @@ export function isAdminSession(cookies: Cookies): boolean {
 	if (!payload) return false;
 	try {
 		const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+		const stamp = credentialStamp();
 		return (
-			data.u === adminCredentials().username &&
+			stamp !== null &&
+			data.u === adminAccount()?.username &&
 			typeof data.c === 'string' &&
-			safeEqual(data.c, credentialStamp()) &&
+			safeEqual(data.c, stamp) &&
 			typeof data.e === 'number' &&
 			data.e > Date.now()
 		);
@@ -97,26 +92,6 @@ export function isAdminSession(cookies: Cookies): boolean {
 }
 
 /* ---------------------------------------------------------- album passwords */
-
-export function hashPassword(password: string): string {
-	const salt = crypto.randomBytes(16);
-	const hash = crypto.scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1 });
-	return `scrypt$${salt.toString('base64url')}$${hash.toString('base64url')}`;
-}
-
-/** Runs off the main thread so a burst of unlock attempts can't stall the server. */
-export async function verifyPassword(password: string, stored: string | null): Promise<boolean> {
-	if (!stored) return false;
-	const [scheme, salt, hash] = stored.split('$');
-	if (scheme !== 'scrypt' || !salt || !hash) return false;
-	const expected = Buffer.from(hash, 'base64url');
-	const actual = await scrypt(password, Buffer.from(salt, 'base64url'), expected.length, {
-		N: 16384,
-		r: 8,
-		p: 1
-	});
-	return crypto.timingSafeEqual(actual, expected);
-}
 
 /** Changing the album password changes the fingerprint, which invalidates earlier unlocks. */
 function fingerprint(album: Pick<Album, 'id' | 'passwordHash'>) {

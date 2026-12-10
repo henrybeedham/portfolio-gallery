@@ -1,3 +1,4 @@
+import { adminAccount } from '#lib/server/account.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import { Readable } from 'node:stream';
@@ -35,7 +36,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		featurable: await listFeaturableAlbums(),
 		themes: themeSummaries(),
 		push: { publicKey: vapidPublicKey(), devices: await listPushDevices() },
-		passkeys: await listPasskeys()
+		passkeys: await listPasskeys(),
+		username: adminAccount()?.username ?? ''
 	};
 };
 

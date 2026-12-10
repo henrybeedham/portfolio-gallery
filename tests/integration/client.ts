@@ -18,8 +18,11 @@ export class Client {
 	cookies = new Map<string, string>();
 	readonly ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(addressCounter / 250)}.${addressCounter++ % 250}`;
 
+	/** `base` is another server than the shared one (tests that start their own). */
+	constructor(readonly base?: string) {}
+
 	url(path: string) {
-		return new URL(path, baseURL()).href;
+		return new URL(path, this.base ?? baseURL()).href;
 	}
 
 	async fetch(
@@ -33,7 +36,7 @@ export class Client {
 		const method = (init.method ?? 'GET').toUpperCase();
 		// Browsers send Origin on every non-GET request; null leaves it out.
 		if (init.origin !== null && method !== 'GET' && method !== 'HEAD') {
-			headers.origin ??= init.origin ?? new URL(baseURL()).origin;
+			headers.origin ??= init.origin ?? new URL(this.base ?? baseURL()).origin;
 		}
 		if (this.cookies.size) {
 			headers.cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ');

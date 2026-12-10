@@ -120,7 +120,7 @@ The button creates the app from the published image with a volume at `/data`, a 
 
 1. Click the button, sign in to Railway and choose **Deploy**.
 2. When it's running, open the service's **Variables** tab and copy `ADMIN_PASSWORD`.
-3. Open the address under **Settings → Networking** and sign in at `/admin/login` as `admin`.
+3. Open the address under **Settings → Networking** and sign in at `/admin/login` as `admin`. Change the password under **Settings → Sign-in**; after the first start the variable isn't used.
 
 Photos take space: grow the volume under the service's **Volume** settings as your library grows (the size you can choose depends on your Railway plan). To use your own domain, add it under **Settings → Networking**; nothing else needs changing. Updates are a redeploy, which pulls the latest image; the database is backed up automatically before it changes.
 
@@ -131,33 +131,37 @@ To try it on your own computer or server with one command:
 ```sh
 docker run -d --name gallery --restart unless-stopped \
   -p 3000:3000 -v gallery-data:/data \
-  -e ADMIN_PASSWORD='choose-a-long-password' \
   ghcr.io/henrybeedham/portfolio-gallery:latest
 ```
 
-Then open <http://localhost:3000> and sign in at `/admin/login` as `admin`. Everything is kept in the `gallery-data` volume. To update, `docker pull` the image, then remove and recreate the container with the same command. For a site on the internet, put it behind a reverse proxy that handles HTTPS (see [Reverse proxy](#reverse-proxy)).
+Then open <http://localhost:3000>: the [setup wizard](#first-run) asks for the code in `docker logs gallery`. Everything is kept in the `gallery-data` volume. To update, `docker pull` the image, then remove and recreate the container with the same command. For a site on the internet, put it behind a reverse proxy that handles HTTPS (see [Reverse proxy](#reverse-proxy)).
 
 ### Docker Compose
 
 ```sh
 git clone https://github.com/henrybeedham/portfolio-gallery.git && cd portfolio-gallery
-cp .env.example .env      # set ADMIN_PASSWORD (and optionally SESSION_SECRET / ORIGIN)
+cp .env.example .env      # optional: POSTGRES_PASSWORD, ORIGIN…
 docker compose up -d
+docker compose logs gallery   # the setup code, for the wizard on first visit
 ```
 
 This pulls the published image and runs it beside a Postgres container, with photos in `./data` and the database in `./postgres`. Set `POSTGRES_PASSWORD` in `.env` to give the database a password of your own (only the gallery can reach it either way). Update with `docker compose pull && docker compose up -d`, or build from your checkout with `docker compose up -d --build`.
 
 The compose file doesn't publish a port: a reverse proxy on the same Docker network routes to the app on port 3000. To open it directly, add `ports: ['3000:3000']` to the `gallery` service, then open <http://localhost:3000>.
 
-If `ADMIN_PASSWORD` isn't set, a password is generated on first start and saved to `data/.admin-password` (it isn't printed to the logs). Placeholder passwords such as `change-me` are refused at startup.
+### First run
+
+A new site opens its setup wizard on the first visit. To prove it's you, it asks for a one-off code the server prints to its log (and, with Docker, writes to `data/.setup-code`). Then it creates your admin account (hashed, in the database), offers to add a passkey, and asks for the site's name and theme. Instead of starting empty you can restore a backup from another site, which is how to move one here.
+
+To skip the wizard, set `ADMIN_PASSWORD` (and `ADMIN_USERNAME`) before the first start: the account is made from them, and they're ignored after that. Change the password under **Settings → Sign-in**. If you're ever locked out, start the app with `RESET_ADMIN_PASSWORD` set to a new password, sign in, then remove it.
 
 ### Coolify
 
-Create a resource from this repository using the **Docker Compose** build pack, then give the `gallery` service a domain with port 3000, e.g. `https://photos.example.com:3000`, and set `ADMIN_PASSWORD` (and `POSTGRES_PASSWORD`) in its environment variables. Coolify runs the `db` service alongside it. Coolify's proxy needs no other changes: uploads are sent in small pieces, so they stay within Traefik's 60-second request limit.
+Create a resource from this repository using the **Docker Compose** build pack, then give the `gallery` service a domain with port 3000, e.g. `https://photos.example.com:3000`, and set `POSTGRES_PASSWORD` in its environment variables. Open the domain to set the site up; the code is in the `gallery` service's logs. Coolify runs the `db` service alongside it. Coolify's proxy needs no other changes: uploads are sent in small pieces, so they stay within Traefik's 60-second request limit.
 
 ### Updating from the SQLite version
 
-Versions before the move to Postgres kept the database in `/data/gallery.db`. The first time this version starts with an empty database and finds that file, it imports it: albums, photos, jobs, invoices, settings, analytics, API tokens and passkeys all carry over, and the file itself is left as it was. With the compose file that just means pulling and starting it again. You can also restore a `gallery.db` (or any backup) into a running site from **Backups → Restore From a File**.
+Versions before the move to Postgres kept the database in `/data/gallery.db`. The first time this version starts with an empty database and finds that file, it imports it: albums, photos, jobs, invoices, settings, analytics, API tokens and passkeys all carry over, and the file itself is left as it was. The admin account is made from your `ADMIN_PASSWORD` (or `data/.admin-password`), and the session secret and push keys are carried over, so you stay signed in and apps keep working. With the compose file that just means pulling and starting it again. You can also restore a `gallery.db` (or any backup) into a running site from **Backups → Restore From a File**.
 
 ### Why not Vercel?
 
@@ -167,14 +171,14 @@ Vercel, Netlify, Cloudflare Pages and similar hosts run apps as short-lived func
 
 Everything lives in the `/data` volume (`./data` with the compose file):
 
-| Path                                 | Contents                                                          |
-| ------------------------------------ | ----------------------------------------------------------------- |
-| `postgres/`                          | The embedded database, when `DATABASE_URL` isn't set              |
-| `photos/originals/`                  | Original uploads, untouched                                       |
-| `photos/thumbs/`, `photos/medium/`   | Generated WebP derivatives                                        |
-| `site/`                              | Hero image                                                        |
-| `backups/`                           | Database backups (automatic before updates, and any made by hand) |
-| `.session-secret`, `.admin-password` | Generated secrets (if not set via env)                            |
+| Path                               | Contents                                                          |
+| ---------------------------------- | ----------------------------------------------------------------- |
+| `postgres/`                        | The embedded database, when `DATABASE_URL` isn't set              |
+| `photos/originals/`                | Original uploads, untouched                                       |
+| `photos/thumbs/`, `photos/medium/` | Generated WebP derivatives                                        |
+| `site/`                            | Hero image                                                        |
+| `backups/`                         | Database backups (automatic before updates, and any made by hand) |
+| `.setup-code`                      | The setup wizard's code, until the site is set up                 |
 
 The database (albums, jobs, invoices, settings and analytics) is backed up to `backups/` automatically after every update and before migrations change it, and from **Backups** whenever you like. A backup restores into any installation, whatever database it runs on. For a copy of everything, photos included, use **Backups → Download Everything**. Thumbnails can always be rebuilt from the originals with **Maintenance → Regenerate thumbnails**.
 
@@ -184,19 +188,20 @@ Put images in `./import`, or in `./import/<album-slug>` to target one album. The
 
 ### Configuration
 
-| Variable          | Default        | Description                                                                                               |
-| ----------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`    | embedded       | Postgres URL (`postgres://user:password@host:5432/db`). Unset, an embedded Postgres is kept in `/data`    |
-| `ADMIN_USERNAME`  | `admin`        | Admin username                                                                                            |
-| `ADMIN_PASSWORD`  | generated      | Admin password                                                                                            |
-| `SESSION_SECRET`  | generated      | Secret used to sign cookies                                                                               |
-| `ORIGIN`          | auto           | Public URL, e.g. `https://photos.example.com` (see below)                                                 |
-| `BODY_SIZE_LIMIT` | `512M`         | Largest single upload request (photos and videos go up in 8 MB pieces; other requests are capped at 1 MB) |
-| `TRUST_PROXY`     | `auto`         | Whose `X-Forwarded-*` headers to trust: `auto`, `true` or `false` (see below)                             |
-| `XFF_DEPTH`       | `1`            | Number of proxies in front of the app, for reading `X-Forwarded-For`                                      |
-| `IMPORT_DIR`      | `/data/import` | Server-side import folder                                                                                 |
-| `PUID` / `PGID`   | `1000`         | User and group the app runs as; the entrypoint fixes `/data` ownership                                    |
-| `PORT`            | `3000`         | Port inside the container                                                                                 |
+| Variable               | Default        | Description                                                                                               |
+| ---------------------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`         | embedded       | Postgres URL (`postgres://user:password@host:5432/db`). Unset, an embedded Postgres is kept in `/data`    |
+| `ADMIN_USERNAME`       | `admin`        | With `ADMIN_PASSWORD`, the account made on first start                                                    |
+| `ADMIN_PASSWORD`       | wizard         | Makes the admin account on first start instead of the setup wizard; ignored after that                    |
+| `RESET_ADMIN_PASSWORD` | —              | Sets a new admin password on start, for when you're locked out; remove it afterwards                      |
+| `SESSION_SECRET`       | generated      | Overrides the cookie-signing secret that's otherwise generated and kept in the database                   |
+| `ORIGIN`               | auto           | Public URL, e.g. `https://photos.example.com` (see below)                                                 |
+| `BODY_SIZE_LIMIT`      | `512M`         | Largest single upload request (photos and videos go up in 8 MB pieces; other requests are capped at 1 MB) |
+| `TRUST_PROXY`          | `auto`         | Whose `X-Forwarded-*` headers to trust: `auto`, `true` or `false` (see below)                             |
+| `XFF_DEPTH`            | `1`            | Number of proxies in front of the app, for reading `X-Forwarded-For`                                      |
+| `IMPORT_DIR`           | `/data/import` | Server-side import folder                                                                                 |
+| `PUID` / `PGID`        | `1000`         | User and group the app runs as; the entrypoint fixes `/data` ownership                                    |
+| `PORT`                 | `3000`         | Port inside the container                                                                                 |
 
 ### Reverse proxy
 
@@ -236,7 +241,7 @@ bun run db:generate  # after changing src/lib/server/schema.ts: writes a migrati
 bun run build && bun run start   # production build on http://localhost:3000
 ```
 
-In development, set `ADMIN_PASSWORD` in `.env` or use the generated one in `data/.admin-password`.
+In development, open the site and use the setup code from the terminal, or set `ADMIN_PASSWORD` in `.env` to skip the wizard.
 
 ### Stack
 

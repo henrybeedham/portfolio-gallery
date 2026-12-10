@@ -1,16 +1,16 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import { announceSetupCode, isSetUp } from '#lib/server/account.js';
 import { isAdminSession } from '#lib/server/auth.js';
-import { adminCredentials } from '#lib/server/config.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { ready } from '#lib/server/ready.js';
 import { serverless } from '#lib/server/runtime.js';
+import { openBeforeSetup } from '#lib/server/setup.js';
 import { refreshIfStale } from '#lib/server/snapshot.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
 export const init: ServerInit = async () => {
 	await ready();
-	adminCredentials();
 	// Catching up on old work only makes sense in a server that keeps running.
 	if (serverless) return;
 	// Videos uploaded before previews existed, or while ffmpeg was missing.
@@ -62,6 +62,21 @@ function gzip(request: Request, response: Response) {
 export const handle: Handle = async ({ event, resolve }) => {
 	await ready();
 	await refreshIfStale();
+
+	// A new site leads everywhere to the setup wizard until it has an admin account.
+	if (!isSetUp() && !openBeforeSetup(event.url.pathname)) {
+		announceSetupCode();
+		const wantsPage =
+			event.request.method === 'GET' &&
+			/text\/html/.test(event.request.headers.get('accept') ?? '');
+		if (wantsPage) {
+			return new Response(null, { status: 303, headers: { location: '/setup' } });
+		}
+		return Response.json(
+			{ message: 'This site hasn’t been set up yet. Open it in a browser to set it up.' },
+			{ status: 503, headers: { 'retry-after': '60' } }
+		);
+	}
 
 	// No state-changing request may come from another site: forms, JSON and binary requests
 	// (uploads, admin API) alike. This replaces SvelteKit's own check (off in vite.config.ts), which

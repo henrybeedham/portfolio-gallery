@@ -50,9 +50,16 @@ const IDENTITY_TABLES = new Set([
 
 /**
  * Settings rows that belong to the installation rather than its content, so a restore keeps the
- * ones already here: the configuration revision and the app version (snapshot.ts, ready.ts).
+ * ones already here: the configuration revision, the app version (snapshot.ts, ready.ts) and an
+ * unused setup code (account.ts).
  */
-export const LOCAL_SETTINGS = new Set(['revision', 'app-version']);
+export const LOCAL_SETTINGS = new Set(['revision', 'app-version', 'setup-code']);
+
+/**
+ * Settings rows a restore takes from the backup when it has them, and otherwise keeps: the admin
+ * account and the site's secrets (account.ts), which backups from the SQLite version lack.
+ */
+const KEPT_IF_MISSING = new Set(['admin', 'secrets', 'setup-complete']);
 
 export type Value = string | number | null | Buffer;
 
@@ -127,14 +134,21 @@ const MAX_PARAMS = 30_000;
 /**
  * Replaces everything in the database with `data`. Columns the database doesn't have (any more)
  * are left out and ones the data lacks get their defaults, so data from an earlier version loads.
- * Settings rows in LOCAL_SETTINGS keep their current values.
+ * Settings rows in LOCAL_SETTINGS keep their current values, and those in KEPT_IF_MISSING do unless
+ * the data has its own.
  */
 export async function importData(data: DataExport) {
 	await transaction(async () => {
-		const kept = await all<{ key: string; value: string }>(
-			`SELECT key, value FROM settings WHERE key IN (${[...LOCAL_SETTINGS].map(() => '?').join(', ')})`,
-			...LOCAL_SETTINGS
+		const keys = [...LOCAL_SETTINGS, ...KEPT_IF_MISSING];
+		const current = await all<{ key: string; value: string }>(
+			`SELECT key, value FROM settings WHERE key IN (${keys.map(() => '?').join(', ')})`,
+			...keys
 		);
+		const settingsData = data.tables.settings;
+		const incoming = new Set(
+			settingsData?.rows.map((row) => String(row[settingsData.columns.indexOf('key')])) ?? []
+		);
+		const kept = current.filter((row) => LOCAL_SETTINGS.has(row.key) || !incoming.has(row.key));
 		await run(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
 		for (const table of TABLES) {
 			const source = data.tables[table];

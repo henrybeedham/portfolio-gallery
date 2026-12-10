@@ -59,6 +59,7 @@ const XFF_DEPTH = Math.max(1, Number(process.env.XFF_DEPTH) || 1);
 
 /** Requests to these paths may carry large bodies (upload pieces of 8 MB, the hero image, backups). */
 const LARGE_BODY_PATHS = [
+	/^\/setup\/restore\/?$/,
 	/^\/admin\/api\/backups\/upload\/?$/,
 	/^\/admin\/api\/albums\/\d+\/upload\/?$/,
 	/^\/api\/lightroom\/albums\/\d+\/photos\/?$/,
