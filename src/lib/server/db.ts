@@ -221,13 +221,19 @@ export function openDatabase(): Promise<void> {
 	return opening.then(() => undefined);
 }
 
-async function current(): Promise<Client> {
-	const store = transactionClient.getStore();
-	if (store) return store;
-	// Set as soon as it connects, so the backup before migrating can read the database.
+/**
+ * The connection, without waiting for the migrations once it's made: the backup before migrating
+ * runs inside `open()`, so waiting for `opening` there would wait for itself, and the process would
+ * exit with nothing left to do. Requests can't get here early; they wait for `ready()`.
+ */
+async function connected(): Promise<Driver> {
 	if (driver) return driver;
 	await openDatabase();
 	return driver!;
+}
+
+async function current(): Promise<Client> {
+	return transactionClient.getStore() ?? connected();
 }
 
 // server.js calls this on SIGTERM, so the embedded database is closed cleanly.
@@ -245,14 +251,12 @@ export async function closeDatabase() {
 
 /** Which kind of database this is, for the Backups page and diagnostics. */
 export async function databaseKind(): Promise<Driver['kind']> {
-	await openDatabase();
-	return driver!.kind;
+	return (await connected()).kind;
 }
 
 /** Drizzle's query builder, for code that prefers it to SQL. */
 export async function orm() {
-	await openDatabase();
-	return driver!.orm;
+	return (await connected()).orm;
 }
 
 /* ------------------------------------------------------------------ queries */
@@ -346,8 +350,8 @@ const transactionClient = new AsyncLocalStorage<Client>();
 /** Runs `fn` inside a transaction. Nested calls join the outer transaction. */
 export async function transaction<T>(fn: () => Promise<T>): Promise<T> {
 	if (transactionClient.getStore()) return fn();
-	await openDatabase();
-	return driver!.transaction((client) => transactionClient.run(client, fn));
+	const instance = await connected();
+	return instance.transaction((client) => transactionClient.run(client, fn));
 }
 
 /**

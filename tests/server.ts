@@ -18,8 +18,15 @@ export interface TestServer {
 	url: string;
 	dataDir: string;
 	stop: () => Promise<void>;
+	/** The Postgres it uses, or null for the embedded one in `dataDir/postgres`. */
+	databaseUrl: string | null;
 	/** Everything the server has printed, for when a test needs to explain a failure. */
 	output: () => string;
+	/**
+	 * Stops the server, keeping its data, runs `between` (to change the database, say, as an
+	 * upgrade would find it) and starts it again on the same data and port.
+	 */
+	restart: (between?: () => Promise<void>) => Promise<void>;
 }
 
 async function freePort(): Promise<number> {
@@ -67,62 +74,77 @@ export async function startServer(env: Record<string, string> = {}): Promise<Tes
 	const url = `http://127.0.0.1:${port}`;
 	let log = '';
 
-	const child: ChildProcess = spawn(
-		process.execPath,
-		['--disable-warning=ExperimentalWarning', 'server.js'],
-		{
-			cwd: ROOT,
-			env: {
-				...process.env,
-				NODE_ENV: 'production',
-				HOST: '127.0.0.1',
-				PORT: String(port),
-				DATA_DIR: dataDir,
-				ADMIN_USERNAME: TEST_ADMIN.username,
-				ADMIN_PASSWORD: TEST_ADMIN.password,
-				SESSION_SECRET: 'integration-test-session-secret',
-				// A real Postgres when TEST_DATABASE_URL is set (CI), otherwise the embedded one in
-				// DATA_DIR. Never a DATABASE_URL from the developer's own environment.
-				DATABASE_URL: database?.url ?? '',
-				POSTGRES_URL: '',
-				ORIGIN: '',
-				...env
-			},
-			stdio: ['ignore', 'pipe', 'pipe']
-		}
-	);
-	child.stdout?.on('data', (chunk) => (log += chunk));
-	child.stderr?.on('data', (chunk) => (log += chunk));
+	const launch = async () => {
+		const child: ChildProcess = spawn(
+			process.execPath,
+			['--disable-warning=ExperimentalWarning', 'server.js'],
+			{
+				cwd: ROOT,
+				env: {
+					...process.env,
+					NODE_ENV: 'production',
+					HOST: '127.0.0.1',
+					PORT: String(port),
+					DATA_DIR: dataDir,
+					ADMIN_USERNAME: TEST_ADMIN.username,
+					ADMIN_PASSWORD: TEST_ADMIN.password,
+					SESSION_SECRET: 'integration-test-session-secret',
+					// A real Postgres when TEST_DATABASE_URL is set (CI), otherwise the embedded one in
+					// DATA_DIR. Never a DATABASE_URL from the developer's own environment.
+					DATABASE_URL: database?.url ?? '',
+					POSTGRES_URL: '',
+					ORIGIN: '',
+					...env
+				},
+				stdio: ['ignore', 'pipe', 'pipe']
+			}
+		);
+		child.stdout?.on('data', (chunk) => (log += chunk));
+		child.stderr?.on('data', (chunk) => (log += chunk));
 
-	const deadline = Date.now() + 30_000;
-	for (;;) {
-		if (child.exitCode !== null) {
-			throw new Error(`The server exited with ${child.exitCode}:\n${log}`);
+		const deadline = Date.now() + 30_000;
+		for (;;) {
+			if (child.exitCode !== null) {
+				throw new Error(`The server exited with ${child.exitCode}:\n${log}`);
+			}
+			try {
+				const response = await fetch(`${url}/healthz`);
+				if (response.ok) break;
+			} catch {
+				// not listening yet
+			}
+			if (Date.now() > deadline) {
+				child.kill('SIGKILL');
+				throw new Error(`The server didn’t start within 30 seconds:\n${log}`);
+			}
+			await new Promise((resolve) => setTimeout(resolve, 100));
 		}
-		try {
-			const response = await fetch(`${url}/healthz`);
-			if (response.ok) break;
-		} catch {
-			// not listening yet
+		return child;
+	};
+
+	let child = await launch();
+
+	const halt = async () => {
+		if (child.exitCode === null) {
+			const exited = new Promise((resolve) => child.once('exit', resolve));
+			child.kill('SIGTERM');
+			await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
+			if (child.exitCode === null) child.kill('SIGKILL');
 		}
-		if (Date.now() > deadline) {
-			child.kill('SIGKILL');
-			throw new Error(`The server didn’t start within 30 seconds:\n${log}`);
-		}
-		await new Promise((resolve) => setTimeout(resolve, 100));
-	}
+	};
 
 	return {
 		url,
 		dataDir,
+		databaseUrl: database?.url ?? null,
 		output: () => log,
+		restart: async (between) => {
+			await halt();
+			await between?.();
+			child = await launch();
+		},
 		stop: async () => {
-			if (child.exitCode === null) {
-				const exited = new Promise((resolve) => child.once('exit', resolve));
-				child.kill('SIGTERM');
-				await Promise.race([exited, new Promise((resolve) => setTimeout(resolve, 5000))]);
-				if (child.exitCode === null) child.kill('SIGKILL');
-			}
+			await halt();
 			fs.rmSync(dataDir, { recursive: true, force: true });
 			await database?.drop();
 		}

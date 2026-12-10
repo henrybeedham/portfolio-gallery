@@ -14,7 +14,7 @@ import { onBeforeMigrating } from './db.js';
 import { decodeExport, encodeExport, exportData, importData, isGzip } from './data-export.js';
 import { tempFile } from './images.js';
 import { importSqliteDatabase, isSqlite } from './legacy/import.js';
-import { loadSnapshot } from './snapshot.js';
+import { hasSnapshot, loadSnapshot } from './snapshot.js';
 import { keys, storage } from './storage/index.js';
 import { photoZipFiles, zipResponse, type ZipFile } from './zip.js';
 import type { PhotoRow } from './photos.js';
@@ -83,6 +83,9 @@ async function pruneAutomatic() {
 
 // Before migrations change a database that has data in it.
 onBeforeMigrating(async () => {
+	// This runs before ready() has loaded the configuration, which says where backups are kept
+	// (the storage row). The tables it reads are all in the first migration, so they're there.
+	if (!hasSnapshot()) await loadSnapshot();
 	const name = await writeBackup('update');
 	console.log(`[gallery] Backed up the database before updating it: ${name}`);
 });

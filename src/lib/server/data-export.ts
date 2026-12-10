@@ -86,9 +86,14 @@ export interface DataExport {
 
 export async function exportData(): Promise<DataExport> {
 	const tables: Record<string, TableData> = {};
+	let migrations: string[] = [];
 	await transaction(async () => {
 		// One snapshot of every table, even while the site is in use.
 		await run('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+		// What this database has run, which is fewer than the build has in the backup before migrating.
+		migrations = (
+			await all<{ name: string }>('SELECT name FROM schema_migrations ORDER BY name')
+		).map((row) => row.name);
 		for (const table of TABLES) {
 			const columns = await tableColumns(table);
 			const rows = await all<Record<string, unknown>>(
@@ -104,7 +109,7 @@ export async function exportData(): Promise<DataExport> {
 		format: 'gallery-data',
 		version: 1,
 		createdAt: new Date().toISOString(),
-		migrations: MIGRATIONS.map((m) => m.name),
+		migrations,
 		tables
 	};
 }
@@ -118,21 +123,17 @@ function toValue(value: unknown): Value {
 	return String(value);
 }
 
-const columnCache = new Map<string, string[]>();
-
+/**
+ * Read each time rather than cached: the backup before migrating sees the old columns, and later
+ * backups in the same process must see the new ones.
+ */
 async function tableColumns(table: string): Promise<string[]> {
-	let columns = columnCache.get(table);
-	if (!columns) {
-		columns = (
-			await all<{ column_name: string }>(
-				`SELECT column_name FROM information_schema.columns
-				 WHERE table_schema = current_schema() AND table_name = ? ORDER BY ordinal_position`,
-				table
-			)
-		).map((row) => row.column_name);
-		columnCache.set(table, columns);
-	}
-	return columns;
+	const rows = await all<{ column_name: string }>(
+		`SELECT column_name FROM information_schema.columns
+		 WHERE table_schema = current_schema() AND table_name = ? ORDER BY ordinal_position`,
+		table
+	);
+	return rows.map((row) => row.column_name);
 }
 
 /** Postgres takes at most 65,535 parameters in one statement. */
