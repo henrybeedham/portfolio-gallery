@@ -1,18 +1,22 @@
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { isAdminSession } from '#lib/server/auth.js';
 import { adminCredentials } from '#lib/server/config.js';
-import { getDb } from '#lib/server/db.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
+import { ready } from '#lib/server/ready.js';
+import { serverless } from '#lib/server/runtime.js';
+import { refreshIfStale } from '#lib/server/snapshot.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
-export const init: ServerInit = () => {
-	getDb();
+export const init: ServerInit = async () => {
+	await ready();
 	adminCredentials();
+	// Catching up on old work only makes sense in a server that keeps running.
+	if (serverless) return;
 	// Videos uploaded before previews existed, or while ffmpeg was missing.
-	queueMissingPreviews();
+	void queueMissingPreviews();
 	// Photos uploaded before the blurred placeholders existed.
-	queueMissingPlaceholders();
+	void queueMissingPlaceholders();
 	// Photos uploaded before the smaller grid thumbnails existed.
 	void backfillSmallThumbnails();
 };
@@ -56,6 +60,9 @@ function gzip(request: Request, response: Response) {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	await ready();
+	await refreshIfStale();
+
 	// No state-changing request may come from another site: forms, JSON and binary requests
 	// (uploads, admin API) alike. This replaces SvelteKit's own check (off in vite.config.ts), which
 	// also refuses forms sent without an Origin header, as browsers that don't send one might; MCP

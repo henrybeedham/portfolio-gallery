@@ -10,7 +10,8 @@
  */
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { all, get, run } from './db.js';
+import { get, run } from './db.js';
+import { configChanged, saveSetting, setting, snapshot, type Snapshot } from './snapshot.js';
 import { getSettings } from './settings.js';
 import { fontCss, fontPreloads, fontsStamp } from './fonts.js';
 import {
@@ -191,23 +192,20 @@ function finish(id: string, parsed: Parsed, source: Theme['source']): Theme | nu
 /* ----------------------------------------------------------------- cache */
 
 interface Cache {
+	from: Snapshot;
 	themes: Theme[];
 	byId: Map<string, Theme>;
 }
 
 let cache: Cache | undefined;
 
-function storedRows() {
-	return all<{ id: string; data: string }>('SELECT id, data FROM themes');
-}
-
-function build(): Cache {
+function build(from: Snapshot): Cache {
 	const raw = new Map<string, { file: ThemeFile; source: Theme['source'] }>();
 	const hidden = new Set(hiddenBuiltIns());
 	for (const [id, file] of builtIns) {
 		if (ID.test(id) && !hidden.has(id)) raw.set(id, { file, source: 'built-in' });
 	}
-	for (const row of storedRows()) {
+	for (const row of from.themes) {
 		try {
 			raw.set(row.id, {
 				file: JSON.parse(row.data),
@@ -238,18 +236,14 @@ function build(): Cache {
 	const themes = [...resolved.values()]
 		.filter((theme): theme is Theme => theme !== null)
 		.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-	return { themes, byId: new Map(themes.map((theme) => [theme.id, theme])) };
+	return { from, themes, byId: new Map(themes.map((theme) => [theme.id, theme])) };
 }
 
+/** The themes, built again whenever the configuration is reloaded (snapshot.ts). */
 function current(): Cache {
-	cache ??= build();
+	const from = snapshot();
+	if (cache?.from !== from) cache = build(from);
 	return cache;
-}
-
-/** Forgets cached themes and pages, after a theme, a font or the database changes. */
-export function resetThemes() {
-	cache = undefined;
-	appearance = undefined;
 }
 
 /* ---------------------------------------------------------------- lookup */
@@ -318,6 +312,7 @@ function appearanceSettings(settings: SiteSettings) {
 }
 
 interface Appearance {
+	from: Snapshot;
 	settings: SiteSettings;
 	version: string;
 	interfaceCss: string;
@@ -330,9 +325,9 @@ let appearance: Appearance | undefined;
 const DENSITY = { compact: 0.7, comfortable: 1, spacious: 1.35 };
 
 function currentAppearance(): Appearance {
+	const from = snapshot();
+	if (appearance?.from === from) return appearance;
 	const settings = getSettings();
-	// Settings are replaced, not changed, when saved, so a new object means new settings.
-	if (appearance?.settings === settings) return appearance;
 	const stamp = fontsStamp();
 	const version = crypto
 		.createHash('sha1')
@@ -354,7 +349,7 @@ function currentAppearance(): Appearance {
 		`--glass:${Math.max(0, Math.min(100, settings.glass)) / 100};` +
 		`--photo-gap:${Math.max(0, Math.min(40, settings.photoGap))}px}`;
 	const fonts = fontPreloads(settings.headingFont, settings.bodyFont);
-	appearance = { settings, version, interfaceCss, fonts, pages: new Map() };
+	appearance = { from, settings, version, interfaceCss, fonts, pages: new Map() };
 	return appearance;
 }
 
@@ -485,8 +480,8 @@ function draftJson(draft: ThemeDraft, order?: number): string {
 }
 
 /** A theme's file as JSON, for exporting. */
-export function themeFileJson(id: string): string | null {
-	const row = get<{ data: string }>('SELECT data FROM themes WHERE id = ?', id);
+export async function themeFileJson(id: string): Promise<string | null> {
+	const row = await get<{ data: string }>('SELECT data FROM themes WHERE id = ?', id);
 	if (row) return row.data;
 	const builtIn = builtIns.get(id);
 	if (!builtIn) return null;
@@ -545,23 +540,22 @@ export function checkDraft(value: unknown): Check<{ draft: ThemeDraft }> {
 }
 
 /** Saves a theme from the editor, as a new theme when `id` is null. Returns its id. */
-export function saveTheme(id: string | null, draft: ThemeDraft): string {
+export async function saveTheme(id: string | null, draft: ThemeDraft): Promise<string> {
 	const existing = id ? current().byId.get(id) : undefined;
 	const themeId = existing ? existing.id : freeThemeId(draft.name);
 	const order = existing && existing.source !== 'built-in' ? existing.order : undefined;
-	run(
+	await run(
 		`INSERT INTO themes (id, data) VALUES (?, ?)
-		 ON CONFLICT(id) DO UPDATE SET data = excluded.data,
-		   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+		 ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = iso_now()`,
 		themeId,
 		draftJson(draft, order === 100 ? undefined : order)
 	);
-	resetThemes();
+	await configChanged();
 	return themeId;
 }
 
 /** Copies a theme under a new name. Returns the copy's id. */
-export function duplicateTheme(id: string): string | null {
+export async function duplicateTheme(id: string): Promise<string | null> {
 	const draft = themeDraft(id);
 	if (!draft) return null;
 	return saveTheme(null, { ...draft, name: `${draft.name} Copy`.slice(0, 40) });
@@ -598,23 +592,22 @@ export function checkThemeFile(text: string): Check<{ file: ThemeFile }> {
 }
 
 /** Saves an imported file as it is. An existing theme with the same id is replaced. */
-export function importTheme(id: string, text: string) {
-	run(
+export async function importTheme(id: string, text: string) {
+	await run(
 		`INSERT INTO themes (id, data) VALUES (?, ?)
-		 ON CONFLICT(id) DO UPDATE SET data = excluded.data,
-		   updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
+		 ON CONFLICT (id) DO UPDATE SET data = excluded.data, updated_at = iso_now()`,
 		id,
 		text
 	);
-	resetThemes();
+	await configChanged();
 }
 
 /** Deletes a theme made or imported here. A built-in theme it replaced comes back. */
 /** Built-in themes the owner has deleted. They stay in the app and can be restored. */
 export function hiddenBuiltIns(): string[] {
-	const row = get<{ value: string }>(`SELECT value FROM settings WHERE key = 'hidden-themes'`);
+	const value = setting('hidden-themes');
 	try {
-		const ids = row ? JSON.parse(row.value) : [];
+		const ids = value ? JSON.parse(value) : [];
 		return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string' && builtIns.has(id)) : [];
 	} catch {
 		return [];
@@ -622,17 +615,12 @@ export function hiddenBuiltIns(): string[] {
 }
 
 function setHiddenBuiltIns(ids: string[]) {
-	run(
-		`INSERT INTO settings (key, value) VALUES ('hidden-themes', ?)
-		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-		JSON.stringify([...new Set(ids)])
-	);
-	resetThemes();
+	return saveSetting('hidden-themes', JSON.stringify([...new Set(ids)]));
 }
 
 /** Brings back every deleted built-in theme. */
-export function restoreBuiltIns() {
-	setHiddenBuiltIns([]);
+export async function restoreBuiltIns() {
+	await setHiddenBuiltIns([]);
 }
 
 type DeleteResult = 'deleted' | 'not-found' | 'last';
@@ -641,16 +629,16 @@ type DeleteResult = 'deleted' | 'not-found' | 'last';
  * Deletes a theme. One made or imported here is removed (a built-in theme it replaced comes back);
  * a built-in theme is hidden until restored. The last remaining theme can't be deleted.
  */
-export function deleteTheme(id: string): DeleteResult {
+export async function deleteTheme(id: string): Promise<DeleteResult> {
 	const theme = current().byId.get(id);
 	if (!theme) return 'not-found';
 	if (current().themes.length <= 1 && theme.source !== 'replaced') return 'last';
 	if (theme.source === 'built-in') {
-		setHiddenBuiltIns([...hiddenBuiltIns(), id]);
+		await setHiddenBuiltIns([...hiddenBuiltIns(), id]);
 		return 'deleted';
 	}
-	run('DELETE FROM themes WHERE id = ?', id);
-	resetThemes();
+	await run('DELETE FROM themes WHERE id = ?', id);
+	await configChanged();
 	return 'deleted';
 }
 

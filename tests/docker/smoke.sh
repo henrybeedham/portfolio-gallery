@@ -61,7 +61,7 @@ echo "✓ ffmpeg and ffprobe"
 
 uid="$(docker exec "$NAME" sh -c 'stat -c %u /proc/1')"
 [ "$uid" != "0" ] || fail "the server runs as root"
-docker exec "$NAME" test -f /data/gallery.db || fail "the database isn't in /data"
+docker exec "$NAME" test -f /data/postgres/PG_VERSION || fail "the database isn't in /data"
 echo "✓ runs as uid $uid, data in /data"
 
 docker stop -t 15 "$NAME" >/dev/null

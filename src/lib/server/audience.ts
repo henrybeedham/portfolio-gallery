@@ -36,10 +36,14 @@ export interface Share {
 /** `album` is an album id, 0 for the homepage, or 'albums' for every album together. */
 type Page = number | 'albums';
 
-function breakdown(range: Pick<Range, 'from' | 'to'>, page: Page, dimension: 'source' | 'device') {
+async function breakdown(
+	range: Pick<Range, 'from' | 'to'>,
+	page: Page,
+	dimension: 'source' | 'device'
+) {
 	const where = page === 'albums' ? 'album_id > 0' : 'album_id = ?';
 	const params = page === 'albums' ? [] : [page];
-	const rows = all<{ value: string; views: number }>(
+	const rows = await all<{ value: string; views: number }>(
 		`SELECT value, SUM(views) AS views FROM traffic_daily
 		 WHERE ${where} AND dimension = ? AND day BETWEEN ? AND ?
 		 GROUP BY value ORDER BY views DESC, value`,
@@ -67,31 +71,35 @@ function breakdown(range: Pick<Range, 'from' | 'to'>, page: Page, dimension: 'so
 }
 
 /** Where visits came from and on what device, for one album, the homepage or all albums. */
-export function traffic(range: Pick<Range, 'from' | 'to'>, page: Page) {
-	return { sources: breakdown(range, page, 'source'), devices: breakdown(range, page, 'device') };
+export async function traffic(range: Pick<Range, 'from' | 'to'>, page: Page) {
+	return {
+		sources: await breakdown(range, page, 'source'),
+		devices: await breakdown(range, page, 'device')
+	};
 }
 
 /** When sources and devices began to be recorded, if they have. */
-function trafficSince(): string | null {
-	return get<{ first: string | null }>('SELECT MIN(day) AS first FROM traffic_daily')!.first;
+async function trafficSince(): Promise<string | null> {
+	return (await get<{ first: string | null }>('SELECT MIN(day) AS first FROM traffic_daily'))!
+		.first;
 }
 
 /* ------------------------------------------------------------- portfolio */
 
 /** Homepage views per month and how many enquiries came in, for the period. */
-function portfolio(range: Range) {
-	const views = get<{ n: number }>(
+async function portfolio(range: Range) {
+	const views = (await get<{ n: number }>(
 		`SELECT COALESCE(SUM(views), 0) AS n FROM traffic_daily
 		 WHERE album_id = 0 AND dimension = 'device' AND day BETWEEN ? AND ?`,
 		range.from,
 		range.to
-	)!.n;
-	const enquiries = get<{ n: number }>(
+	))!.n;
+	const enquiries = (await get<{ n: number }>(
 		`SELECT COUNT(*) AS n FROM enquiries WHERE substr(created_at, 1, 10) BETWEEN ? AND ?`,
 		range.from,
 		range.to
-	)!.n;
-	const byMonth = all<{ month: string; views: number }>(
+	))!.n;
+	const byMonth = await all<{ month: string; views: number }>(
 		`SELECT substr(day, 1, 7) AS month, SUM(views) AS views FROM traffic_daily
 		 WHERE album_id = 0 AND dimension = 'device' AND day BETWEEN ? AND ?
 		 GROUP BY month ORDER BY month`,
@@ -99,11 +107,13 @@ function portfolio(range: Range) {
 		range.to
 	);
 	const enquiriesByMonth = new Map(
-		all<{ month: string; n: number }>(
-			`SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS n FROM enquiries
+		(
+			await all<{ month: string; n: number }>(
+				`SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS n FROM enquiries
 			 WHERE substr(created_at, 1, 10) BETWEEN ? AND ? GROUP BY month`,
-			range.from,
-			range.to
+				range.from,
+				range.to
+			)
 		).map((row) => [row.month, row.n])
 	);
 	return {
@@ -116,7 +126,7 @@ function portfolio(range: Range) {
 			views: row.views,
 			enquiries: enquiriesByMonth.get(row.month) ?? 0
 		})),
-		...traffic(range, 0)
+		...(await traffic(range, 0))
 	};
 }
 
@@ -138,9 +148,9 @@ export interface FavouritePhoto {
  * The photos opened in the viewer most, then downloaded most: all-time counts, since photos are
  * only counted as a total. `albumId` limits it to one album.
  */
-export function favouritePhotos(limit = 12, albumId?: number): FavouritePhoto[] {
+export async function favouritePhotos(limit = 12, albumId?: number): Promise<FavouritePhoto[]> {
 	return all<FavouritePhoto>(
-		`SELECT p.id, p.key, p.version AS v, p.original_name AS name, a.id AS albumId, a.title AS albumTitle,
+		`SELECT p.id, p.key, p.version AS v, p.original_name AS name, a.id AS "albumId", a.title AS "albumTitle",
 			p.opens, p.downloads
 		 FROM photos p JOIN albums a ON a.id = p.album_id
 		 WHERE (p.opens > 0 OR p.downloads > 0) ${albumId ? 'AND a.id = ?' : ''}
@@ -180,13 +190,13 @@ export interface UnopenedGallery {
  * Galleries published a few days ago (within the last two months) that nobody has opened yet, and
  * that are still available. For the dashboard's “Needs attention”.
  */
-export function unopenedGalleries(waitDays = 3): UnopenedGallery[] {
+export async function unopenedGalleries(waitDays = 3): Promise<UnopenedGallery[]> {
 	const today = todayIso();
 	return all<UnopenedGallery>(
-		`SELECT id, title, slug, published_at AS publishedAt, expires_at AS expiresAt FROM albums
+		`SELECT id, title, slug, published_at AS "publishedAt", expires_at AS "expiresAt" FROM albums
 		 WHERE is_public = 1 AND first_viewed_at IS NULL AND published_at IS NOT NULL
 			AND substr(published_at, 1, 10) BETWEEN ? AND ?
-			AND (expires_at IS NULL OR expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+			AND (expires_at IS NULL OR expires_at > iso_now())
 		 ORDER BY published_at`,
 		addDays(today, -60),
 		addDays(today, -waitDays)
@@ -197,8 +207,8 @@ export function unopenedGalleries(waitDays = 3): UnopenedGallery[] {
  * For galleries published in the period: how long until they were first opened and first
  * downloaded from, how many have been opened, and the share of visits that downloaded something.
  */
-function delivery(range: Range) {
-	const albums = all<{
+async function delivery(range: Range) {
+	const albums = await all<{
 		id: number;
 		title: string;
 		published: string;
@@ -217,12 +227,12 @@ function delivery(range: Range) {
 	const toDownload = albums
 		.filter((album) => album.downloaded)
 		.map((album) => hoursBetween(album.published, album.downloaded!));
-	const visits = get<{ views: number; downloaders: number }>(
+	const visits = (await get<{ views: number; downloaders: number }>(
 		`SELECT COALESCE(SUM(views), 0) AS views, COALESCE(SUM(downloaders), 0) AS downloaders
 		 FROM album_daily_stats WHERE day BETWEEN ? AND ?`,
 		range.from,
 		range.to
-	)!;
+	))!;
 	const round = (value: number | null) => (value === null ? null : Math.round(value * 10) / 10);
 	return {
 		published: albums.length,
@@ -237,16 +247,20 @@ function delivery(range: Range) {
 				? Math.round((Math.min(visits.downloaders, visits.views) / visits.views) * 1000) / 10
 				: null,
 		/** Downloads only began to be tied to visits with these analytics. */
-		downloadRateSince: get<{ first: string | null }>(
+		downloadRateSince: (await get<{ first: string | null }>(
 			'SELECT MIN(day) AS first FROM album_daily_stats WHERE downloaders > 0'
-		)!.first,
-		unopened: unopenedGalleries()
+		))!.first,
+		unopened: await unopenedGalleries()
 	};
 }
 
 /** One album's publishing and first visits, sources and devices (all time) and favourite photos. */
-export function albumAudience(albumId: number) {
-	const row = get<{ published: string | null; viewed: string | null; downloaded: string | null }>(
+export async function albumAudience(albumId: number) {
+	const row = await get<{
+		published: string | null;
+		viewed: string | null;
+		downloaded: string | null;
+	}>(
 		`SELECT published_at AS published, first_viewed_at AS viewed, first_download_at AS downloaded
 		 FROM albums WHERE id = ?`,
 		albumId
@@ -260,18 +274,18 @@ export function albumAudience(albumId: number) {
 		firstDownloadAt: row?.downloaded ?? null,
 		hoursToView: after(row?.viewed),
 		hoursToDownload: after(row?.downloaded),
-		...traffic(all, albumId),
-		favourites: favouritePhotos(6, albumId)
+		...(await traffic(all, albumId)),
+		favourites: await favouritePhotos(6, albumId)
 	};
 }
 
 /** Everything on the analytics page about visitors, for the period. */
-export function audience(range: Range) {
+export async function audience(range: Range) {
 	return {
-		trafficSince: trafficSince(),
-		galleries: traffic(range, 'albums'),
-		portfolio: portfolio(range),
-		delivery: delivery(range),
-		favourites: favouritePhotos(12)
+		trafficSince: await trafficSince(),
+		galleries: await traffic(range, 'albums'),
+		portfolio: await portfolio(range),
+		delivery: await delivery(range),
+		favourites: await favouritePhotos(12)
 	};
 }

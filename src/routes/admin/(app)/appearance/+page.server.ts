@@ -8,7 +8,7 @@ import { plural } from '#lib/utils.js';
 import type { PageServerLoad } from './$types';
 
 /** What uses each theme (the site, the admin, new invoices, albums), so deleting one can say. */
-function themesInUse() {
+async function themesInUse() {
 	const settings = getSettings();
 	const uses: Record<string, string[]> = {};
 	const add = (id: string, use: string) => (uses[id] ??= []).push(use);
@@ -16,7 +16,7 @@ function themesInUse() {
 	if (hasTheme(settings.adminTheme)) add(settings.adminTheme, 'the admin');
 	add(getTheme(getInvoiceSettings().style).id, 'new invoices');
 	if (hasTheme(settings.defaultAlbumTheme)) add(settings.defaultAlbumTheme, 'new albums');
-	for (const [id, count] of albumThemeCounts()) {
+	for (const [id, count] of await albumThemeCounts()) {
 		if (hasTheme(id)) add(id, plural(count, 'album'));
 	}
 	return Object.fromEntries(
@@ -27,7 +27,7 @@ function themesInUse() {
 	);
 }
 
-export const load: PageServerLoad = ({ locals, depends }) => {
+export const load: PageServerLoad = async ({ locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:appearance');
 	const settings = getSettings();
@@ -49,6 +49,6 @@ export const load: PageServerLoad = ({ locals, depends }) => {
 		hiddenBuiltIns: hiddenBuiltIns().length,
 		themes: themeSummaries(),
 		fonts: listFonts(),
-		inUse: themesInUse()
+		inUse: await themesInUse()
 	};
 };

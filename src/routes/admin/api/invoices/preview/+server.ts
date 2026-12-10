@@ -8,7 +8,7 @@ import type { RequestHandler } from './$types';
 /** Renders unsaved changes from the invoice editor and returns a URL for the live preview. */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	requireAdmin(locals);
-	const result = parseInvoice(await request.json().catch(() => null));
+	const result = await parseInvoice(await request.json().catch(() => null));
 	if (!result.ok) error(400, result.error);
 	const pdf = await renderInvoicePdf({
 		...result.input,

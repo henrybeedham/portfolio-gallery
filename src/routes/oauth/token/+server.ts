@@ -18,7 +18,7 @@ export const POST: RequestHandler = async (event) => {
 	} else {
 		params = new URLSearchParams(await event.request.text());
 	}
-	const result = exchangeCode(params);
+	const result = await exchangeCode(params);
 	const headers = { 'cache-control': 'no-store' };
 	if (!result.ok) {
 		return corsJson(

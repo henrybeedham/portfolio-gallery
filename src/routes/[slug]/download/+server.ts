@@ -18,9 +18,9 @@ function parseIds(value: unknown): number[] | null {
  * The whole album. When its photos are split between sections, each section's photos go in a
  * folder named after it, and photos without a section stay at the top level.
  */
-function wholeAlbum(albumId: number) {
-	const rows = photosForAlbum(albumId);
-	const sections = albumSections(albumId);
+async function wholeAlbum(albumId: number) {
+	const rows = await photosForAlbum(albumId);
+	const sections = await albumSections(albumId);
 	// Everything in one section (or none) is laid out flat, as if there were no sections.
 	if (new Set(rows.map((row) => row.section_id ?? null)).size < 2) {
 		return { rows, folder: undefined };
@@ -39,19 +39,19 @@ function wholeAlbum(albumId: number) {
 /** One section of the album, as its own ZIP. */
 async function respondSection(event: RequestEvent, sectionParam: string) {
 	const { params, cookies, locals, url } = event;
-	const album = getAlbumBySlug(params.slug!);
+	const album = await getAlbumBySlug(params.slug!);
 	if (!album) error(404, 'Gallery not found');
 	if (albumAccess(album, { cookies, isAdmin: locals.isAdmin }) !== 'ok') {
 		error(403, 'This gallery is not available');
 	}
-	const section = getSection(album.id, Math.floor(Number(sectionParam)));
+	const section = await getSection(album.id, Math.floor(Number(sectionParam)));
 	if (!section) error(404, 'Section not found');
 
-	const rows = photosForAlbum(album.id).filter((row) => row.section_id === section.id);
+	const rows = (await photosForAlbum(album.id)).filter((row) => row.section_id === section.id);
 	if (!rows.length) error(404, 'There are no photos to download');
 
 	if (!locals.isAdmin && !isContinuation(event.request)) {
-		recordZipDownload(
+		await recordZipDownload(
 			album,
 			rows.map((row) => row.id),
 			url.origin,
@@ -68,20 +68,20 @@ async function respondSection(event: RequestEvent, sectionParam: string) {
 
 async function respond(event: RequestEvent, ids: number[] | null) {
 	const { params, cookies, locals, url } = event;
-	const album = getAlbumBySlug(params.slug!);
+	const album = await getAlbumBySlug(params.slug!);
 	if (!album) error(404, 'Gallery not found');
 	if (albumAccess(album, { cookies, isAdmin: locals.isAdmin }) !== 'ok') {
 		error(403, 'This gallery is not available');
 	}
 
 	const { rows, folder } = ids
-		? { rows: photosForAlbum(album.id, ids), folder: undefined }
-		: wholeAlbum(album.id);
+		? { rows: await photosForAlbum(album.id, ids), folder: undefined }
+		: await wholeAlbum(album.id);
 	if (!rows.length) error(404, 'There are no photos to download');
 
 	// A resumed download is the same download, so it isn't counted again.
 	if (!locals.isAdmin && !isContinuation(event.request)) {
-		recordZipDownload(
+		await recordZipDownload(
 			album,
 			ids ? rows.map((row) => row.id) : null,
 			url.origin,

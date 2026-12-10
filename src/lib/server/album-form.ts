@@ -35,7 +35,7 @@ function checkbox(data: FormData, name: string) {
 }
 
 /** Parses and validates the album form for both creation and editing. */
-export function parseAlbumForm(data: FormData, existing?: Album): AlbumFormResult {
+export async function parseAlbumForm(data: FormData, existing?: Album): Promise<AlbumFormResult> {
 	const settings = getSettings();
 	const str = (name: string) => String(data.get(name) ?? '').trim();
 
@@ -79,7 +79,7 @@ export function parseAlbumForm(data: FormData, existing?: Album): AlbumFormResul
 	});
 
 	if (!title) return fail('Please give the album a title.', 'title');
-	const slugError = validateSlug(slug, existing?.id);
+	const slugError = await validateSlug(slug, existing?.id);
 	if (slugError) return fail(slugError, 'slug');
 
 	let passwordHash: string | null = null;

@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async (event) => {
 	if (!event.locals.isAdmin) {
 		const body = await event.request.json().catch(() => ({}));
-		recordView(null, visitOf(event, body ?? {}));
+		await recordView(null, visitOf(event, body ?? {}));
 	}
 	return new Response(null, { status: 204 });
 };

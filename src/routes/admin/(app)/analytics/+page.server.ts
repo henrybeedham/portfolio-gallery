@@ -4,7 +4,7 @@ import { jobInsights } from '#lib/server/job-insights.js';
 import { customRange, insights, PRESETS, rangeFor, type Preset } from '#lib/server/insights.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	requireAdmin(locals);
 	// ?from=YYYY-MM-DD&to=YYYY-MM-DD for a custom range, otherwise ?period=<preset>.
 	const from = url.searchParams.get('from');
@@ -12,11 +12,13 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	const requested = url.searchParams.get('period') as Preset;
 	const range =
 		(from && to ? customRange(from, to) : null) ??
-		rangeFor(PRESETS.includes(requested) ? requested : 'academic');
+		(await rangeFor(PRESETS.includes(requested) ? requested : 'academic'));
 	return {
-		insights: insights(range),
-		audience: audience(range),
-		business: jobInsights(range),
-		presets: PRESETS.map((id) => ({ id, label: rangeFor(id).label }))
+		insights: await insights(range),
+		audience: await audience(range),
+		business: await jobInsights(range),
+		presets: await Promise.all(
+			PRESETS.map(async (id) => ({ id, label: (await rangeFor(id)).label }))
+		)
 	};
 };

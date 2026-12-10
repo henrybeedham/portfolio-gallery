@@ -7,11 +7,13 @@ from the owner's side, and `DESIGN.md` before any UI work.
 
 A self-hosted photography site for one photographer. It has a public portfolio, private client
 galleries (password, expiry and downloads), and an admin area that also handles jobs, PDF invoices
-and analytics. It runs as one Node process with SQLite and is deployed as a single Docker container.
+and analytics. It runs as one Node process with Postgres (a server, or PGlite embedded in `DATA_DIR`)
+and is deployed as a Docker container, with Compose running Postgres beside it.
 
 ## Commands
 
-Bun is the package manager. Node (22.17 or later, for `node:sqlite`) runs the build and the server.
+Bun is the package manager. Node (22.17 or later; the SQLite importer uses `node:sqlite`) runs the
+build and the server.
 
 ```sh
 bun install
@@ -20,6 +22,7 @@ bun run check      # svelte-kit sync + svelte-check (types and Svelte warnings);
 bun run lint       # prettier --check .
 bun run format     # prettier --write . (also sorts Tailwind classes)
 bun run ui:add tabs  # add shadcn-svelte components to src/lib/components/ui (see Components)
+bun run db:generate  # after changing src/lib/server/schema.ts: writes the next migration to drizzle/
 bun run build && bun run start   # production build, served by server.js on :3000
 bun run test                     # unit tests (Vitest), about two seconds
 bun run test:integration         # HTTP tests against the production build (build first)
@@ -42,11 +45,13 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 ## Tests
 
 - **Unit** (`tests/unit`, Vitest through the SvelteKit plugin, so `$app/env` resolves). Each file
-  gets its own empty `DATA_DIR` and database (`tests/unit/setup.ts`), so server modules are tested
-  for real against SQLite. Builders for albums, photos (generated with sharp in
+  gets its own empty `DATA_DIR` and an in-memory PGlite database (`tests/unit/setup.ts`, which
+  awaits `ready()` before the file is collected), so server modules are tested for real against
+  Postgres. Builders for albums, photos (generated with sharp in
   `tests/fixtures/images.ts`, no binary fixtures), jobs and invoices are in `tests/unit/helpers.ts`.
 - **Integration** (`tests/integration`): one `node server.js` on a throwaway `DATA_DIR`
-  (`tests/server.ts`), driven over HTTP by `client.ts`. Each `Client` sends its own
+  (`tests/server.ts`) with the embedded database, or the Postgres in `TEST_DATABASE_URL` (CI runs
+  both), driven over HTTP by `client.ts`. Each `Client` sends its own
   `X-Forwarded-For`, so the per-address rate limits don't trip between tests. The video tests need
   ffmpeg and are skipped without it.
 - **Browser** (`tests/e2e`, Playwright): the admin in desktop Chromium, the public site in desktop
@@ -231,29 +236,54 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 ## Data
 
 - **`DATA_DIR`** (default `./data`) holds:
-  - `gallery.db`
+  - `postgres/` (the embedded database, when `DATABASE_URL` isn't set)
   - `photos/{originals,thumbs,medium}/<first two chars of key>/…`
   - `site/` (the hero image)
   - `tmp/` (including unfinished uploads, `upload-<id>.part`, removed after a day)
   - `backups/` (database backups)
-  - `themes/` only on installs from before themes moved into the database (migration 25 imported
-    them; nothing reads the folder any more)
+  - `gallery.db` only on installs from the SQLite version (imported once; see below)
+  - `themes/` only on installs from before themes moved into the database (nothing reads it)
   - the generated `.session-secret`, `.admin-password` and `.vapid-key.json`
-- **Database.** It uses `node:sqlite`, which is synchronous. Use the helpers in `db.ts`: `run`,
-  `get`, `all`, `transaction` (nested calls join the outer one) and `placeholders(n)`.
-  Booleans are stored as 0/1, `undefined` becomes `NULL`, and columns are snake_case, mapped to
-  camelCase types in each module.
-- **Migrations.** A new database is created from `BASELINE` in `db.ts` (schema version 18, which
-  the first 18 migrations were folded into). Changes since then are the `MIGRATIONS` array, applied
-  in order and tracked by `PRAGMA user_version`, each in its own transaction. Add a new entry at the
-  end; never edit or reorder existing ones, and don't edit `BASELINE` either. An entry is SQL, or a
-  function given the raw `DatabaseSync` for data conversions (it can't use the `db.ts` helpers,
-  which open the database themselves). A database or backup older than the baseline is refused.
-- **Backups** (`backups.ts`, `backup-files.ts`). `db.ts` saves a `VACUUM INTO` copy to `backups/`
-  before migrating, and whenever the app version (`$app/env`) differs from the `'app-version'`
-  settings row, i.e. after every deploy. Ten automatic backups are kept; ones made by hand stay until
-  deleted. A restore backs up first, swaps the file through `replaceDatabase` and resets the settings
-  caches. Photos are only in the streamed **Download Everything** ZIP, which is never stored.
+- **Database** (`db.ts`). Postgres through `pg` when `DATABASE_URL` (or `POSTGRES_URL`) is set,
+  otherwise PGlite in `DATA_DIR/postgres` (`memory://` in unit tests). Everything is async: use
+  `run`, `get`, `all`, `insert` (adds `RETURNING id` and returns it), `transaction` and
+  `placeholders(n)`, with `?` placeholders (turned into `$1`…). `transaction(async () => …)`
+  carries its connection through AsyncLocalStorage, so every query inside it, however deep, joins
+  it. Booleans are stored as 0/1 integers, `undefined` becomes `NULL`, counts and sums come back as
+  numbers, and columns are snake_case, mapped to camelCase types in each module. `orm()` gives
+  Drizzle's query builder for new code. Postgres differs from the SQLite this used to be in ways
+  that bite:
+  - an empty `IN ()` is a syntax error (`placeholders(0)` gives `NULL`; never use it with NOT IN);
+  - flags must be compared (`WHERE is_public = 1`, not `WHERE is_public`);
+  - `ON CONFLICT … DO UPDATE SET views = views + 1` is ambiguous: qualify it
+    (`album_daily_stats.views`);
+  - unquoted aliases are folded to lower case, so camelCase ones need quotes (`AS "albumId"`);
+  - NULLs sort last ascending (add `NULLS FIRST` where it matters), `LIKE` is case-sensitive
+    (`lower()`), and a bare `?` whose type can't be inferred needs a cast (`?::int`).
+  - Times are `iso_now()` (a SQL function from the first migration), not `strftime`.
+- **Schema and migrations.** `schema.ts` is the schema in Drizzle's terms. Change it, then
+  `bun run db:generate` writes the next SQL migration to `drizzle/`; never edit or reorder ones that
+  have shipped. Hand-written SQL can be added to a generated file (the first defines `iso_now()`).
+  The migrations are bundled with `import.meta.glob` and applied in order when the database opens,
+  under an advisory lock, tracked in `schema_migrations`.
+- **Startup** (`ready.ts`, awaited by the handle hook and `init`): open and migrate the database,
+  import `DATA_DIR/gallery.db` from the SQLite version if the database is empty
+  (`legacy/import.ts`), load the configuration, and back up after a new app version.
+- **Configuration snapshot** (`snapshot.ts`). Every `settings` row, the stored themes and the
+  uploaded fonts' details are loaded once and kept in memory, so `getSettings()`, the theme and font
+  lookups stay synchronous. Change them with `saveSetting(key, value)`, or write to the database and
+  call `configChanged()`, which reloads it and bumps the `revision` row that other server instances
+  check every few seconds (`refreshIfStale`, serverless only).
+- **Backups** (`backups.ts`, `data-export.ts`). A backup is every table as gzipped JSON
+  (`exportData`/`importData`), so it restores into any Postgres; columns are matched by name, so
+  one from an earlier schema loads too. One is saved before migrations change existing data, and
+  after each new app version (the `'app-version'` row). Ten automatic backups are kept; ones made
+  by hand or uploaded stay until deleted. A restore backs up first. `.db` files from the SQLite
+  version restore through the importer. Photos are only in the streamed **Download Everything**
+  ZIP, which is never stored.
+- **The SQLite version** (`legacy/`). `sqlite-schema.ts` keeps its old baseline and migrations,
+  frozen, to bring an old database up to its last version (28) on a copy before importing it.
+  Rows that break foreign keys (which SQLite let through) are dropped on the way.
 - **Site settings.**
   - They're stored as one JSON row (`settings.key = 'site'`) and cached in `settings.ts`.
   - Unknown keys are dropped when read, so a new setting needs adding to both `defaultSettings`

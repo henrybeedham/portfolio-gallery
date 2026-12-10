@@ -5,7 +5,7 @@
  */
 import type { ClashJob } from '#lib/job-clash.js';
 import { deliverJobsForAlbum } from './delivery.js';
-import { all, get, placeholders, run } from './db.js';
+import { all, get, placeholders, run, insert } from './db.js';
 import type {
 	AlbumRef,
 	Booking,
@@ -79,13 +79,13 @@ function invoiceShares(total: number, jobs: { id: number; status: string }[]) {
 	);
 }
 
-function hydrate(rows: BookingRow[]): Booking[] {
+async function hydrate(rows: BookingRow[]): Promise<Booking[]> {
 	if (!rows.length) return [];
 	const ids = rows.map((row) => row.id);
 	const today = todayIso();
 	const now = nowLocal();
 
-	const invoiceRows = all<{
+	const invoiceRows = await all<{
 		id: number;
 		number: string;
 		total: number;
@@ -102,11 +102,11 @@ function hydrate(rows: BookingRow[]): Booking[] {
 
 	// Every job on those invoices, including ones outside `rows`, so shares don't depend on the query.
 	const links = new Map<number, (JobRef & { status: string })[]>();
-	for (const link of all<JobRef & { invoice_id: number; status: string }>(
+	for (const link of await all<JobRef & { invoice_id: number; status: string }>(
 		`SELECT l.invoice_id, b.id, b.title, b.status
 		 FROM invoice_bookings l JOIN bookings b ON b.id = l.booking_id
 		 WHERE l.invoice_id IN (${placeholders(invoiceRows.length)})
-		 ORDER BY b.starts_at, b.id`,
+		 ORDER BY b.starts_at NULLS FIRST, b.id`,
 		...invoiceRows.map((invoice) => invoice.id)
 	)) {
 		const job = { id: link.id, title: link.title, status: link.status };
@@ -141,7 +141,7 @@ function hydrate(rows: BookingRow[]): Booking[] {
 	}
 
 	const albums = new Map<number, AlbumRef[]>();
-	for (const album of all<AlbumRef & { booking_id: number }>(
+	for (const album of await all<AlbumRef & { booking_id: number }>(
 		`SELECT ba.booking_id, a.id, a.title, a.slug FROM booking_albums ba
 		 JOIN albums a ON a.id = ba.album_id
 		 WHERE ba.booking_id IN (${placeholders(ids.length)}) ORDER BY a.created_at`,
@@ -180,19 +180,19 @@ function hydrate(rows: BookingRow[]): Booking[] {
 }
 
 /** In date order, earliest first; undated jobs last. */
-export function listBookings(): Booking[] {
-	return hydrate(all<BookingRow>(SELECT)).sort((a, b) =>
+export async function listBookings(): Promise<Booking[]> {
+	return (await hydrate(await all<BookingRow>(SELECT))).sort((a, b) =>
 		(a.startsAt ?? '9999').localeCompare(b.startsAt ?? '9999')
 	);
 }
 
-export function getBooking(id: number): Booking | undefined {
-	return hydrate(all<BookingRow>(`${SELECT} WHERE b.id = ?`, id))[0];
+export async function getBooking(id: number): Promise<Booking | undefined> {
+	return (await hydrate(await all<BookingRow>(`${SELECT} WHERE b.id = ?`, id)))[0];
 }
 
-export function bookingsForAlbum(albumId: number): Booking[] {
+export async function bookingsForAlbum(albumId: number): Promise<Booking[]> {
 	return hydrate(
-		all<BookingRow>(
+		await all<BookingRow>(
 			`${SELECT} WHERE b.id IN (SELECT booking_id FROM booking_albums WHERE album_id = ?)`,
 			albumId
 		)
@@ -211,8 +211,8 @@ export interface BookingInput {
 	notes: string;
 }
 
-export function createBooking(input: BookingInput): number {
-	return run(
+export async function createBooking(input: BookingInput): Promise<number> {
+	return await insert(
 		`INSERT INTO bookings (title, client, billing_address_id, location, starts_at, ends_at, status,
 			delivered, notes)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -225,14 +225,14 @@ export function createBooking(input: BookingInput): number {
 		input.status,
 		input.delivered,
 		input.notes
-	).lastInsertRowid;
+	);
 }
 
-export function updateBooking(id: number, input: BookingInput) {
-	run(
+export async function updateBooking(id: number, input: BookingInput) {
+	await run(
 		`UPDATE bookings SET title = ?, client = ?, billing_address_id = ?, location = ?, starts_at = ?,
 			ends_at = ?, status = ?, delivered = ?, notes = ?,
-			updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+			updated_at = iso_now()
 		 WHERE id = ?`,
 		input.title,
 		input.client,
@@ -249,53 +249,53 @@ export function updateBooking(id: number, input: BookingInput) {
 
 export type BookingFlag = 'delivered';
 
-export function setBookingFlag(id: number, flag: BookingFlag, value: boolean) {
+export async function setBookingFlag(id: number, flag: BookingFlag, value: boolean) {
 	const column = { delivered: 'delivered' }[flag];
-	run(
-		`UPDATE bookings SET ${column} = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
-		value,
-		id
-	);
+	await run(`UPDATE bookings SET ${column} = ?, updated_at = iso_now() WHERE id = ?`, value, id);
 }
 
 /** Invoices stay, unlinked from the job. */
-export function deleteBooking(id: number) {
-	run('DELETE FROM bookings WHERE id = ?', id);
+export async function deleteBooking(id: number) {
+	await run('DELETE FROM bookings WHERE id = ?', id);
 }
 
-export function linkAlbum(bookingId: number, albumId: number) {
-	run(
-		'INSERT OR IGNORE INTO booking_albums (booking_id, album_id) VALUES (?, ?)',
+export async function linkAlbum(bookingId: number, albumId: number) {
+	await run(
+		'INSERT INTO booking_albums (booking_id, album_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
 		bookingId,
 		albumId
 	);
-	deliverJobsForAlbum(albumId);
+	await deliverJobsForAlbum(albumId);
 }
 
-export function unlinkAlbum(bookingId: number, albumId: number) {
-	run('DELETE FROM booking_albums WHERE booking_id = ? AND album_id = ?', bookingId, albumId);
+export async function unlinkAlbum(bookingId: number, albumId: number) {
+	await run('DELETE FROM booking_albums WHERE booking_id = ? AND album_id = ?', bookingId, albumId);
 }
 
-export function linkInvoice(bookingId: number, invoiceId: number) {
-	run(
-		'INSERT OR IGNORE INTO invoice_bookings (invoice_id, booking_id) VALUES (?, ?)',
+export async function linkInvoice(bookingId: number, invoiceId: number) {
+	await run(
+		'INSERT INTO invoice_bookings (invoice_id, booking_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
 		invoiceId,
 		bookingId
 	);
 }
 
-export function unlinkInvoice(bookingId: number, invoiceId: number) {
-	run('DELETE FROM invoice_bookings WHERE invoice_id = ? AND booking_id = ?', invoiceId, bookingId);
+export async function unlinkInvoice(bookingId: number, invoiceId: number) {
+	await run(
+		'DELETE FROM invoice_bookings WHERE invoice_id = ? AND booking_id = ?',
+		invoiceId,
+		bookingId
+	);
 }
 
 /** Every album, newest first, for the “link an album” pickers. */
-export function albumOptions(): AlbumRef[] {
+export async function albumOptions(): Promise<AlbumRef[]> {
 	return all<AlbumRef>('SELECT id, title, slug FROM albums ORDER BY created_at DESC, id DESC');
 }
 
 /** Jobs for the invoice editor's picker: upcoming first, then past jobs, most recent first. */
-export function bookingOptions() {
-	const bookings = listBookings();
+export async function bookingOptions() {
+	const bookings = await listBookings();
 	const upcoming = bookings.filter((booking) => booking.upcoming);
 	const past = bookings.filter((booking) => !booking.upcoming).reverse();
 	return [...upcoming, ...past].map((booking) => ({
@@ -310,15 +310,17 @@ export function bookingOptions() {
 }
 
 /** Every dated, non-cancelled job, for the clash warnings on the job form. */
-export function clashCandidates(): ClashJob[] {
-	return all<{
-		id: number;
-		title: string;
-		starts_at: string;
-		ends_at: string | null;
-		status: BookingStatus;
-	}>(
-		"SELECT id, title, starts_at, ends_at, status FROM bookings WHERE starts_at IS NOT NULL AND status != 'cancelled'"
+export async function clashCandidates(): Promise<ClashJob[]> {
+	return (
+		await all<{
+			id: number;
+			title: string;
+			starts_at: string;
+			ends_at: string | null;
+			status: BookingStatus;
+		}>(
+			"SELECT id, title, starts_at, ends_at, status FROM bookings WHERE starts_at IS NOT NULL AND status != 'cancelled'"
+		)
 	).map((row) => ({
 		id: row.id,
 		title: row.title,
@@ -332,8 +334,10 @@ export function clashCandidates(): ClashJob[] {
  * Clients you've billed before, with the address used most recently, so typing a client's name
  * can fill in their saved address automatically.
  */
-export function clientSuggestions(): { client: string; billingAddressId: number | null }[] {
-	const rows = all<{ client: string; billing_address_id: number | null; at: string }>(
+export async function clientSuggestions(): Promise<
+	{ client: string; billingAddressId: number | null }[]
+> {
+	const rows = await all<{ client: string; billing_address_id: number | null; at: string }>(
 		`SELECT client, billing_address_id, updated_at AS at FROM bookings WHERE client != ''
 		 UNION ALL
 		 SELECT bill_to_name, billing_address_id, updated_at FROM invoices WHERE bill_to_name != ''
@@ -349,11 +353,13 @@ export function clientSuggestions(): { client: string; billingAddressId: number 
 	return [...seen.values()].sort((a, b) => a.client.localeCompare(b.client));
 }
 
-export function bookingStats(bookings = listBookings()) {
+export async function bookingStats(list?: Booking[]) {
+	const bookings = list ?? (await listBookings());
 	const active = bookings.filter((booking) => booking.status === 'confirmed');
-	const sum = (where: string) =>
-		get<{ total: number }>(`SELECT COALESCE(SUM(total), 0) AS total FROM invoices WHERE ${where}`)!
-			.total;
+	const sum = async (where: string) =>
+		(await get<{ total: number }>(
+			`SELECT COALESCE(SUM(total), 0) AS total FROM invoices WHERE ${where}`
+		))!.total;
 	return {
 		upcoming: active.filter((booking) => booking.upcoming).length,
 		toDeliver: active.filter((booking) => !booking.delivered && !booking.upcoming).length,
@@ -361,7 +367,7 @@ export function bookingStats(bookings = listBookings()) {
 		toInvoice: active.filter(
 			(booking) => booking.payment === 'not-invoiced' || booking.payment === 'draft'
 		).length,
-		outstanding: sum('draft = 0 AND paid_at IS NULL'),
-		paid: sum('paid_at IS NOT NULL')
+		outstanding: await sum('draft = 0 AND paid_at IS NULL'),
+		paid: await sum('paid_at IS NOT NULL')
 	};
 }

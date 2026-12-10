@@ -46,7 +46,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			failed.push({ file: file.name, error: check.error });
 			continue;
 		}
-		importTheme(id, text);
+		await importTheme(id, text);
 		saved.push({ id, file: file.name, replaced: known.has(id), warnings: check.warnings });
 	}
 	return Response.json({ saved, failed });

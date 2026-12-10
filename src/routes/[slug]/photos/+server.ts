@@ -6,16 +6,16 @@ import { parseView } from '#lib/server/view.js';
 import type { RequestHandler } from './$types';
 
 /** Paginated photo listing for "Load More", or the full id list when selecting everything. */
-export const GET: RequestHandler = ({ params, url, cookies, locals }) => {
-	const album = getAlbumBySlug(params.slug);
+export const GET: RequestHandler = async ({ params, url, cookies, locals }) => {
+	const album = await getAlbumBySlug(params.slug);
 	if (!album) error(404, 'Gallery not found');
 	const preview = locals.isAdmin && url.searchParams.has('preview');
 	if (albumAccess(album, { cookies, isAdmin: locals.isAdmin, preview }) !== 'ok') {
 		error(403, 'This gallery is not available');
 	}
 
-	const view = parseView(url, album, albumTags(album.id));
-	const ids = orderedPhotoIds(album.id, view);
+	const view = parseView(url, album, await albumTags(album.id));
+	const ids = await orderedPhotoIds(album.id, view);
 
 	if (url.searchParams.has('ids')) {
 		return Response.json({ ids, total: ids.length });
@@ -27,7 +27,7 @@ export const GET: RequestHandler = ({ params, url, cookies, locals }) => {
 		Math.max(1, Math.floor(Number(url.searchParams.get('limit')) || PAGE_SIZE))
 	);
 	return Response.json(
-		{ photos: photoItems(ids.slice(offset, offset + limit)), total: ids.length },
+		{ photos: await photoItems(ids.slice(offset, offset + limit)), total: ids.length },
 		{ headers: { 'cache-control': 'private, no-store' } }
 	);
 };

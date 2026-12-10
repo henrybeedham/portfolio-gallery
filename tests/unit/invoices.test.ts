@@ -39,8 +39,8 @@ const form = (fields: Record<string, string>) => {
 };
 
 describe('job form', () => {
-	test('a date and times become naive local values', () => {
-		const result = parseBookingForm(
+	test('a date and times become naive local values', async () => {
+		const result = await parseBookingForm(
 			form({
 				title: ' Ball ',
 				date: '2026-03-14',
@@ -57,33 +57,38 @@ describe('job form', () => {
 		});
 	});
 
-	test('an end before the start is the next day', () => {
-		const result = parseBookingForm(
+	test('an end before the start is the next day', async () => {
+		const result = await parseBookingForm(
 			form({ title: 'Late', date: '2026-12-31', time: '22:00', end_time: '02:00' })
 		);
 		expect(result.ok && result.input.endsAt).toBe('2027-01-01T02:00');
 	});
 
-	test('checks the date and times make sense', () => {
-		expect(parseBookingForm(form({ title: '' }))).toMatchObject({ ok: false, field: 'title' });
-		expect(parseBookingForm(form({ title: 'x', date: '14/03/2026' }))).toMatchObject({
+	test('checks the date and times make sense', async () => {
+		expect(await parseBookingForm(form({ title: '' }))).toMatchObject({
+			ok: false,
+			field: 'title'
+		});
+		expect(await parseBookingForm(form({ title: 'x', date: '14/03/2026' }))).toMatchObject({
 			ok: false,
 			field: 'date'
 		});
-		expect(parseBookingForm(form({ title: 'x', end_time: '10:00' }))).toMatchObject({
+		expect(await parseBookingForm(form({ title: 'x', end_time: '10:00' }))).toMatchObject({
 			ok: false,
 			field: 'date'
 		});
 		expect(
-			parseBookingForm(form({ title: 'x', date: '2026-01-01', end_time: '10:00' }))
+			await parseBookingForm(form({ title: 'x', date: '2026-01-01', end_time: '10:00' }))
 		).toMatchObject({ ok: false, field: 'time' });
 		expect(
-			parseBookingForm(form({ title: 'x', date: '2026-01-01', time: '10:00', end_time: '10:00' }))
+			await parseBookingForm(
+				form({ title: 'x', date: '2026-01-01', time: '10:00', end_time: '10:00' })
+			)
 		).toMatchObject({ ok: false, field: 'end_time' });
 	});
 
-	test('unknown statuses and billing addresses are dropped', () => {
-		const result = parseBookingForm(
+	test('unknown statuses and billing addresses are dropped', async () => {
+		const result = await parseBookingForm(
 			form({ title: 'x', status: 'maybe', billing_address_id: '999' })
 		);
 		expect(result.ok && result.input).toMatchObject({
@@ -113,89 +118,90 @@ describe('invoice states', () => {
 });
 
 describe('jobs and their invoices', () => {
-	test('a job with no invoices is not invoiced and holds no fee', () => {
-		const job = makeBooking();
+	test('a job with no invoices is not invoiced and holds no fee', async () => {
+		const job = await makeBooking();
 		expect(job).toMatchObject({ payment: 'not-invoiced', total: 0, invoices: [] });
 	});
 
-	test('a shared invoice is split evenly, to the penny, and counted once', () => {
-		const a = makeBooking({ title: 'A' });
-		const b = makeBooking({ title: 'B' });
-		const c = makeBooking({ title: 'C' });
-		makeInvoice({
+	test('a shared invoice is split evenly, to the penny, and counted once', async () => {
+		const a = await makeBooking({ title: 'A' });
+		const b = await makeBooking({ title: 'B' });
+		const c = await makeBooking({ title: 'C' });
+		await makeInvoice({
 			bookingIds: [a.id, b.id, c.id],
 			items: [{ description: 'Three shoots', quantity: 1, rate: 10_000 }]
 		});
-		const shares = [a, b, c].map((job) => getBooking(job.id)!.total);
+		const shares = await Promise.all(
+			[a, b, c].map(async (job) => (await getBooking(job.id))!.total)
+		);
 		expect(shares.reduce((sum, n) => sum + n, 0)).toBe(10_000);
 		expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
-		expect(
-			getBooking(a.id)!
-				.invoices[0].sharedWith.map((j) => j.title)
-				.sort()
-		).toEqual(['B', 'C']);
+		expect((await getBooking(a.id))!.invoices[0].sharedWith.map((j) => j.title).sort()).toEqual([
+			'B',
+			'C'
+		]);
 	});
 
-	test('a cancelled job takes no share unless every job is cancelled', () => {
-		const live = makeBooking();
-		const cancelled = makeBooking({ status: 'cancelled' });
-		makeInvoice({
+	test('a cancelled job takes no share unless every job is cancelled', async () => {
+		const live = await makeBooking();
+		const cancelled = await makeBooking({ status: 'cancelled' });
+		await makeInvoice({
 			bookingIds: [live.id, cancelled.id],
 			items: [{ description: 'x', quantity: 1, rate: 5000 }]
 		});
-		expect(getBooking(live.id)!.total).toBe(5000);
-		expect(getBooking(cancelled.id)!.total).toBe(0);
+		expect((await getBooking(live.id))!.total).toBe(5000);
+		expect((await getBooking(cancelled.id))!.total).toBe(0);
 
-		const gone1 = makeBooking({ status: 'cancelled' });
-		const gone2 = makeBooking({ status: 'cancelled' });
-		makeInvoice({
+		const gone1 = await makeBooking({ status: 'cancelled' });
+		const gone2 = await makeBooking({ status: 'cancelled' });
+		await makeInvoice({
 			bookingIds: [gone1.id, gone2.id],
 			items: [{ description: 'x', quantity: 1, rate: 3001 }]
 		});
-		expect(getBooking(gone1.id)!.total + getBooking(gone2.id)!.total).toBe(3001);
+		expect((await getBooking(gone1.id))!.total + (await getBooking(gone2.id))!.total).toBe(3001);
 	});
 
-	test('payment state comes from issued invoices; drafts only when there’s nothing else', () => {
+	test('payment state comes from issued invoices; drafts only when there’s nothing else', async () => {
 		const yesterday = addDays(todayIso(), -1);
 		const tomorrow = addDays(todayIso(), 1);
-		const job = makeBooking();
-		makeInvoice({ bookingIds: [job.id], draft: true });
-		expect(getBooking(job.id)!.payment).toBe('draft');
+		const job = await makeBooking();
+		await makeInvoice({ bookingIds: [job.id], draft: true });
+		expect((await getBooking(job.id))!.payment).toBe('draft');
 
-		const unpaid = makeInvoice({ bookingIds: [job.id], dueDate: tomorrow });
-		expect(getBooking(job.id)!.payment).toBe('unpaid');
+		const unpaid = await makeInvoice({ bookingIds: [job.id], dueDate: tomorrow });
+		expect((await getBooking(job.id))!.payment).toBe('unpaid');
 
-		const overdue = makeInvoice({ bookingIds: [job.id], dueDate: yesterday });
-		expect(getBooking(job.id)!.payment).toBe('overdue');
+		const overdue = await makeInvoice({ bookingIds: [job.id], dueDate: yesterday });
+		expect((await getBooking(job.id))!.payment).toBe('overdue');
 
-		setInvoicePaid(overdue.id, todayIso());
-		expect(getBooking(job.id)!.payment).toBe('part-paid');
-		setInvoicePaid(unpaid.id, todayIso());
-		expect(getBooking(job.id)!.payment).toBe('paid');
+		await setInvoicePaid(overdue.id, todayIso());
+		expect((await getBooking(job.id))!.payment).toBe('part-paid');
+		await setInvoicePaid(unpaid.id, todayIso());
+		expect((await getBooking(job.id))!.payment).toBe('paid');
 	});
 
-	test('stats count outstanding and paid money from the invoices themselves', () => {
-		const before = bookingStats();
-		const job = makeBooking();
-		const sent = makeInvoice({
+	test('stats count outstanding and paid money from the invoices themselves', async () => {
+		const before = await bookingStats();
+		const job = await makeBooking();
+		const sent = await makeInvoice({
 			bookingIds: [job.id],
 			items: [{ description: 'x', quantity: 1, rate: 700 }]
 		});
-		makeInvoice({
+		await makeInvoice({
 			bookingIds: [job.id],
 			draft: true,
 			items: [{ description: 'x', quantity: 1, rate: 999 }]
 		});
-		expect(bookingStats().outstanding - before.outstanding).toBe(700);
-		setInvoicePaid(sent.id, todayIso());
-		const after = bookingStats();
+		expect((await bookingStats()).outstanding - before.outstanding).toBe(700);
+		await setInvoicePaid(sent.id, todayIso());
+		const after = await bookingStats();
 		expect(after.outstanding - before.outstanding).toBe(0);
 		expect(after.paid - before.paid).toBe(700);
 	});
 
-	test('jobs are listed earliest first with undated ones last', () => {
-		makeBooking({ title: 'Undated', startsAt: null, endsAt: null });
-		const dates = listBookings().map((job) => job.startsAt);
+	test('jobs are listed earliest first with undated ones last', async () => {
+		await makeBooking({ title: 'Undated', startsAt: null, endsAt: null });
+		const dates = (await listBookings()).map((job) => job.startsAt);
 		const dated = dates.filter(Boolean) as string[];
 		expect(dated).toEqual([...dated].sort());
 		expect(dates.at(-1)).toBeNull();
@@ -203,16 +209,16 @@ describe('jobs and their invoices', () => {
 });
 
 describe('invoices', () => {
-	test('numbers are 8 digits and never reuse an old one, even inside an imported list', () => {
-		const number = generateInvoiceNumber();
+	test('numbers are 8 digits and never reuse an old one, even inside an imported list', async () => {
+		const number = await generateInvoiceNumber();
 		expect(number).toMatch(/^[1-9]\d{7}$/);
-		makeInvoice({ number: '11111111, 22222222', imported: true });
-		expect(isInvoiceNumberTaken('22222222')).toBe(true);
-		expect(isInvoiceNumberTaken('33333333')).toBe(false);
+		await makeInvoice({ number: '11111111, 22222222', imported: true });
+		expect(await isInvoiceNumberTaken('22222222')).toBe(true);
+		expect(await isInvoiceNumberTaken('33333333')).toBe(false);
 	});
 
-	test('totals are worked out on save, with the discount', () => {
-		const invoice = makeInvoice({
+	test('totals are worked out on save, with the discount', async () => {
+		const invoice = await makeInvoice({
 			items: [
 				{ description: 'Hours', quantity: 2.5, rate: 6000 },
 				{ description: 'Album', quantity: 1, rate: 5000 }
@@ -222,51 +228,56 @@ describe('invoices', () => {
 		expect(invoice.total).toBe(18_000);
 	});
 
-	test('a draft can’t be paid until it’s issued', () => {
-		const draft = makeInvoice({ draft: true, paidAt: '2026-01-01' });
+	test('a draft can’t be paid until it’s issued', async () => {
+		const draft = await makeInvoice({ draft: true, paidAt: '2026-01-01' });
 		expect(draft.paidAt).toBeNull();
-		updateInvoice(draft.id, { ...invoiceInput(), bookingIds: [], paidAt: '2026-01-01' });
-		expect(getInvoice(draft.id)!.paidAt).toBeNull();
+		await updateInvoice(draft.id, { ...invoiceInput(), bookingIds: [], paidAt: '2026-01-01' });
+		expect((await getInvoice(draft.id))!.paidAt).toBeNull();
 	});
 
-	test('issuing a draft dates it today and sets the due date from the terms', () => {
-		const job = makeBooking({ startsAt: `${addDays(todayIso(), 10)}T12:00`, endsAt: null });
-		const draft = makeInvoice({ draft: true, bookingIds: [job.id], issueDate: '2020-01-01' });
-		const { issueDate, dueDate } = issueInvoice(draft);
+	test('issuing a draft dates it today and sets the due date from the terms', async () => {
+		const job = await makeBooking({ startsAt: `${addDays(todayIso(), 10)}T12:00`, endsAt: null });
+		const draft = await makeInvoice({ draft: true, bookingIds: [job.id], issueDate: '2020-01-01' });
+		const { issueDate, dueDate } = await issueInvoice(draft);
 		expect(issueDate).toBe(todayIso());
 		expect(dueDate >= issueDate).toBe(true);
-		const issued = getInvoice(draft.id)!;
+		const issued = (await getInvoice(draft.id))!;
 		expect(issued).toMatchObject({ draft: false, issueDate, dueDate });
 	});
 
-	test('a new invoice prefills the job’s hours and client', () => {
-		const job = makeBooking({
+	test('a new invoice prefills the job’s hours and client', async () => {
+		const job = await makeBooking({
 			client: 'Ada',
 			startsAt: '2026-03-01T10:00',
 			endsAt: '2026-03-01T13:30'
 		});
-		const input = newInvoice([job]);
+		const input = await newInvoice([job]);
 		expect(input).toMatchObject({ billToName: 'Ada', bookingIds: [job.id], draft: false });
 		expect(input.items[0].quantity).toBe(3.5);
 	});
 
-	test('“Invoiced Elsewhere” replaces the draft, keeping its fee when no amount is given', () => {
-		const job = makeBooking();
-		const draft = makeInvoice({
+	test('“Invoiced Elsewhere” replaces the draft, keeping its fee when no amount is given', async () => {
+		const job = await makeBooking();
+		const draft = await makeInvoice({
 			bookingIds: [job.id],
 			draft: true,
 			items: [{ description: 'Fee', quantity: 1, rate: 4200 }]
 		});
-		expect(recordExternalInvoice(getBooking(job.id)!, { date: 'nope' })).toMatch(/date/);
-		expect(recordExternalInvoice(getBooking(job.id)!, { date: '2026-02-01', amount: -5 })).toMatch(
-			/amount/
+		expect(await recordExternalInvoice((await getBooking(job.id))!, { date: 'nope' })).toMatch(
+			/date/
 		);
 		expect(
-			recordExternalInvoice(getBooking(job.id)!, { date: '2026-02-01', number: 'EXT-1' })
+			await recordExternalInvoice((await getBooking(job.id))!, { date: '2026-02-01', amount: -5 })
+		).toMatch(/amount/);
+		expect(
+			await recordExternalInvoice((await getBooking(job.id))!, {
+				date: '2026-02-01',
+				number: 'EXT-1'
+			})
 		).toBeNull();
-		const record = getInvoice(draft.id)!;
+		const record = (await getInvoice(draft.id))!;
 		expect(record).toMatchObject({ draft: false, imported: true, number: 'EXT-1', total: 4200 });
-		expect(getBooking(job.id)!.invoices).toHaveLength(1);
+		expect((await getBooking(job.id))!.invoices).toHaveLength(1);
 	});
 
 	test('filenames keep only safe characters', () => {
@@ -283,8 +294,13 @@ describe('parseInvoice', () => {
 		number: '12345678'
 	});
 
-	test('accepts a valid invoice and cleans it up', () => {
-		const result = parseInvoice({ ...valid(), billToName: '  Ada  ', draft: true, style: 'nope' });
+	test('accepts a valid invoice and cleans it up', async () => {
+		const result = await parseInvoice({
+			...valid(),
+			billToName: '  Ada  ',
+			draft: true,
+			style: 'nope'
+		});
 		expect(result.ok).toBe(true);
 		if (result.ok) {
 			expect(result.input).toMatchObject({ billToName: 'Ada', draft: true, imported: false });
@@ -300,15 +316,15 @@ describe('parseInvoice', () => {
 		[{ ...valid(), items: [{ description: 'x', quantity: 'many', rate: 100 }] }, /quantity/],
 		[{ ...valid(), discount: { kind: 'percent', value: 150 } }, /between 0 and 100/],
 		[{ ...valid(), discount: { kind: 'amount', value: 1.5 } }, /discount amount/]
-	])('refuses %o', (raw, message) => {
-		const result = parseInvoice(raw);
+	])('refuses %o', async (raw, message) => {
+		const result = await parseInvoice(raw);
 		expect(result.ok).toBe(false);
 		if (!result.ok) expect(result.error).toMatch(message);
 	});
 
-	test('drops blank lines and job ids that don’t exist', () => {
-		const job = makeBooking();
-		const result = parseInvoice({
+	test('drops blank lines and job ids that don’t exist', async () => {
+		const job = await makeBooking();
+		const result = await parseInvoice({
 			...valid(),
 			items: [...valid().items, { description: '', quantity: 0, rate: 0 }],
 			bookingIds: [job.id, job.id, 999_999, 'x']
@@ -320,7 +336,7 @@ describe('parseInvoice', () => {
 
 describe('PDF', () => {
 	test.each(listThemes().map((theme) => theme.id))('renders in the %s style', async (style) => {
-		const invoice = makeInvoice({
+		const invoice = await makeInvoice({
 			style,
 			notes: 'Thank you — “quotes”, accents: café, symbols: £ × ✓',
 			discount: { kind: 'amount', value: 500 }
@@ -346,12 +362,12 @@ describe('tax years', () => {
 		expect(taxYearLabel(2099)).toBe('2099–00');
 	});
 
-	test('counts by paid or issued date, leaving drafts out', () => {
-		const paid = makeInvoice({ issueDate: '2024-03-20', paidAt: '2024-04-10' });
-		const issued = makeInvoice({ issueDate: '2024-04-06', paidAt: null });
-		const draft = makeInvoice({ issueDate: '2024-05-01', draft: true });
-		const byPaid = taxYearInvoices(2024, 'paid').map((i) => i.id);
-		const byIssue = taxYearInvoices(2024, 'issued').map((i) => i.id);
+	test('counts by paid or issued date, leaving drafts out', async () => {
+		const paid = await makeInvoice({ issueDate: '2024-03-20', paidAt: '2024-04-10' });
+		const issued = await makeInvoice({ issueDate: '2024-04-06', paidAt: null });
+		const draft = await makeInvoice({ issueDate: '2024-05-01', draft: true });
+		const byPaid = (await taxYearInvoices(2024, 'paid')).map((i) => i.id);
+		const byIssue = (await taxYearInvoices(2024, 'issued')).map((i) => i.id);
 		expect(byPaid).toContain(paid.id);
 		expect(byPaid).not.toContain(issued.id);
 		expect(byIssue).toContain(issued.id);
@@ -383,32 +399,32 @@ describe('tax years', () => {
 });
 
 describe('calendar feed', () => {
-	test('the token is stable until reset, and checked exactly', () => {
-		const token = calendarToken();
-		expect(calendarToken()).toBe(token);
-		expect(isCalendarToken(token)).toBe(true);
-		expect(isCalendarToken(token + 'x')).toBe(false);
-		const fresh = resetCalendarToken();
-		expect(isCalendarToken(token)).toBe(false);
-		expect(isCalendarToken(fresh)).toBe(true);
+	test('the token is stable until reset, and checked exactly', async () => {
+		const token = await calendarToken();
+		expect(await calendarToken()).toBe(token);
+		expect(await isCalendarToken(token)).toBe(true);
+		expect(await isCalendarToken(token + 'x')).toBe(false);
+		const fresh = await resetCalendarToken();
+		expect(await isCalendarToken(token)).toBe(false);
+		expect(await isCalendarToken(fresh)).toBe(true);
 	});
 
-	test('lists dated, non-cancelled jobs with floating times and no money', () => {
-		const timed = makeBooking({
+	test('lists dated, non-cancelled jobs with floating times and no money', async () => {
+		const timed = await makeBooking({
 			title: 'Timed; job, with\nnewline',
 			startsAt: '2026-07-04T18:15',
 			endsAt: '2026-07-04T23:00'
 		});
-		const allDay = makeBooking({ title: 'All day', startsAt: '2026-07-05', endsAt: null });
-		makeBooking({ title: 'Cancelled', status: 'cancelled' });
-		makeBooking({ title: 'Undated', startsAt: null, endsAt: null });
-		makeInvoice({
+		const allDay = await makeBooking({ title: 'All day', startsAt: '2026-07-05', endsAt: null });
+		await makeBooking({ title: 'Cancelled', status: 'cancelled' });
+		await makeBooking({ title: 'Undated', startsAt: null, endsAt: null });
+		await makeInvoice({
 			bookingIds: [timed.id],
 			items: [{ description: 'Secret fee', quantity: 1, rate: 99_999 }]
 		});
-		run('UPDATE bookings SET notes = ? WHERE id = ?', 'A'.repeat(200), allDay.id);
+		await run('UPDATE bookings SET notes = ? WHERE id = ?', 'A'.repeat(200), allDay.id);
 
-		const feed = calendarFeed('https://photos.example.com');
+		const feed = await calendarFeed('https://photos.example.com');
 		expect(feed.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
 		expect(feed).toContain('DTSTART:20260704T181500');
 		expect(feed).toContain('DTEND:20260704T230000');
@@ -421,10 +437,10 @@ describe('calendar feed', () => {
 	});
 });
 
-test('linking an invoice to a job twice is harmless', () => {
-	const job = makeBooking();
-	const invoice = makeInvoice();
-	linkInvoice(job.id, invoice.id);
-	linkInvoice(job.id, invoice.id);
-	expect(getBooking(job.id)!.invoices).toHaveLength(1);
+test('linking an invoice to a job twice is harmless', async () => {
+	const job = await makeBooking();
+	const invoice = await makeInvoice();
+	await linkInvoice(job.id, invoice.id);
+	await linkInvoice(job.id, invoice.id);
+	expect((await getBooking(job.id))!.invoices).toHaveLength(1);
 });
