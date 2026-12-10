@@ -162,12 +162,12 @@ describe('albumAccess', () => {
 });
 
 describe('rate limits', () => {
-	test('allow up to the limit within the window, then reset', () => {
+	test('allow up to the limit within the window, then reset', async () => {
 		vi.useFakeTimers();
 		const key = `test:${Math.random()}`;
-		for (let i = 0; i < 3; i++) expect(rateLimit(key, 3, 1000)).toBe(true);
-		expect(rateLimit(key, 3, 1000)).toBe(false);
+		for (let i = 0; i < 3; i++) expect(await rateLimit(key, 3, 1000)).toBe(true);
+		expect(await rateLimit(key, 3, 1000)).toBe(false);
 		vi.advanceTimersByTime(1001);
-		expect(rateLimit(key, 3, 1000)).toBe(true);
+		expect(await rateLimit(key, 3, 1000)).toBe(true);
 	});
 });

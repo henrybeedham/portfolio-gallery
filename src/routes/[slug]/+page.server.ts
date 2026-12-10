@@ -141,8 +141,8 @@ export const actions: Actions = {
 
 		// Per visitor, plus a ceiling per album so guessing from many addresses stays slow.
 		if (
-			!rateLimit(`unlock:${clientIp(event)}:${album.id}`, 10, 5 * 60 * 1000) ||
-			!rateLimit(`unlock-album:${album.id}`, 200, 60 * 60 * 1000)
+			!(await rateLimit(`unlock:${clientIp(event)}:${album.id}`, 10, 5 * 60 * 1000)) ||
+			!(await rateLimit(`unlock-album:${album.id}`, 200, 60 * 60 * 1000))
 		) {
 			return fail(429, { error: 'Too many attempts. Please wait a few minutes and try again.' });
 		}

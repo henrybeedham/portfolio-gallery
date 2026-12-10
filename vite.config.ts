@@ -1,4 +1,5 @@
-import adapter from '@sveltejs/adapter-node';
+import nodeAdapter from '@sveltejs/adapter-node';
+import vercelAdapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
@@ -12,7 +13,16 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter(),
+			// Vercel's build sets VERCEL; everywhere else the app is a Node server (server.js).
+			adapter: process.env.VERCEL
+				? vercelAdapter({
+						runtime: 'nodejs24.x',
+						// Album ZIPs stream for as long as this allows (they resume if cut off), and
+						// a maintenance job's poll works for 20 seconds (jobs.ts).
+						maxDuration: 300,
+						memory: 2048
+					})
+				: nodeAdapter(),
 			// Only the admin area registers it (push-client.ts), so public pages are left alone.
 			serviceWorker: { register: false },
 			// Every stylesheet goes inside the page (the global one, which holds every Tailwind class in

@@ -48,6 +48,7 @@
 		"@fontsource/work-sans": "^5.3.1",
 		"@lucide/svelte": "^1.89.0",
 		"@vercel/blob": "2.9.0",
+		"@vercel/functions": "3.12.2",
 		"aws4fetch": "1.0.20",
 		"clsx": "^2.1.1",
 		"drizzle-orm": "0.45.4",
@@ -63,6 +64,7 @@
 	"devDependencies": {
 		"@playwright/test": "1.65.2",
 		"@sveltejs/adapter-node": "^6.0.5",
+		"@sveltejs/adapter-vercel": "7.0.5",
 		"@sveltejs/kit": "^3.4.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@tailwindcss/vite": "4.3.5",

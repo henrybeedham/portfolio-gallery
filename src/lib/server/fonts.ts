@@ -7,15 +7,10 @@
  * are kept in the database (`fonts`, `font_files`), so backups include them.
  */
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
 import * as fontkit from 'fontkit';
 import { get, insert, run, transaction } from './db.js';
 import { configChanged, snapshot, type FontFileRow, type FontRow } from './snapshot.js';
 import type { FontCategory, FontSummary } from '#lib/types.js';
-
-const require = createRequire(import.meta.url);
 
 interface BundledFont {
 	id: string;
@@ -79,33 +74,44 @@ type Style = 'normal' | 'italic';
 
 /* --------------------------------------------------------------- bundled */
 
-const bundledDirs = new Map<string, string | null>();
+/*
+ * The bundled fonts' files, through Vite rather than read from node_modules at run time, so they
+ * come with the app wherever it runs (serverless hosting has no node_modules folder to read).
+ * Browsers get the WOFF2 subsets as static assets (hashed, cached for good); PDFKit and fontkit get
+ * the latin WOFF, inlined and loaded only when wanted.
+ */
+const WOFF2 = import.meta.glob<string>(
+	[
+		'/node_modules/@fontsource/*/files/*-{latin,latin-ext}-{400,500,600,700}-normal.woff2',
+		'/node_modules/@fontsource/*/files/*-{latin,latin-ext}-400-italic.woff2'
+	],
+	{ query: '?url', import: 'default', eager: true, exhaustive: true }
+);
+const WOFF = import.meta.glob<string>(
+	'/node_modules/@fontsource/*/files/*-latin-{400,500,600,700}-normal.woff',
+	{ query: '?inline', import: 'default', exhaustive: true }
+);
 
-/** The package's files folder, or null when the package isn't installed. */
-function bundledDir(id: string): string | null {
-	if (!bundledDirs.has(id)) {
-		let dir: string | null = null;
-		try {
-			dir = path.dirname(require.resolve(`@fontsource/${id}/files/${id}-latin-400-normal.woff`));
-		} catch {
-			dir = null;
-		}
-		bundledDirs.set(id, dir);
-	}
-	return bundledDirs.get(id) ?? null;
+function bundledPath(id: string, subset: Subset, weight: number, style: Style, ext: string) {
+	return `/node_modules/@fontsource/${id}/files/${id}-${subset}-${weight}-${style}.${ext}`;
 }
 
-function bundledFile(
-	id: string,
-	subset: Subset,
-	weight: number,
-	style: Style,
-	ext: 'woff' | 'woff2'
-) {
-	const dir = bundledDir(id);
-	if (!dir) return null;
-	const file = path.join(dir, `${id}-${subset}-${weight}-${style}.${ext}`);
-	return fs.existsSync(file) ? file : null;
+/** Whether the font's package is installed. */
+function isBundled(id: string) {
+	return bundledPath(id, 'latin', 400, 'normal', 'woff2') in WOFF2;
+}
+
+/** A WOFF2 file's URL for the browser, or null when there's no such file. */
+function bundledUrl(id: string, subset: Subset, weight: number, style: Style): string | null {
+	return WOFF2[bundledPath(id, subset, weight, style, 'woff2')] ?? null;
+}
+
+/** A latin WOFF, for PDFKit and fontkit. */
+async function bundledWoff(id: string, weight: number): Promise<Buffer | null> {
+	const load = WOFF[bundledPath(id, 'latin', weight, 'normal', 'woff')];
+	if (!load) return null;
+	const dataUrl = await load();
+	return Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
 }
 
 /* -------------------------------------------------------------- uploaded */
@@ -136,7 +142,7 @@ const SYSTEM_FONT: FontSummary = {
 const SYSTEM_STACK = `-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif`;
 
 export function listFonts(): FontSummary[] {
-	const bundled = BUNDLED.filter((font) => bundledDir(font.id)).map((font): FontSummary => ({
+	const bundled = BUNDLED.filter((font) => isBundled(font.id)).map((font): FontSummary => ({
 		...font,
 		source: 'built-in',
 		files: []
@@ -188,8 +194,8 @@ export function fontPreloads(headingId: string, bodyId: string): string[] {
 	const urls = new Set<string>();
 	for (const font of fonts) {
 		if (font.source !== 'built-in' || font.id === SYSTEM_FONT.id) continue;
-		if (!bundledFile(font.id, 'latin', 400, 'normal', 'woff2')) continue;
-		urls.add(`/site/fonts/${font.id}/latin-400-normal.woff2`);
+		const url = bundledUrl(font.id, 'latin', 400, 'normal');
+		if (url) urls.add(url);
 	}
 	return [...urls];
 }
@@ -219,10 +225,11 @@ export function fontCss(headingId: string, bodyId: string, version: string): str
 			for (const face of set) {
 				const [weight, style] = face.split('-') as [string, Style];
 				for (const subset of Object.keys(SUBSETS) as Subset[]) {
-					if (!bundledFile(font.id, subset, Number(weight), style, 'woff2')) continue;
+					const url = bundledUrl(font.id, subset, Number(weight), style);
+					if (!url) continue;
 					rules.push(
 						`@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;` +
-							`src:url(/site/fonts/${font.id}/${subset}-${weight}-${style}.woff2) format('woff2');` +
+							`src:url(${url}) format('woff2');` +
 							`unicode-range:${SUBSETS[subset]}}`
 					);
 				}
@@ -266,13 +273,14 @@ const MIME: Record<FontFormat, string> = {
 export async function fontFile(
 	id: string,
 	file: string
-): Promise<{ body: Buffer; type: string } | null> {
+): Promise<{ body: Buffer; type: string } | { redirect: string } | null> {
 	const bundled = BUNDLED.find((font) => font.id === id);
 	if (bundled) {
 		const match = /^(latin|latin-ext)-(\d{3})-(normal|italic)\.woff2$/.exec(file);
 		if (!match) return null;
-		const found = bundledFile(id, match[1] as Subset, Number(match[2]), match[3] as Style, 'woff2');
-		return found ? { body: fs.readFileSync(found), type: MIME.woff2 } : null;
+		// Pages link the asset itself now; this answers stylesheets cached from before.
+		const url = bundledUrl(id, match[1] as Subset, Number(match[2]), match[3] as Style);
+		return url ? { redirect: url } : null;
 	}
 	const match = /^(\d+)\.(woff2|woff|ttf|otf)$/.exec(file);
 	if (!match) return null;
@@ -297,8 +305,8 @@ export async function fontForPdf(
 	if (font.id === SYSTEM_FONT.id) return null;
 	if (font.source === 'built-in') {
 		for (const w of [weight, 400, 500, 600, 700]) {
-			const file = bundledFile(font.id, 'latin', w, 'normal', 'woff');
-			if (file) return fs.readFileSync(file);
+			const file = await bundledWoff(font.id, w);
+			if (file) return file;
 		}
 		return null;
 	}

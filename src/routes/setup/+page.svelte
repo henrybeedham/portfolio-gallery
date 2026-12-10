@@ -17,6 +17,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import type { Scheme } from '#lib/types.js';
+	import { sendInPieces } from '#lib/upload-pieces.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -71,13 +72,7 @@
 		busy = true;
 		restoreError = null;
 		try {
-			const response = await fetch('/setup/restore', {
-				method: 'POST',
-				headers: { 'content-type': 'application/octet-stream' },
-				body: file
-			});
-			const result = await response.json().catch(() => null);
-			if (!response.ok) throw new Error(result?.message ?? `Restoring failed (${response.status})`);
+			const result = await sendInPieces<{ next: string }>('/setup/restore', file);
 			await goto(result.next, { invalidateAll: true });
 		} catch (error) {
 			restoreError = (error as Error).message;

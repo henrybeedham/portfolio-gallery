@@ -53,7 +53,7 @@ export const load: PageServerLoad = async ({ url, cookies, locals, depends }) =>
 		passkeys: step === 'passkey' ? await listPasskeys() : [],
 		storage: {
 			current: publicStorageConfig(),
-			blobInEnvironment: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+			blobInEnvironment: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID)
 		},
 		site: {
 			siteTitle: settings.siteTitle,
@@ -74,7 +74,7 @@ export const actions: Actions = {
 	/** The setup code from the server's log. */
 	code: async (event) => {
 		if (isSetUp()) redirect(303, '/setup');
-		if (!rateLimit(`setup:${clientIp(event)}`, 10, 15 * 60 * 1000)) {
+		if (!(await rateLimit(`setup:${clientIp(event)}`, 10, 15 * 60 * 1000))) {
 			return fail(429, { error: 'Too many attempts. Wait a few minutes and try again.' });
 		}
 		const code = text(await event.request.formData(), 'code', 40);

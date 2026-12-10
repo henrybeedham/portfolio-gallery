@@ -35,7 +35,7 @@ export function parseStorageForm(input: unknown): Parsed {
 				error: 'That doesn’t look like a Blob read-write token (vercel_blob_rw_…).'
 			};
 		}
-		if (!token && !process.env.BLOB_READ_WRITE_TOKEN && !process.env.VERCEL_OIDC_TOKEN) {
+		if (!token && !process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
 			return { ok: false, error: 'Add the Blob store’s read-write token.' };
 		}
 		return { ok: true, config: { kind: 'blob', token } };

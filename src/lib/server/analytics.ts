@@ -1,3 +1,4 @@
+import { claim } from './ephemeral.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import { all, placeholders, run, transaction } from './db.js';
 import { clientIp } from './ratelimit.js';
@@ -51,18 +52,10 @@ export function visitOf(
 }
 
 const WINDOW = 30 * 60 * 1000;
-const recent = new Map<string, number>();
 
-/** True the first time `key` is seen in half an hour. */
+/** True the first time `key` is seen in half an hour (in memory, or shared on serverless). */
 function firstInWindow(key: string) {
-	const now = Date.now();
-	const last = recent.get(key);
-	if (last && now - last < WINDOW) return false;
-	recent.set(key, now);
-	if (recent.size > 50_000) {
-		for (const [k, t] of recent) if (now - t > WINDOW) recent.delete(k);
-	}
-	return true;
+	return claim(`seen:${key}`, WINDOW);
 }
 
 const visitorKey = (visit: Pick<Visit, 'ip' | 'userAgent'>) =>
@@ -147,7 +140,7 @@ async function bumpTraffic(albumId: number, dimension: 'source' | 'device', valu
 export async function recordView(album: Album | null, visit: Visit) {
 	if (isBot(visit.userAgent)) return;
 	const albumId = album?.id ?? 0;
-	if (!firstInWindow(`view:${albumId}:${visitorKey(visit)}`)) return;
+	if (!(await firstInWindow(`view:${albumId}:${visitorKey(visit)}`))) return;
 	await transaction(async () => {
 		if (album) {
 			await run(
@@ -166,7 +159,7 @@ export async function recordView(album: Album | null, visit: Visit) {
 /** A photo shown in the viewer for a moment, once per visitor per half hour. */
 export async function recordPhotoOpen(album: Album, photoId: number, visit: Visit) {
 	if (isBot(visit.userAgent)) return;
-	if (!firstInWindow(`open:${photoId}:${visitorKey(visit)}`)) return;
+	if (!(await firstInWindow(`open:${photoId}:${visitorKey(visit)}`))) return;
 	await run('UPDATE photos SET opens = opens + 1 WHERE id = ? AND album_id = ?', photoId, album.id);
 }
 
@@ -177,7 +170,7 @@ async function noteDownloader(album: Album, visit: Visit | undefined) {
 		 WHERE id = ?`,
 		album.id
 	);
-	if (visit && firstInWindow(`download:${album.id}:${visitorKey(visit)}`)) {
+	if (visit && (await firstInWindow(`download:${album.id}:${visitorKey(visit)}`))) {
 		await bumpDaily(album.id, 'downloaders');
 	}
 }

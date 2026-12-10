@@ -4,14 +4,20 @@ import { isAdminSession } from '#lib/server/auth.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { ready } from '#lib/server/ready.js';
-import { serverless } from '#lib/server/runtime.js';
+import { serverless, setWaitUntil } from '#lib/server/runtime.js';
 import { openBeforeSetup } from '#lib/server/setup.js';
 import { refreshIfStale } from '#lib/server/snapshot.js';
 import { storageOrigins } from '#lib/server/storage/index.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
 export const init: ServerInit = async () => {
-	await ready();
+	try {
+		await ready();
+	} catch (error) {
+		// Requests answer with what's wrong (handle, below), rather than the server not starting.
+		console.error(error);
+		return;
+	}
 	// Catching up on old work only makes sense in a server that keeps running.
 	if (serverless) return;
 	// Videos uploaded before previews existed, or while ffmpeg was missing.
@@ -91,8 +97,23 @@ function gzip(request: Request, response: Response) {
 	});
 }
 
+if (process.env.VERCEL) {
+	// Lets background work (placeholders, the backup after a deploy) finish after the response.
+	const { waitUntil } = await import('@vercel/functions');
+	setWaitUntil(waitUntil);
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
-	await ready();
+	try {
+		await ready();
+	} catch (error) {
+		console.error(error);
+		const message = (error as Error).message.replace(/^\[gallery\] /, '');
+		return new Response(`The site can’t start yet.\n\n${message}\n`, {
+			status: 503,
+			headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '30' }
+		});
+	}
 	await refreshIfStale();
 
 	// A new site leads everywhere to the setup wizard until it has an admin account.

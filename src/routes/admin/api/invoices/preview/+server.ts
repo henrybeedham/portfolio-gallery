@@ -14,5 +14,5 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		...result.input,
 		number: result.input.number || '00000000'
 	});
-	return Response.json({ url: `/admin/api/invoices/preview/${storePreview(pdf)}` });
+	return Response.json({ url: `/admin/api/invoices/preview/${await storePreview(pdf)}` });
 };

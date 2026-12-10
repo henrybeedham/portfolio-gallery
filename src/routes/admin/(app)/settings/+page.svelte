@@ -42,10 +42,39 @@
 		preview ?? (data.current.heroImage ? `/site/hero/small?v=${data.current.heroImage}` : null)
 	);
 
-	function onfile(event: Event & { currentTarget: HTMLInputElement }) {
-		const file = event.currentTarget.files?.[0];
+	/**
+	 * A large hero image is made smaller here before it's sent: the site keeps it at most 2400px
+	 * anyway, and some hosts (Vercel) take at most 4.5 MB in a request.
+	 */
+	async function shrink(input: HTMLInputElement, file: File) {
+		if (file.size <= 3.5 * 1024 * 1024 || file.type === 'image/gif') return;
+		try {
+			const bitmap = await createImageBitmap(file);
+			const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+			const canvas = document.createElement('canvas');
+			canvas.width = Math.round(bitmap.width * scale);
+			canvas.height = Math.round(bitmap.height * scale);
+			canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			const blob = await new Promise<Blob | null>((resolve) =>
+				canvas.toBlob(resolve, 'image/jpeg', 0.9)
+			);
+			if (!blob) return;
+			const files = new DataTransfer();
+			files.items.add(
+				new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' })
+			);
+			input.files = files.files;
+		} catch {
+			// Sent as it is.
+		}
+	}
+
+	async function onfile(event: Event & { currentTarget: HTMLInputElement }) {
+		const input = event.currentTarget;
+		const file = input.files?.[0];
 		if (preview) URL.revokeObjectURL(preview);
 		preview = file ? URL.createObjectURL(file) : null;
+		if (file) await shrink(input, file);
 	}
 
 	type Tab = 'site' | 'contact' | 'notifications' | 'defaults' | 'sign-in';

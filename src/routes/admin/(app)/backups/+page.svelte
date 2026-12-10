@@ -7,6 +7,7 @@
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Upload from '@lucide/svelte/icons/upload';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
+	import { sendInPieces } from '#lib/upload-pieces.js';
 	import { formatBytes, formatDateTime } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -57,16 +58,10 @@
 	async function upload(file: File) {
 		busy = 'upload';
 		try {
-			const response = await fetch('/admin/api/backups/upload', {
-				method: 'POST',
-				headers: { 'content-type': 'application/octet-stream' },
-				body: file
-			});
-			const data = await response.json().catch(() => null);
-			if (!response.ok) throw new Error(data?.message ?? `Upload failed (${response.status})`);
+			const reply = await sendInPieces<{ name: string }>('/admin/api/backups/upload', file);
 			await invalidate('admin:backups');
 			busy = null;
-			const backup = data && (await findBackup(data.name));
+			const backup = findBackup(reply.name);
 			if (backup) await restore(backup);
 		} catch (error) {
 			feedback.toast((error as Error).message, 'error');
@@ -76,7 +71,7 @@
 		}
 	}
 
-	async function findBackup(name: string) {
+	function findBackup(name: string) {
 		return data.backups.find((backup) => backup.name === name);
 	}
 

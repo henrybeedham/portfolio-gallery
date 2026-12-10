@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 
 /** The OAuth token endpoint: an authorisation code (with its PKCE verifier) for an access token. */
 export const POST: RequestHandler = async (event) => {
-	if (!rateLimit(`oauth-token:${clientIp(event)}`, 30, 10 * 60 * 1000)) {
+	if (!(await rateLimit(`oauth-token:${clientIp(event)}`, 30, 10 * 60 * 1000))) {
 		return corsJson({ error: 'slow_down' }, { status: 429 });
 	}
 	const type = event.request.headers.get('content-type') ?? '';

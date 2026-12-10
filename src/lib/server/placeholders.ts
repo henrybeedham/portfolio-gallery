@@ -45,9 +45,9 @@ async function drain() {
 }
 
 /** Makes a photo's placeholder in the background, once its thumbnail exists. */
-export async function queuePlaceholder(photoId: number) {
+export function queuePlaceholder(photoId: number) {
 	queue.add(photoId);
-	await background(drain());
+	background(drain());
 }
 
 /** Photos uploaded before placeholders existed, or whose thumbnails have changed since. */

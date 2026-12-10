@@ -5,7 +5,7 @@ import type { RequestHandler } from './$types';
 
 /** Dynamic client registration (RFC 7591) for MCP apps. Nothing is stored (oauth.ts). */
 export const POST: RequestHandler = async (event) => {
-	if (!rateLimit(`oauth-register:${clientIp(event)}`, 30, 60 * 60 * 1000)) {
+	if (!(await rateLimit(`oauth-register:${clientIp(event)}`, 30, 60 * 60 * 1000))) {
 		return corsJson({ error: 'slow_down' }, { status: 429 });
 	}
 	const result = registerClient(await event.request.json().catch(() => null));

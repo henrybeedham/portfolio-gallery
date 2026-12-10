@@ -6,7 +6,8 @@ import { clearAnalytics } from '#lib/server/analytics.js';
 import { importDir } from '#lib/server/config.js';
 import { requireAdmin, requireAlbum } from '#lib/server/guard.js';
 import { typeFromFilename } from '#lib/server/images.js';
-import { startJob } from '#lib/server/jobs.js';
+import { importJob, metadataJob, regenerateJob } from '#lib/server/maintenance.js';
+import { serverless } from '#lib/server/runtime.js';
 import {
 	addPhoto,
 	bumpVersion,
@@ -143,28 +144,13 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 		}
 
 		case 'regenerate': {
-			const job = startJob({
-				albumId: album.id,
-				kind: 'regenerate',
-				label: 'Regenerating thumbnails',
-				items: await photosForAlbum(album.id),
-				worker: async (row) => {
-					await bumpVersion(row.id, await regenerateVariants(row));
-				}
-			});
-			return Response.json({ job });
+			const items = (await photosForAlbum(album.id)).map((row) => row.id);
+			return Response.json({ job: await regenerateJob({ albumId: album.id, items }) });
 		}
 
 		case 'refresh-metadata': {
-			const job = startJob({
-				albumId: album.id,
-				kind: 'metadata',
-				label: 'Re-extracting metadata',
-				items: await photosForAlbum(album.id),
-				concurrency: 4,
-				worker: (row) => refreshMetadata(row)
-			});
-			return Response.json({ job });
+			const items = (await photosForAlbum(album.id)).map((row) => row.id);
+			return Response.json({ job: await metadataJob({ albumId: album.id, items }) });
 		}
 
 		case 'import-scan': {
@@ -174,22 +160,12 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 		}
 
 		case 'import': {
+			if (serverless) error(400, 'Serverless hosting has no folder to import from.');
 			const dir = await importSource(album);
-			const files = await importableFiles(dir);
-			const job = startJob({
-				albumId: album.id,
-				kind: 'import',
-				label: 'Importing from server folder',
-				items: files,
-				worker: async (name) => {
-					const file = path.join(dir, name);
-					const type = await detectMedia(file);
-					if (!type) throw new Error(`${name} isn’t a supported photo or video`);
-					// If it fails, the file stays in the import folder.
-					await addPhoto(album.id, file, name, type);
-				}
+			const items = await importableFiles(dir);
+			return Response.json({
+				job: await importJob({ albumId: album.id, items, context: { albumId: album.id, dir } })
 			});
-			return Response.json({ job });
 		}
 
 		default:

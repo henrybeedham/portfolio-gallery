@@ -101,6 +101,35 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   - Sets `locals.isAdmin`.
   - Gzips HTML and JSON responses.
 
+## Where it runs
+
+- **A server** (Docker, `bun run start`, `bun run dev`): one long-running process. Shared state is in
+  memory, background work just carries on, ffmpeg makes video previews, and `server.js` wraps the
+  handler.
+- **Serverless** (Vercel; `runtime.ts`'s `serverless`, from `VERCEL` or `GALLERY_SERVERLESS`): many
+  short-lived instances. `vite.config.ts` builds with adapter-vercel when `VERCEL` is set
+  (`maxDuration` 300s). The differences are kept to a few modules:
+  - `ephemeral.ts` holds short-lived shared state (rate limits, one-time OAuth codes and passkey
+    challenges, visitors seen in the last half hour, invoice previews, upload progress, jobs): a
+    `Map` on a server, the `ephemeral` table on serverless. Never keep such state in a module-level
+    variable.
+  - `jobs.ts`: define a job kind with `defineJob` (items are plain data). A server runs it in the
+    background; on serverless each poll of `/admin/api/jobs/[id]` works through it for 20 seconds
+    under a lease. Import every job module in that route.
+  - `background(promise)` (runtime.ts) is for work after the response; on Vercel it's `waitUntil`.
+  - Uploads in pieces (`upload-receiver.ts`) are 4 MB there, kept in the storage between requests and
+    joined in `/tmp`; the Lightroom plugin asks `/api/lightroom` for `chunkSize`. Request bodies are
+    limited to 4.5 MB, so anything larger goes in pieces or straight to the storage.
+  - No `DATA_DIR`: storage must be S3 or Blob, temporary files go in `os.tmpdir()` (`tempDir()`),
+    and `DATABASE_URL` is required (the error is shown on every page until it's set).
+  - No ffmpeg: video posters come from the browser (`video-poster.ts`), and previews aren't made.
+  - The configuration snapshot is checked against the `revision` row every few seconds.
+- The bundled fonts come through `import.meta.glob` (`fonts.ts`): WOFF2 as static assets, the WOFF
+  that PDFKit and fontkit need inlined. Don't read package files from `node_modules` at run time;
+  they aren't in a Vercel function.
+- `tests/vercel/serve.mjs` runs the Vercel build locally and `tests/vercel/smoke.mjs` drives it
+  (CI's `vercel` job).
+
 ## Layout
 
 - **`src/lib/server/`**: all server logic, one module per domain (`albums`, `photos`, `images`,
@@ -236,8 +265,8 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   - Admins can see an album as a visitor with `?preview`.
 - **Album passwords** are hashed with scrypt. Unlocking sets a per-album session cookie whose
   fingerprint changes when the password does.
-- **Rate limits** are kept in memory (`ratelimit.ts`). Get the visitor's address with
-  `clientIp(event)`.
+- **Rate limits** (`ratelimit.ts`, async) are counted in `ephemeral.ts`. Get the visitor's address
+  with `clientIp(event)`.
 
 ## Data
 

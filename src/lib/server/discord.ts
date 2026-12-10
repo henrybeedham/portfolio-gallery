@@ -1,3 +1,4 @@
+import { serverless } from './runtime.js';
 import { hasPushDevices, sendPush } from './push.js';
 import { getSettings } from './settings.js';
 
@@ -63,6 +64,15 @@ export async function notifyPhotoDownload(
 	name: string
 ) {
 	if (!getSettings().discordWebhook && !(await hasPushDevices())) return;
+	// Serverless instances don't stay around to send a batch a minute later.
+	if (serverless) {
+		notify({
+			title: 'Photo downloaded',
+			description: `**${album.title}**\n• ${name}`,
+			url: album.url
+		});
+		return;
+	}
 	const entry = pending.get(album.id);
 	if (entry) {
 		entry.names.push(name);

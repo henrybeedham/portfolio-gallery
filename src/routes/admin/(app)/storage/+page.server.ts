@@ -14,7 +14,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 		description: describeStorage(config),
 		bytes: (await getStats()).bytes,
 		serverless,
-		blobInEnvironment: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
-		job: runningJob(0)
+		blobInEnvironment: Boolean(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID),
+		job: await runningJob(0)
 	};
 };

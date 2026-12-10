@@ -1,3 +1,4 @@
+import { claim } from './ephemeral.js';
 /**
  * OAuth 2.1 for the MCP server, as the MCP specification describes it, so any MCP client that
  * signs in through a browser can connect: Claude, ChatGPT, Codex, Cursor and so on. Clients that
@@ -178,8 +179,6 @@ interface CodePayload {
 	j: string;
 }
 
-const usedCodes = new Map<string, number>();
-
 export function issueCode(
 	clientId: string,
 	client: Client,
@@ -214,9 +213,6 @@ export async function exchangeCode(params: URLSearchParams): Promise<TokenResult
 	const code = value ? decode<CodePayload>(value) : null;
 	if (!code || code.e < Date.now())
 		return fail('invalid_grant', 'The code is wrong or has expired.');
-	const now = Date.now();
-	for (const [id, expires] of usedCodes) if (expires < now) usedCodes.delete(id);
-	if (usedCodes.has(code.j)) return fail('invalid_grant', 'The code has already been used.');
 
 	const clientId = params.get('client_id');
 	if (clientId && clientId !== code.c)
@@ -231,7 +227,10 @@ export async function exchangeCode(params: URLSearchParams): Promise<TokenResult
 	const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
 	if (challenge !== code.p) return fail('invalid_grant', 'The code_verifier doesn’t match.');
 
-	usedCodes.set(code.j, code.e);
+	// Used once, by whichever request gets here first (ephemeral.ts).
+	if (!(await claim(`oauth-code:${code.j}`, code.e - Date.now() + 60_000))) {
+		return fail('invalid_grant', 'The code has already been used.');
+	}
 	const date = new Date().toLocaleDateString('en-GB', {
 		day: 'numeric',
 		month: 'short',
