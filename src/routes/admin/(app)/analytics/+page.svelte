@@ -793,6 +793,7 @@
 
 	.body {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
 		transition: opacity 0.2s var(--ease);
 	}

@@ -89,11 +89,13 @@ export function watchForErrors(page: Page) {
 }
 
 /** The page fits the screen: nothing makes it scroll sideways. */
-export async function expectNoHorizontalScroll(page: Page) {
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(overflow, 'the page scrolls sideways').toBeLessThanOrEqual(1);
+export async function expectNoHorizontalScroll(page: Page, label = page.url()) {
+	// Measured once the web fonts are in, since a fallback font can be wider or narrower.
+	const overflow = await page.evaluate(async () => {
+		await document.fonts.ready;
+		return document.documentElement.scrollWidth - document.documentElement.clientWidth;
+	});
+	expect(overflow, `${label} scrolls sideways`).toBeLessThanOrEqual(1);
 }
 
 /** A signed-out browser context, whatever the project's saved session. */

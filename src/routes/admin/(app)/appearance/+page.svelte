@@ -657,12 +657,14 @@
 <style>
 	.sections {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 3rem;
 		max-width: 980px;
 	}
 
 	.section {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.25rem;
 	}
 

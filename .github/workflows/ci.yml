@@ -82,6 +82,8 @@ jobs:
         with:
           name: build
           path: build
+          # The routes under .well-known (OAuth discovery) compile into a hidden folder.
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
 

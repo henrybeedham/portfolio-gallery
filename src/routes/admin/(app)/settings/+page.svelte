@@ -479,6 +479,7 @@
 
 	form :global(.panel) {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
 		font-size: inherit;
 	}
@@ -511,6 +512,8 @@
 
 	.hero-picker {
 		display: grid;
+		/* minmax(0, …) so the file input’s natural width can’t widen the card on a phone. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.25rem;
 	}
 
@@ -547,6 +550,7 @@
 
 	.hero-actions {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 		justify-items: start;
 	}

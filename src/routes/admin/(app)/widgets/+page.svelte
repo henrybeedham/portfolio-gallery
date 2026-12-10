@@ -402,6 +402,7 @@
 
 	.steps {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
 		max-width: 980px;
 	}
@@ -471,6 +472,7 @@
 
 	.script {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 		border-top: 1px solid var(--border);
 		padding-top: 1rem;
@@ -511,6 +513,7 @@
 
 	.controls {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
 	}
 

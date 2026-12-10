@@ -36,15 +36,9 @@ test('every admin page loads without errors', async ({ page }) => {
 
 test('admin pages fit a 360px phone', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
-	for (const path of [
-		'/admin',
-		'/admin/albums',
-		'/admin/jobs',
-		'/admin/invoices',
-		'/admin/settings'
-	]) {
+	for (const path of PAGES) {
 		await page.goto(path);
-		await expectNoHorizontalScroll(page);
+		await expectNoHorizontalScroll(page, path);
 	}
 });
 
