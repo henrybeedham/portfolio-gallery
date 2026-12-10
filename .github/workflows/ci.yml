@@ -2,7 +2,8 @@
 # (docker.yml) once everything has passed on main or a v* tag.
 #
 #   check        Prettier and svelte-check (types, including the tests)
-#   unit         Vitest unit tests, on the oldest supported Node and the one the image uses
+#   unit         Vitest unit tests, on the oldest supported Node and the one the image uses, and on
+#                a Postgres server; storage tests against an S3-compatible server (RustFS)
 #   build        the production build, shared with the jobs below
 #   integration  HTTP tests against `node server.js`, with ffmpeg for the video tests, on the
 #                embedded database and on a Postgres server
@@ -49,12 +50,37 @@ jobs:
       - run: bun run check
 
   unit:
-    name: Unit tests (Node ${{ matrix.node }})
+    name: Unit tests (Node ${{ matrix.node }}, ${{ matrix.database }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        node: ['22.17', '24']
+        include:
+          - { node: '22.17', database: embedded }
+          - { node: '24', database: embedded }
+          - { node: '24', database: postgres }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: gallery
+          POSTGRES_PASSWORD: gallery
+          POSTGRES_DB: gallery
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U gallery" --health-interval 2s --health-timeout 5s
+          --health-retries 20
+      s3:
+        image: rustfs/rustfs:latest
+        env:
+          RUSTFS_ACCESS_KEY: testaccess
+          RUSTFS_SECRET_KEY: testsecret123
+        ports: ['9000:9000']
+    env:
+      TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://gallery:gallery@localhost:5432/gallery' || '' }}
+      TEST_S3_ENDPOINT: http://localhost:9000
+      TEST_S3_ACCESS_KEY: testaccess
+      TEST_S3_SECRET_KEY: testsecret123
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -107,8 +133,17 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U gallery" --health-interval 2s --health-timeout 5s
           --health-retries 20
+      s3:
+        image: rustfs/rustfs:latest
+        env:
+          RUSTFS_ACCESS_KEY: testaccess
+          RUSTFS_SECRET_KEY: testsecret123
+        ports: ['9000:9000']
     env:
       TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgres://gallery:gallery@localhost:5432/gallery' || '' }}
+      TEST_S3_ENDPOINT: http://localhost:9000
+      TEST_S3_ACCESS_KEY: testaccess
+      TEST_S3_SECRET_KEY: testsecret123
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

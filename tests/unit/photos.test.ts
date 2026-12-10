@@ -4,7 +4,11 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
 import { paths } from '#lib/server/config.js';
-import { originalPath, variantPath } from '#lib/server/images.js';
+import { keys, localPath, type Variant } from '#lib/server/storage/index.js';
+
+/** Where local storage keeps a photo's files, as the tests look for them on disk. */
+const originalPath = (key: string, ext: string) => localPath(keys.original(key, ext))!;
+const variantPath = (key: string, variant: Variant) => localPath(keys.variant(key, variant))!;
 import {
 	adminPhotos,
 	albumTags,

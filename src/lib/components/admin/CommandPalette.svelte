@@ -32,6 +32,7 @@
 		['Tax Year Export', '/admin/invoices/tax-year'],
 		['Analytics', '/admin/analytics'],
 		['Lightroom', '/admin/lightroom'],
+		['Storage', '/admin/storage'],
 		['Backups', '/admin/backups'],
 		['Appearance', '/admin/appearance'],
 		['New Theme', '/admin/appearance/themes/new'],

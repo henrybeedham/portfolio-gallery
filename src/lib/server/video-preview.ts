@@ -13,7 +13,8 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import { promisify } from 'node:util';
 import { all, get, run } from './db.js';
-import { moveFile, originalPath, previewPath, tempFile } from './images.js';
+import { tempFile, withLocalFile } from './images.js';
+import { keys, storage } from './storage/index.js';
 import { hasTools } from './video.js';
 
 const exec = promisify(execFile);
@@ -136,57 +137,52 @@ async function record(id: number, key: string, preview: 0 | 1) {
 	await run('UPDATE photos SET preview = ? WHERE id = ? AND key = ?', preview, id, key);
 }
 
-async function exists(file: string) {
-	return fsp.access(file).then(
-		() => true,
-		() => false
-	);
-}
-
 async function makePreview(id: number, force: boolean) {
 	const row = await get<Row>('SELECT * FROM photos WHERE id = ?', id);
 	if (!row || row.kind !== 'video') return;
-	const target = previewPath(row.key);
+	const store = storage();
+	const target = keys.preview(row.key);
 	if (!force && row.preview === 0) return;
-	if (!force && row.preview === 1 && (await exists(target))) return;
+	if (!force && row.preview === 1 && (await store.stat(target))) return;
 	// Left undecided, so a later start with ffmpeg installed makes it.
 	if (!(await hasTools())) return;
 
-	const source = originalPath(row.key, row.ext);
-	const info = await streamInfo(source);
-	if (!info || playsWell(info, row.mime)) {
-		await fsp.rm(target, { force: true });
-		await record(row.id, row.key, 0);
-		return;
-	}
-
-	const tmp = tempFile('mp4');
-	try {
-		const started = Date.now();
-		await encode(source, tmp, row.duration);
-		const [original, preview] = await Promise.all([fsp.stat(source), fsp.stat(tmp)]);
-		// It was replaced or deleted while encoding.
-		if (!(await current(row.id, row.key))) return;
-		if (preview.size >= original.size) {
-			await fsp.rm(target, { force: true });
+	await withLocalFile(keys.original(row.key, row.ext), async (source) => {
+		const info = await streamInfo(source);
+		if (!info || playsWell(info, row.mime)) {
+			await store.delete([target]);
 			await record(row.id, row.key, 0);
 			return;
 		}
-		await moveFile(tmp, target);
-		if (!(await current(row.id, row.key))) {
-			await fsp.rm(target, { force: true });
-			return;
+
+		const tmp = tempFile('mp4');
+		try {
+			const started = Date.now();
+			await encode(source, tmp, row.duration);
+			const [original, preview] = await Promise.all([fsp.stat(source), fsp.stat(tmp)]);
+			// It was replaced or deleted while encoding.
+			if (!(await current(row.id, row.key))) return;
+			if (preview.size >= original.size) {
+				await store.delete([target]);
+				await record(row.id, row.key, 0);
+				return;
+			}
+			await store.put(target, { file: tmp, move: true }, { contentType: 'video/mp4' });
+			if (!(await current(row.id, row.key))) {
+				await store.delete([target]);
+				return;
+			}
+			await record(row.id, row.key, 1);
+			const seconds = Math.round((Date.now() - started) / 1000);
+			console.log(`[gallery] Made a preview of video ${row.id} in ${seconds}s.`);
+		} catch (error) {
+			console.warn(`[gallery] Couldn’t make a preview of video ${row.id}:`, error);
+			// It plays the original instead; regenerating thumbnails tries again.
+			if (await current(row.id, row.key)) await record(row.id, row.key, 0);
+		} finally {
+			await fsp.rm(tmp, { force: true });
 		}
-		await record(row.id, row.key, 1);
-		const seconds = Math.round((Date.now() - started) / 1000);
-		console.log(`[gallery] Made a preview of video ${row.id} in ${seconds}s.`);
-	} catch (error) {
-		console.warn(`[gallery] Couldn’t make a preview of video ${row.id}:`, error);
-		// It plays the original instead; regenerating thumbnails tries again.
-		if (await current(row.id, row.key)) await record(row.id, row.key, 0);
-	} finally {
-		await fsp.rm(tmp, { force: true });
-	}
+	});
 }
 
 const queued = new Set<number>();
