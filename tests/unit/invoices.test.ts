@@ -1,0 +1,430 @@
+import { describe, expect, test } from 'vitest';
+import { parseBookingForm, startsAt } from '#lib/server/booking-form.js';
+import {
+	bookingStats,
+	getBooking,
+	invoiceState,
+	linkInvoice,
+	listBookings
+} from '#lib/server/bookings.js';
+import {
+	calendarFeed,
+	calendarToken,
+	isCalendarToken,
+	resetCalendarToken
+} from '#lib/server/calendar.js';
+import { run } from '#lib/server/db.js';
+import {
+	generateInvoiceNumber,
+	getInvoice,
+	invoiceFilename,
+	isInvoiceNumberTaken,
+	issueInvoice,
+	newInvoice,
+	parseInvoice,
+	recordExternalInvoice,
+	setInvoicePaid,
+	updateInvoice
+} from '#lib/server/invoices.js';
+import { renderInvoicePdf } from '#lib/server/invoice-pdf.js';
+import { taxYearCsv, taxYearInvoices, taxYearLabel, taxYearOf } from '#lib/server/tax-year.js';
+import { listThemes } from '#lib/server/themes.js';
+import { addDays, todayIso } from '#lib/utils.js';
+import { invoiceInput, makeBooking, makeInvoice } from './helpers.js';
+
+const form = (fields: Record<string, string>) => {
+	const data = new FormData();
+	for (const [key, value] of Object.entries(fields)) data.set(key, value);
+	return data;
+};
+
+describe('job form', () => {
+	test('a date and times become naive local values', () => {
+		const result = parseBookingForm(
+			form({
+				title: ' Ball ',
+				date: '2026-03-14',
+				time: '18:00',
+				end_time: '23:30',
+				status: 'tentative'
+			})
+		);
+		expect(result.ok && result.input).toMatchObject({
+			title: 'Ball',
+			startsAt: '2026-03-14T18:00',
+			endsAt: '2026-03-14T23:30',
+			status: 'tentative'
+		});
+	});
+
+	test('an end before the start is the next day', () => {
+		const result = parseBookingForm(
+			form({ title: 'Late', date: '2026-12-31', time: '22:00', end_time: '02:00' })
+		);
+		expect(result.ok && result.input.endsAt).toBe('2027-01-01T02:00');
+	});
+
+	test('checks the date and times make sense', () => {
+		expect(parseBookingForm(form({ title: '' }))).toMatchObject({ ok: false, field: 'title' });
+		expect(parseBookingForm(form({ title: 'x', date: '14/03/2026' }))).toMatchObject({
+			ok: false,
+			field: 'date'
+		});
+		expect(parseBookingForm(form({ title: 'x', end_time: '10:00' }))).toMatchObject({
+			ok: false,
+			field: 'date'
+		});
+		expect(
+			parseBookingForm(form({ title: 'x', date: '2026-01-01', end_time: '10:00' }))
+		).toMatchObject({ ok: false, field: 'time' });
+		expect(
+			parseBookingForm(form({ title: 'x', date: '2026-01-01', time: '10:00', end_time: '10:00' }))
+		).toMatchObject({ ok: false, field: 'end_time' });
+	});
+
+	test('unknown statuses and billing addresses are dropped', () => {
+		const result = parseBookingForm(
+			form({ title: 'x', status: 'maybe', billing_address_id: '999' })
+		);
+		expect(result.ok && result.input).toMatchObject({
+			status: 'confirmed',
+			billingAddressId: null
+		});
+	});
+
+	test('startsAt', () => {
+		expect(startsAt('2026-01-01', '')).toBe('2026-01-01');
+		expect(startsAt('2026-01-01', '9:00')).toBe('2026-01-01');
+		expect(startsAt('', '09:00')).toBeNull();
+	});
+});
+
+describe('invoice states', () => {
+	const today = '2026-06-01';
+	test.each([
+		[{ draft: true, paidAt: '2026-05-01', dueDate: '2026-01-01' }, 'draft'],
+		[{ draft: false, paidAt: '2026-05-01', dueDate: '2026-01-01' }, 'paid'],
+		[{ draft: false, paidAt: null, dueDate: '2026-05-31' }, 'overdue'],
+		[{ draft: false, paidAt: null, dueDate: '2026-06-01' }, 'unpaid'],
+		[{ draft: false, paidAt: null, dueDate: null }, 'unpaid']
+	] as const)('%o is %s', (invoice, state) => {
+		expect(invoiceState(invoice, today)).toBe(state);
+	});
+});
+
+describe('jobs and their invoices', () => {
+	test('a job with no invoices is not invoiced and holds no fee', () => {
+		const job = makeBooking();
+		expect(job).toMatchObject({ payment: 'not-invoiced', total: 0, invoices: [] });
+	});
+
+	test('a shared invoice is split evenly, to the penny, and counted once', () => {
+		const a = makeBooking({ title: 'A' });
+		const b = makeBooking({ title: 'B' });
+		const c = makeBooking({ title: 'C' });
+		makeInvoice({
+			bookingIds: [a.id, b.id, c.id],
+			items: [{ description: 'Three shoots', quantity: 1, rate: 10_000 }]
+		});
+		const shares = [a, b, c].map((job) => getBooking(job.id)!.total);
+		expect(shares.reduce((sum, n) => sum + n, 0)).toBe(10_000);
+		expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
+		expect(
+			getBooking(a.id)!
+				.invoices[0].sharedWith.map((j) => j.title)
+				.sort()
+		).toEqual(['B', 'C']);
+	});
+
+	test('a cancelled job takes no share unless every job is cancelled', () => {
+		const live = makeBooking();
+		const cancelled = makeBooking({ status: 'cancelled' });
+		makeInvoice({
+			bookingIds: [live.id, cancelled.id],
+			items: [{ description: 'x', quantity: 1, rate: 5000 }]
+		});
+		expect(getBooking(live.id)!.total).toBe(5000);
+		expect(getBooking(cancelled.id)!.total).toBe(0);
+
+		const gone1 = makeBooking({ status: 'cancelled' });
+		const gone2 = makeBooking({ status: 'cancelled' });
+		makeInvoice({
+			bookingIds: [gone1.id, gone2.id],
+			items: [{ description: 'x', quantity: 1, rate: 3001 }]
+		});
+		expect(getBooking(gone1.id)!.total + getBooking(gone2.id)!.total).toBe(3001);
+	});
+
+	test('payment state comes from issued invoices; drafts only when there’s nothing else', () => {
+		const yesterday = addDays(todayIso(), -1);
+		const tomorrow = addDays(todayIso(), 1);
+		const job = makeBooking();
+		makeInvoice({ bookingIds: [job.id], draft: true });
+		expect(getBooking(job.id)!.payment).toBe('draft');
+
+		const unpaid = makeInvoice({ bookingIds: [job.id], dueDate: tomorrow });
+		expect(getBooking(job.id)!.payment).toBe('unpaid');
+
+		const overdue = makeInvoice({ bookingIds: [job.id], dueDate: yesterday });
+		expect(getBooking(job.id)!.payment).toBe('overdue');
+
+		setInvoicePaid(overdue.id, todayIso());
+		expect(getBooking(job.id)!.payment).toBe('part-paid');
+		setInvoicePaid(unpaid.id, todayIso());
+		expect(getBooking(job.id)!.payment).toBe('paid');
+	});
+
+	test('stats count outstanding and paid money from the invoices themselves', () => {
+		const before = bookingStats();
+		const job = makeBooking();
+		const sent = makeInvoice({
+			bookingIds: [job.id],
+			items: [{ description: 'x', quantity: 1, rate: 700 }]
+		});
+		makeInvoice({
+			bookingIds: [job.id],
+			draft: true,
+			items: [{ description: 'x', quantity: 1, rate: 999 }]
+		});
+		expect(bookingStats().outstanding - before.outstanding).toBe(700);
+		setInvoicePaid(sent.id, todayIso());
+		const after = bookingStats();
+		expect(after.outstanding - before.outstanding).toBe(0);
+		expect(after.paid - before.paid).toBe(700);
+	});
+
+	test('jobs are listed earliest first with undated ones last', () => {
+		makeBooking({ title: 'Undated', startsAt: null, endsAt: null });
+		const dates = listBookings().map((job) => job.startsAt);
+		const dated = dates.filter(Boolean) as string[];
+		expect(dated).toEqual([...dated].sort());
+		expect(dates.at(-1)).toBeNull();
+	});
+});
+
+describe('invoices', () => {
+	test('numbers are 8 digits and never reuse an old one, even inside an imported list', () => {
+		const number = generateInvoiceNumber();
+		expect(number).toMatch(/^[1-9]\d{7}$/);
+		makeInvoice({ number: '11111111, 22222222', imported: true });
+		expect(isInvoiceNumberTaken('22222222')).toBe(true);
+		expect(isInvoiceNumberTaken('33333333')).toBe(false);
+	});
+
+	test('totals are worked out on save, with the discount', () => {
+		const invoice = makeInvoice({
+			items: [
+				{ description: 'Hours', quantity: 2.5, rate: 6000 },
+				{ description: 'Album', quantity: 1, rate: 5000 }
+			],
+			discount: { kind: 'percent', value: 10 }
+		});
+		expect(invoice.total).toBe(18_000);
+	});
+
+	test('a draft can’t be paid until it’s issued', () => {
+		const draft = makeInvoice({ draft: true, paidAt: '2026-01-01' });
+		expect(draft.paidAt).toBeNull();
+		updateInvoice(draft.id, { ...invoiceInput(), bookingIds: [], paidAt: '2026-01-01' });
+		expect(getInvoice(draft.id)!.paidAt).toBeNull();
+	});
+
+	test('issuing a draft dates it today and sets the due date from the terms', () => {
+		const job = makeBooking({ startsAt: `${addDays(todayIso(), 10)}T12:00`, endsAt: null });
+		const draft = makeInvoice({ draft: true, bookingIds: [job.id], issueDate: '2020-01-01' });
+		const { issueDate, dueDate } = issueInvoice(draft);
+		expect(issueDate).toBe(todayIso());
+		expect(dueDate >= issueDate).toBe(true);
+		const issued = getInvoice(draft.id)!;
+		expect(issued).toMatchObject({ draft: false, issueDate, dueDate });
+	});
+
+	test('a new invoice prefills the job’s hours and client', () => {
+		const job = makeBooking({
+			client: 'Ada',
+			startsAt: '2026-03-01T10:00',
+			endsAt: '2026-03-01T13:30'
+		});
+		const input = newInvoice([job]);
+		expect(input).toMatchObject({ billToName: 'Ada', bookingIds: [job.id], draft: false });
+		expect(input.items[0].quantity).toBe(3.5);
+	});
+
+	test('“Invoiced Elsewhere” replaces the draft, keeping its fee when no amount is given', () => {
+		const job = makeBooking();
+		const draft = makeInvoice({
+			bookingIds: [job.id],
+			draft: true,
+			items: [{ description: 'Fee', quantity: 1, rate: 4200 }]
+		});
+		expect(recordExternalInvoice(getBooking(job.id)!, { date: 'nope' })).toMatch(/date/);
+		expect(recordExternalInvoice(getBooking(job.id)!, { date: '2026-02-01', amount: -5 })).toMatch(
+			/amount/
+		);
+		expect(
+			recordExternalInvoice(getBooking(job.id)!, { date: '2026-02-01', number: 'EXT-1' })
+		).toBeNull();
+		const record = getInvoice(draft.id)!;
+		expect(record).toMatchObject({ draft: false, imported: true, number: 'EXT-1', total: 4200 });
+		expect(getBooking(job.id)!.invoices).toHaveLength(1);
+	});
+
+	test('filenames keep only safe characters', () => {
+		expect(invoiceFilename('12345678')).toBe('Invoice 12345678.pdf');
+		expect(invoiceFilename('../../etc/passwd')).toBe('Invoice etcpasswd.pdf');
+	});
+});
+
+describe('parseInvoice', () => {
+	const valid = () => ({
+		issueDate: '2026-03-01',
+		dueDate: '2026-03-31',
+		items: [{ description: 'Photography', quantity: 2, rate: 5000 }],
+		number: '12345678'
+	});
+
+	test('accepts a valid invoice and cleans it up', () => {
+		const result = parseInvoice({ ...valid(), billToName: '  Ada  ', draft: true, style: 'nope' });
+		expect(result.ok).toBe(true);
+		if (result.ok) {
+			expect(result.input).toMatchObject({ billToName: 'Ada', draft: true, imported: false });
+			expect(result.input.style).toBeTruthy();
+		}
+	});
+
+	test.each([
+		[null, /Missing/],
+		[{ ...valid(), issueDate: '01/03/2026' }, /invoice date/],
+		[{ ...valid(), items: [] }, /at least one/],
+		[{ ...valid(), items: [{ description: 'x', quantity: 1, rate: 12.5 }] }, /rate/],
+		[{ ...valid(), items: [{ description: 'x', quantity: 'many', rate: 100 }] }, /quantity/],
+		[{ ...valid(), discount: { kind: 'percent', value: 150 } }, /between 0 and 100/],
+		[{ ...valid(), discount: { kind: 'amount', value: 1.5 } }, /discount amount/]
+	])('refuses %o', (raw, message) => {
+		const result = parseInvoice(raw);
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.error).toMatch(message);
+	});
+
+	test('drops blank lines and job ids that don’t exist', () => {
+		const job = makeBooking();
+		const result = parseInvoice({
+			...valid(),
+			items: [...valid().items, { description: '', quantity: 0, rate: 0 }],
+			bookingIds: [job.id, job.id, 999_999, 'x']
+		});
+		expect(result.ok && result.input.items).toHaveLength(1);
+		expect(result.ok && result.input.bookingIds).toEqual([job.id]);
+	});
+});
+
+describe('PDF', () => {
+	test.each(listThemes().map((theme) => theme.id))('renders in the %s style', async (style) => {
+		const invoice = makeInvoice({
+			style,
+			notes: 'Thank you — “quotes”, accents: café, symbols: £ × ✓',
+			discount: { kind: 'amount', value: 500 }
+		});
+		const pdf = await renderInvoicePdf(invoice);
+		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+		expect(pdf.length).toBeGreaterThan(1000);
+	});
+});
+
+describe('tax years', () => {
+	test.each([
+		['2026-04-05', 2025],
+		['2026-04-06', 2026],
+		['2026-01-01', 2025],
+		['2026-12-31', 2026]
+	])('%s is in %i', (day, year) => {
+		expect(taxYearOf(day)).toBe(year);
+	});
+
+	test('labels', () => {
+		expect(taxYearLabel(2025)).toBe('2025–26');
+		expect(taxYearLabel(2099)).toBe('2099–00');
+	});
+
+	test('counts by paid or issued date, leaving drafts out', () => {
+		const paid = makeInvoice({ issueDate: '2024-03-20', paidAt: '2024-04-10' });
+		const issued = makeInvoice({ issueDate: '2024-04-06', paidAt: null });
+		const draft = makeInvoice({ issueDate: '2024-05-01', draft: true });
+		const byPaid = taxYearInvoices(2024, 'paid').map((i) => i.id);
+		const byIssue = taxYearInvoices(2024, 'issued').map((i) => i.id);
+		expect(byPaid).toContain(paid.id);
+		expect(byPaid).not.toContain(issued.id);
+		expect(byIssue).toContain(issued.id);
+		expect(byIssue).not.toContain(paid.id);
+		expect([...byPaid, ...byIssue]).not.toContain(draft.id);
+	});
+
+	test('the CSV escapes cells and defuses formulas', () => {
+		const csv = taxYearCsv([
+			{
+				id: 1,
+				number: '=HYPERLINK("http://evil")',
+				client: 'Smith, "Jo"',
+				jobs: '+1; -2',
+				issueDate: '2026-04-06',
+				dueDate: null,
+				paidAt: '2026-04-07',
+				total: 12345,
+				imported: false
+			}
+		]);
+		expect(csv.startsWith('﻿Invoice,Client')).toBe(true);
+		expect(csv).toContain(`"'=HYPERLINK(""http://evil"")"`);
+		expect(csv).toContain('"Smith, ""Jo"""');
+		expect(csv).toContain("'+1; -2");
+		expect(csv).toContain(',123.45,Paid,Made here');
+		expect(csv.endsWith('\r\n')).toBe(true);
+	});
+});
+
+describe('calendar feed', () => {
+	test('the token is stable until reset, and checked exactly', () => {
+		const token = calendarToken();
+		expect(calendarToken()).toBe(token);
+		expect(isCalendarToken(token)).toBe(true);
+		expect(isCalendarToken(token + 'x')).toBe(false);
+		const fresh = resetCalendarToken();
+		expect(isCalendarToken(token)).toBe(false);
+		expect(isCalendarToken(fresh)).toBe(true);
+	});
+
+	test('lists dated, non-cancelled jobs with floating times and no money', () => {
+		const timed = makeBooking({
+			title: 'Timed; job, with\nnewline',
+			startsAt: '2026-07-04T18:15',
+			endsAt: '2026-07-04T23:00'
+		});
+		const allDay = makeBooking({ title: 'All day', startsAt: '2026-07-05', endsAt: null });
+		makeBooking({ title: 'Cancelled', status: 'cancelled' });
+		makeBooking({ title: 'Undated', startsAt: null, endsAt: null });
+		makeInvoice({
+			bookingIds: [timed.id],
+			items: [{ description: 'Secret fee', quantity: 1, rate: 99_999 }]
+		});
+		run('UPDATE bookings SET notes = ? WHERE id = ?', 'A'.repeat(200), allDay.id);
+
+		const feed = calendarFeed('https://photos.example.com');
+		expect(feed.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+		expect(feed).toContain('DTSTART:20260704T181500');
+		expect(feed).toContain('DTEND:20260704T230000');
+		expect(feed).toContain('DTSTART;VALUE=DATE:20260705');
+		expect(feed).toContain('SUMMARY:Timed\\; job\\, with\\nnewline');
+		expect(feed).not.toContain('Cancelled');
+		expect(feed).not.toContain('Undated');
+		expect(feed).not.toContain('999.99');
+		for (const line of feed.split('\r\n')) expect(Buffer.byteLength(line)).toBeLessThanOrEqual(75);
+	});
+});
+
+test('linking an invoice to a job twice is harmless', () => {
+	const job = makeBooking();
+	const invoice = makeInvoice();
+	linkInvoice(job.id, invoice.id);
+	linkInvoice(job.id, invoice.id);
+	expect(getBooking(job.id)!.invoices).toHaveLength(1);
+});

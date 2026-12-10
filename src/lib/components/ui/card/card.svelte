@@ -42,7 +42,7 @@
 	data-variant={variant}
 	class={cn(
 		'group/card rounded-md border border-border bg-card text-card-foreground',
-		variant === 'form' && 'grid scroll-mt-6 gap-[1.4rem] p-[clamp(1.25rem,3vw,2rem)]',
+		variant === 'form' && 'grid scroll-mt-6 grid-cols-1 gap-[1.4rem] p-[clamp(1.25rem,3vw,2rem)]',
 		variant === 'panel' && 'flex flex-col [&+&]:mt-6',
 		className
 	)}

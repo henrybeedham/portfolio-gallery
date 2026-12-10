@@ -134,7 +134,7 @@
 	</p>
 </header>
 
-<div class="grid max-w-[980px] gap-6">
+<div class="grid max-w-[980px] grid-cols-1 gap-6">
 	<Card.Root tag="section">
 		<Card.Header>
 			<p class="eyebrow">Step 1</p>
@@ -249,7 +249,7 @@
 			</div>
 		{/if}
 
-		<details class="group grid gap-3 border-t pt-4 [&>*+*]:mt-3">
+		<details class="group grid grid-cols-1 gap-3 border-t pt-4 [&>*+*]:mt-3">
 			<summary
 				class="cursor-pointer text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase group-open:mb-3"
 			>
@@ -312,7 +312,7 @@
 			</p>
 		</Card.Header>
 
-		<div class="grid gap-3">
+		<div class="grid grid-cols-1 gap-3">
 			<Segmented
 				options={sizes.map((size) => ({ value: size.id, label: size.label }))}
 				bind:value={family}

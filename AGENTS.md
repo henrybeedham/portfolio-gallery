@@ -21,18 +21,45 @@ bun run lint       # prettier --check .
 bun run format     # prettier --write . (also sorts Tailwind classes)
 bun run ui:add tabs  # add shadcn-svelte components to src/lib/components/ui (see Components)
 bun run build && bun run start   # production build, served by server.js on :3000
+bun run test                     # unit tests (Vitest), about two seconds
+bun run test:integration         # HTTP tests against the production build (build first)
+bun run test:e2e                 # Playwright browser tests against the production build (build first)
+bun run test:all                 # build, then all three
 docker compose up -d --build     # the real deployment
 ```
 
-There is no test suite. To verify a change, run `bun run check` and `bun run build`, then exercise
-the change in the running app. To test against throwaway data, point `DATA_DIR` somewhere else and
-set a password:
+To verify a change, run `bun run check`, `bun run lint` and `bun run test`; for anything touching
+routes, the server or the UI, also `bun run build` and the integration and browser tests (see
+Tests). Then exercise the change in the running app. To test against throwaway data, point
+`DATA_DIR` somewhere else and set a password:
 `DATA_DIR=/path/to/scratch ADMIN_PASSWORD=some-long-password bun run dev`. Without
 `ADMIN_PASSWORD`, one is generated into `$DATA_DIR/.admin-password`. The admin login is at
 `/admin/login`.
 
 Prettier settings: tabs, single quotes, no trailing commas, print width 100. `DESIGN.md` isn't
-Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
+Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
+
+## Tests
+
+- **Unit** (`tests/unit`, Vitest through the SvelteKit plugin, so `$app/env` resolves). Each file
+  gets its own empty `DATA_DIR` and database (`tests/unit/setup.ts`), so server modules are tested
+  for real against SQLite. Builders for albums, photos (generated with sharp in
+  `tests/fixtures/images.ts`, no binary fixtures), jobs and invoices are in `tests/unit/helpers.ts`.
+- **Integration** (`tests/integration`): one `node server.js` on a throwaway `DATA_DIR`
+  (`tests/server.ts`), driven over HTTP by `client.ts`. Each `Client` sends its own
+  `X-Forwarded-For`, so the per-address rate limits don't trip between tests. The video tests need
+  ffmpeg and are skipped without it.
+- **Browser** (`tests/e2e`, Playwright): the admin in desktop Chromium, the public site in desktop
+  Chromium and an iPhone-sized WebKit. `auth.setup.ts` signs in once; data is set up through the
+  admin's API (`helpers.ts`).
+- **Docker**: `tests/docker/smoke.sh <image>` checks a built image starts, turns healthy, signs in,
+  has ffmpeg, runs unprivileged and stops cleanly.
+- **Guards that grow with the app**: `tests/integration/auth.test.ts` finds every endpoint under
+  `src/routes/admin` and checks it refuses a signed-out request, and `tests/unit/albums.test.ts`
+  checks every top-level route is in `RESERVED_SLUGS`; `tests/unit/mcp.test.ts` checks no MCP tool
+  deletes anything and runs every read-only tool. Add tests beside the module or route you change.
+- **CI** (`.github/workflows/ci.yml`) runs all of it on every pull request and push to main. The
+  image is published (`docker.yml`, called from CI) only once everything passes.
 
 ## Stack details that differ from the defaults you'd assume
 
