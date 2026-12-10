@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { untrack } from 'svelte';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
@@ -10,6 +11,15 @@
 	// Theme colours are checked against a strict pattern and font names are reduced to letters,
 	// numbers and spaces (themes.ts, fonts.ts), so nothing in the CSS can close the element.
 	const style = $derived(`<style id="appearance">${theme.css}</style>`);
+
+	// A page keeps the Content Security Policy it was loaded with, however it navigates after.
+	// Signing in, finishing setup or switching storage changes which storage origins it may reach
+	// (the uploader's Blob or bucket address is only allowed for the admin), so reload to get the
+	// new policy rather than have uploads refused.
+	const loadedWith = untrack(() => data.storageCsp);
+	$effect(() => {
+		if (data.storageCsp !== loadedWith) location.reload();
+	});
 </script>
 
 <svelte:head>
