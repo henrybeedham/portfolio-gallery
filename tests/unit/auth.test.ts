@@ -39,11 +39,11 @@ describe('signing', () => {
 });
 
 describe('admin sign-in', () => {
-	test('checks both username and password', () => {
-		expect(checkAdminCredentials(TEST_ADMIN.username, TEST_ADMIN.password)).toBe(true);
-		expect(checkAdminCredentials(TEST_ADMIN.username, 'wrong')).toBe(false);
-		expect(checkAdminCredentials('someone', TEST_ADMIN.password)).toBe(false);
-		expect(checkAdminCredentials('', '')).toBe(false);
+	test('checks both username and password', async () => {
+		expect(await checkAdminCredentials(TEST_ADMIN.username, TEST_ADMIN.password)).toBe(true);
+		expect(await checkAdminCredentials(TEST_ADMIN.username, 'wrong')).toBe(false);
+		expect(await checkAdminCredentials('someone', TEST_ADMIN.password)).toBe(false);
+		expect(await checkAdminCredentials('', '')).toBe(false);
 	});
 
 	test('a session cookie signs in until it’s removed', () => {

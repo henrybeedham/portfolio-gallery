@@ -22,16 +22,21 @@ export const variables = defineEnvVars({
 		schema: optional
 	},
 	ADMIN_USERNAME: {
-		description: 'Username for the single administrator account.',
+		description: 'With ADMIN_PASSWORD, the username of the admin account made on first start.',
 		schema: (value) => value || 'admin'
 	},
 	ADMIN_PASSWORD: {
 		description:
-			'Password for the administrator account. If unset, one is generated and stored in DATA_DIR.',
+			'Makes the admin account on first start, skipping the setup wizard. Ignored once the account exists (it lives in the database).',
+		schema: optional
+	},
+	RESET_ADMIN_PASSWORD: {
+		description: 'Sets a new admin password on start, for when you’re locked out. Remove it after.',
 		schema: optional
 	},
 	SESSION_SECRET: {
-		description: 'Secret used to sign cookies. If unset, one is generated and stored in DATA_DIR.',
+		description:
+			'Overrides the secret used to sign cookies, which is otherwise generated once and kept in the database.',
 		schema: optional
 	}
 });

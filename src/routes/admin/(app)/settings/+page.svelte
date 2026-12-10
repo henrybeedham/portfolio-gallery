@@ -6,6 +6,7 @@
 	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
 	import Toggle from '#lib/components/admin/Toggle.svelte';
 	import PushSettings from '#lib/components/admin/PushSettings.svelte';
+	import AccountSettings from '#lib/components/admin/AccountSettings.svelte';
 	import PasskeySettings from '#lib/components/admin/PasskeySettings.svelte';
 	import { feedback } from '#lib/components/admin/feedback.svelte.js';
 	import type { Layout, Scheme, SortOrder } from '#lib/types.js';
@@ -386,6 +387,16 @@
 					</p>
 				</Card.Header>
 				<PasskeySettings passkeys={data.passkeys} />
+			</Card.Root>
+			<Card.Root tag="section" id="password">
+				<Card.Header>
+					<h2>Username and password</h2>
+					<p class="hint">
+						Changing them signs out every other device. Locked out? Start the app with
+						<code>RESET_ADMIN_PASSWORD</code> set to a new password, then remove it.
+					</p>
+				</Card.Header>
+				<AccountSettings username={data.username} />
 			</Card.Root>
 		</Tabs.Content>
 

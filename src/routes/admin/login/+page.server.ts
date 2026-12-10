@@ -30,7 +30,7 @@ export const actions: Actions = {
 		const username = String(data.get('username') ?? '').trim();
 		const password = String(data.get('password') ?? '');
 
-		if (!username || !password || !checkAdminCredentials(username, password)) {
+		if (!username || !password || !(await checkAdminCredentials(username, password))) {
 			return fail(400, { username, error: 'The username or password is incorrect.' });
 		}
 
