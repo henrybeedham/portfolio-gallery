@@ -10,6 +10,7 @@ import { writeBackup } from './backups.js';
 import { ensureDirs } from './config.js';
 import { openDatabase, run } from './db.js';
 import { importLegacyDatabaseIfPresent } from './legacy/import.js';
+import { prepareAccount } from './account.js';
 import { loadSnapshot, setting } from './snapshot.js';
 
 let starting: Promise<void> | undefined;
@@ -27,6 +28,7 @@ async function start() {
 	await openDatabase();
 	await importLegacyDatabaseIfPresent();
 	await loadSnapshot();
+	await prepareAccount();
 	await recordVersion();
 }
 

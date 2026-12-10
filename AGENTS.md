@@ -214,9 +214,15 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 
 ## Auth and access
 
-- **Admin login.** There is a single admin account, configured by environment variables. The session
-  cookie is an HMAC-signed payload stamped with the current credentials, so changing the password
-  signs every session out (`auth.ts`).
+- **Admin account** (`account.ts`). There is a single admin account, kept hashed in the `admin`
+  settings row; the session secret and push keys are the `secrets` row. A new site has none: every
+  page leads to the first-run wizard (`/setup`, `setup.ts`; the gate is in `hooks.server.ts`), which
+  asks for a one-off setup code printed to the log (and `DATA_DIR/.setup-code`), then makes the
+  account, signs in, and offers a passkey, the site's name and a theme. It can restore a backup
+  instead (`/setup/restore`). `ADMIN_PASSWORD` makes the account on first start (how the tests sign
+  in) and is ignored after; `RESET_ADMIN_PASSWORD` replaces the password on start. Settings →
+  Sign-in changes them (`/admin/api/account`). The session cookie is an HMAC-signed payload stamped
+  with the username and password hash, so changing either signs every session out (`auth.ts`).
 - **Passkeys** (`passkeys.ts`, `passkey-client.ts`) sign in alongside the password, which stays as
   the way back in. WebAuthn is done by hand with `node:crypto`: no attestation is asked for, so
   the browser's `getPublicKey()` supplies the key and there's no CBOR. The challenge is a signed,

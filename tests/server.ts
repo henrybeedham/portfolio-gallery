@@ -3,10 +3,12 @@
  * as the integration and end-to-end tests need. `bun run build` must have been run first.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import pg from 'pg';
 
 export const TEST_ADMIN = { username: 'admin', password: 'integration-test-password' };
 
@@ -32,11 +34,34 @@ async function freePort(): Promise<number> {
 	});
 }
 
+/** With TEST_DATABASE_URL, a new database of its own on that Postgres server. */
+async function createDatabase() {
+	const server = process.env.TEST_DATABASE_URL;
+	if (!server) return null;
+	const name = `gallery_it_${crypto.randomBytes(6).toString('hex')}`;
+	const admin = new pg.Client({ connectionString: server });
+	await admin.connect();
+	await admin.query(`CREATE DATABASE ${name}`);
+	await admin.end();
+	const url = new URL(server);
+	url.pathname = `/${name}`;
+	return {
+		url: url.toString(),
+		drop: async () => {
+			const client = new pg.Client({ connectionString: server });
+			await client.connect();
+			await client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+			await client.end();
+		}
+	};
+}
+
 export async function startServer(env: Record<string, string> = {}): Promise<TestServer> {
 	if (!fs.existsSync(path.join(ROOT, 'build', 'handler.js'))) {
 		throw new Error('No production build found. Run `bun run build` before these tests.');
 	}
 	const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gallery-server-'));
+	const database = await createDatabase();
 	fs.mkdirSync(path.join(dataDir, 'import'), { recursive: true });
 	const port = Number(process.env.TEST_PORT) || (await freePort());
 	const url = `http://127.0.0.1:${port}`;
@@ -58,7 +83,7 @@ export async function startServer(env: Record<string, string> = {}): Promise<Tes
 				SESSION_SECRET: 'integration-test-session-secret',
 				// A real Postgres when TEST_DATABASE_URL is set (CI), otherwise the embedded one in
 				// DATA_DIR. Never a DATABASE_URL from the developer's own environment.
-				DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+				DATABASE_URL: database?.url ?? '',
 				POSTGRES_URL: '',
 				ORIGIN: '',
 				...env
@@ -99,6 +124,7 @@ export async function startServer(env: Record<string, string> = {}): Promise<Tes
 				if (child.exitCode === null) child.kill('SIGKILL');
 			}
 			fs.rmSync(dataDir, { recursive: true, force: true });
+			await database?.drop();
 		}
 	};
 }

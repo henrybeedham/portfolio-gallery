@@ -3,13 +3,12 @@
  * delivered by the browser's push service. On an iPhone this needs the site added to the Home
  * Screen. The VAPID key pair is generated once and kept in DATA_DIR/.vapid-key.json.
  */
-import { persistedSecret } from './config.js';
+import { vapidJwk } from './account.js';
 import { all, get, run } from './db.js';
 import { getSettings } from './settings.js';
 import { adminPageTheme, iconUrl } from './themes.js';
 import {
 	encryptPayload,
-	generateVapidJwk,
 	vapidAuthorization,
 	vapidKeysFromJwk,
 	type PushSubscriptionKeys,
@@ -32,13 +31,12 @@ interface PushMessage {
 	tag?: string;
 }
 
-let keys: VapidKeys | undefined;
+let keys: { from: JsonWebKey; keys: VapidKeys } | undefined;
 
 function vapidKeys(): VapidKeys {
-	keys ??= vapidKeysFromJwk(
-		JSON.parse(persistedSecret('.vapid-key.json', () => JSON.stringify(generateVapidJwk())))
-	);
-	return keys;
+	const jwk = vapidJwk();
+	if (keys?.from !== jwk) keys = { from: jwk, keys: vapidKeysFromJwk(jwk) };
+	return keys.keys;
 }
 
 export function vapidPublicKey() {

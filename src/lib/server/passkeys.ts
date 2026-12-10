@@ -9,7 +9,7 @@
 import crypto from 'node:crypto';
 import type { RequestEvent } from '@sveltejs/kit';
 import { sign, unsign } from './auth.js';
-import { adminCredentials, sessionSecret } from './config.js';
+import { adminAccount, sessionSecret } from './account.js';
 import { all, get, run } from './db.js';
 import { getSettings } from './settings.js';
 
@@ -154,7 +154,7 @@ export async function hasPasskeys() {
 /** What the browser needs for `navigator.credentials.create()`, as JSON with base64url bytes. */
 export async function registrationOptions(event: Pick<RequestEvent, 'cookies' | 'url'>) {
 	const rp = relyingParty(event);
-	const { username } = adminCredentials();
+	const username = adminAccount()?.username ?? 'admin';
 	return {
 		challenge: issueChallenge(event, 'register'),
 		rp: { id: rp.id, name: getSettings().siteTitle },
