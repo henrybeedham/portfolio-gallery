@@ -4,7 +4,7 @@ export type { Scheme, Variant, VariantSource };
 
 export type Layout = 'grid' | 'masonry';
 export type SortOrder = 'oldest' | 'newest' | 'random';
-export type AdminSort = SortOrder | 'downloads' | 'name';
+export type AdminSort = SortOrder | 'downloads' | 'opens' | 'name';
 /** Id of a theme in src/lib/themes or the `themes` table. */
 export type Theme = string;
 
@@ -152,6 +152,8 @@ export interface AdminPhoto extends PhotoItem {
 	tags: number[];
 	size: number;
 	downloads: number;
+	/** Times visitors opened it in the viewer (analytics.ts). */
+	opens: number;
 	takenAt: string | null;
 	createdAt: string;
 }

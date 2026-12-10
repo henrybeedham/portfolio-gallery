@@ -6,6 +6,7 @@ import {
 	updateAlbum
 } from '#lib/server/albums.js';
 import { albumDailyActivity } from '#lib/server/analytics.js';
+import { albumAudience } from '#lib/server/audience.js';
 import { parseAlbumForm } from '#lib/server/album-form.js';
 import { requireAdmin, requireAlbum } from '#lib/server/guard.js';
 import { runningJob } from '#lib/server/jobs.js';
@@ -69,6 +70,7 @@ export const load: PageServerLoad = ({ params, locals, url, depends }) => {
 		sections: adminSections(album.id),
 		stats,
 		activity: albumDailyActivity(album),
+		audience: albumAudience(album.id),
 		job: runningJob(album.id),
 		bookings: bookingsForAlbum(album.id).map((booking) => ({
 			id: booking.id,

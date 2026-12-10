@@ -1,4 +1,6 @@
+import { audience } from '#lib/server/audience.js';
 import { requireAdmin } from '#lib/server/guard.js';
+import { jobInsights } from '#lib/server/job-insights.js';
 import { customRange, insights, PRESETS, rangeFor, type Preset } from '#lib/server/insights.js';
 import type { PageServerLoad } from './$types';
 
@@ -13,6 +15,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		rangeFor(PRESETS.includes(requested) ? requested : 'academic');
 	return {
 		insights: insights(range),
+		audience: audience(range),
+		business: jobInsights(range),
 		presets: PRESETS.map((id) => ({ id, label: rangeFor(id).label }))
 	};
 };

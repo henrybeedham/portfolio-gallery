@@ -1,7 +1,7 @@
 import { error, type RequestEvent } from '@sveltejs/kit';
 import { getAlbumBySlug } from '#lib/server/albums.js';
 import { albumAccess } from '#lib/server/access.js';
-import { recordZipDownload } from '#lib/server/analytics.js';
+import { recordZipDownload, visitOf } from '#lib/server/analytics.js';
 import { isContinuation } from '#lib/server/files.js';
 import { photosForAlbum, type PhotoRow } from '#lib/server/photos.js';
 import { albumSections, getSection } from '#lib/server/sections.js';
@@ -55,7 +55,8 @@ async function respondSection(event: RequestEvent, sectionParam: string) {
 			album,
 			rows.map((row) => row.id),
 			url.origin,
-			section.title
+			section.title,
+			visitOf(event)
 		);
 	}
 	return zipResponse(
@@ -80,7 +81,13 @@ async function respond(event: RequestEvent, ids: number[] | null) {
 
 	// A resumed download is the same download, so it isn't counted again.
 	if (!locals.isAdmin && !isContinuation(event.request)) {
-		recordZipDownload(album, ids ? rows.map((row) => row.id) : null, url.origin);
+		recordZipDownload(
+			album,
+			ids ? rows.map((row) => row.id) : null,
+			url.origin,
+			undefined,
+			visitOf(event)
+		);
 	}
 	return zipResponse(
 		event.request,

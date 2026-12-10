@@ -1,10 +1,12 @@
+import type { RequestEvent } from '@sveltejs/kit';
 import { all, placeholders, run, transaction } from './db.js';
+import { clientIp } from './ratelimit.js';
 import type { Album } from './albums.js';
 import { notify, notifyPhotoDownload } from './discord.js';
 import type { PhotoRow } from './photos.js';
 import { addDays, todayIso } from '#lib/utils.js';
 
-type DailyColumn = 'views' | 'photo_downloads' | 'album_downloads';
+type DailyColumn = 'views' | 'photo_downloads' | 'album_downloads' | 'downloaders';
 
 /** Adds to today's row for the album, for the charts on the analytics page. */
 function bumpDaily(albumId: number, column: DailyColumn, amount = 1) {
@@ -20,31 +22,170 @@ function bumpDaily(albumId: number, column: DailyColumn, amount = 1) {
 const BOT_PATTERN =
 	/bot|crawl|spider|slurp|facebookexternalhit|preview|embed|whatsapp|telegram|discord|slack|curl|wget|python|headless/i;
 
-const recentViews = new Map<string, number>();
-const VIEW_WINDOW = 30 * 60 * 1000;
+/** Who's visiting, as far as counting needs: no cookies, and nothing here is stored. */
+export interface Visit {
+	/** The client's IP address, kept in memory only, to count a visitor once per half hour. */
+	ip: string;
+	userAgent: string | null;
+	/** The page's own referrer (`document.referrer`), sent by the page. */
+	referrer?: string | null;
+	/** A `utm_source` or `ref` from the page's address, which wins over the referrer. */
+	tag?: string | null;
+	/** This site's host, so links from its own pages count as “site”. */
+	host: string;
+}
 
-/** Counts a page view, ignoring bots and repeat views from the same visitor within 30 minutes. */
-export function recordView(album: Album, visitor: string, userAgent: string | null) {
-	if (!userAgent || BOT_PATTERN.test(userAgent)) return;
+/** The visit behind a request; the page's referrer and tag come from the beacon's body. */
+export function visitOf(
+	event: Pick<RequestEvent, 'request' | 'url' | 'getClientAddress'>,
+	body: { referrer?: unknown; tag?: unknown } = {}
+): Visit {
+	return {
+		ip: clientIp(event),
+		userAgent: event.request.headers.get('user-agent'),
+		referrer: typeof body.referrer === 'string' ? body.referrer.slice(0, 500) : null,
+		tag: typeof body.tag === 'string' ? body.tag : null,
+		host: event.url.host
+	};
+}
+
+const WINDOW = 30 * 60 * 1000;
+const recent = new Map<string, number>();
+
+/** True the first time `key` is seen in half an hour. */
+function firstInWindow(key: string) {
 	const now = Date.now();
-	const key = `${album.id}:${visitor}:${userAgent.length}`;
-	const last = recentViews.get(key);
-	if (last && now - last < VIEW_WINDOW) return;
-	recentViews.set(key, now);
-	if (recentViews.size > 20_000) {
-		for (const [k, t] of recentViews) if (now - t > VIEW_WINDOW) recentViews.delete(k);
+	const last = recent.get(key);
+	if (last && now - last < WINDOW) return false;
+	recent.set(key, now);
+	if (recent.size > 50_000) {
+		for (const [k, t] of recent) if (now - t > WINDOW) recent.delete(k);
 	}
+	return true;
+}
+
+const visitorKey = (visit: Pick<Visit, 'ip' | 'userAgent'>) =>
+	`${visit.ip}:${visit.userAgent?.length ?? 0}`;
+
+const isBot = (userAgent: string | null) => !userAgent || BOT_PATTERN.test(userAgent);
+
+/* ----------------------------------------------------------- source, device */
+
+/** Referring hosts grouped into the places a photographer's links get shared. */
+const SOURCES: [RegExp, string][] = [
+	[/(^|\.)instagram\.com$/, 'instagram'],
+	[/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/, 'facebook'],
+	[/(^|\.)(whatsapp\.com|wa\.me)$/, 'whatsapp'],
+	[/(^|\.)(t\.co|twitter\.com|x\.com)$/, 'x'],
+	[/(^|\.)linkedin\.com$|(^|\.)lnkd\.in$/, 'linkedin'],
+	[/(^|\.)tiktok\.com$/, 'tiktok'],
+	[/(^|\.)(threads\.net|threads\.com|bsky\.app)$/, 'threads'],
+	[
+		/^(mail\.google\.com|outlook\.(live|office|office365)\.com|mail\.yahoo\.com|mail\.proton\.me|.*\.mail\.icloud\.com)$/,
+		'email'
+	],
+	[
+		/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com|search\.yahoo\.com|ecosia\.org|baidu\.com|yandex\.[a-z]+|search\.brave\.com|startpage\.com|kagi\.com)$/,
+		'search'
+	]
+];
+
+/** Where a visit came from: a known source, “site” (this site's own pages), “direct” or a host. */
+export function visitSource(visit: Pick<Visit, 'referrer' | 'tag' | 'host'>): string {
+	const tag = visit.tag
+		?.toLowerCase()
+		.replace(/[^a-z0-9.-]/g, '')
+		.slice(0, 40);
+	if (tag) {
+		for (const [pattern, name] of SOURCES) if (pattern.test(tag) || tag === name) return name;
+		if (/^(ig|insta)$/.test(tag)) return 'instagram';
+		if (/^(fb)$/.test(tag)) return 'facebook';
+		if (/^(wa)$/.test(tag)) return 'whatsapp';
+		if (/^(mail|newsletter)$/.test(tag)) return 'email';
+		return tag;
+	}
+	let host = '';
+	try {
+		host = visit.referrer ? new URL(visit.referrer).hostname.toLowerCase() : '';
+	} catch {
+		host = '';
+	}
+	if (!host) return 'direct';
+	if (host === visit.host.split(':')[0].toLowerCase()) return 'site';
+	host = host.replace(/^(www|m|l|lm)\./, '');
+	for (const [pattern, name] of SOURCES) if (pattern.test(host)) return name;
+	return host.slice(0, 60);
+}
+
+/** Phone, tablet or computer. iPads asking for desktop sites (the default) count as computers. */
+export function visitDevice(userAgent: string | null): 'phone' | 'tablet' | 'computer' {
+	const ua = userAgent ?? '';
+	if (/iPad|Tablet|PlayBook|Silk|Kindle|Android(?!.*Mobile)/i.test(ua)) return 'tablet';
+	if (/Mobi|iPhone|iPod|Android|Windows Phone/i.test(ua)) return 'phone';
+	return 'computer';
+}
+
+function bumpTraffic(albumId: number, dimension: 'source' | 'device', value: string) {
+	run(
+		`INSERT INTO traffic_daily (album_id, day, dimension, value, views) VALUES (?, ?, ?, ?, 1)
+		 ON CONFLICT(album_id, day, dimension, value) DO UPDATE SET views = views + 1`,
+		albumId,
+		todayIso(),
+		dimension,
+		value
+	);
+}
+
+/* ------------------------------------------------------------------ counting */
+
+/**
+ * Counts a page view, ignoring bots and repeat views from the same visitor within 30 minutes.
+ * `album` null is the homepage.
+ */
+export function recordView(album: Album | null, visit: Visit) {
+	if (isBot(visit.userAgent)) return;
+	const albumId = album?.id ?? 0;
+	if (!firstInWindow(`view:${albumId}:${visitorKey(visit)}`)) return;
 	transaction(() => {
-		run('UPDATE albums SET views = views + 1 WHERE id = ?', album.id);
-		bumpDaily(album.id, 'views');
+		if (album) {
+			run(
+				`UPDATE albums SET views = views + 1,
+					first_viewed_at = COALESCE(first_viewed_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+				 WHERE id = ?`,
+				album.id
+			);
+			bumpDaily(album.id, 'views');
+		}
+		bumpTraffic(albumId, 'source', visitSource(visit));
+		bumpTraffic(albumId, 'device', visitDevice(visit.userAgent));
 	});
 }
 
-export function recordPhotoDownload(album: Album, photo: PhotoRow, origin: string) {
+/** A photo shown in the viewer for a moment, once per visitor per half hour. */
+export function recordPhotoOpen(album: Album, photoId: number, visit: Visit) {
+	if (isBot(visit.userAgent)) return;
+	if (!firstInWindow(`open:${photoId}:${visitorKey(visit)}`)) return;
+	run('UPDATE photos SET opens = opens + 1 WHERE id = ? AND album_id = ?', photoId, album.id);
+}
+
+/** Notes a visit that downloaded something, for the share of visits that download. */
+function noteDownloader(album: Album, visit: Visit | undefined) {
+	run(
+		`UPDATE albums SET first_download_at = COALESCE(first_download_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+		 WHERE id = ?`,
+		album.id
+	);
+	if (visit && firstInWindow(`download:${album.id}:${visitorKey(visit)}`)) {
+		bumpDaily(album.id, 'downloaders');
+	}
+}
+
+export function recordPhotoDownload(album: Album, photo: PhotoRow, origin: string, visit?: Visit) {
 	transaction(() => {
 		run('UPDATE photos SET downloads = downloads + 1 WHERE id = ?', photo.id);
 		run('UPDATE albums SET photo_downloads = photo_downloads + 1 WHERE id = ?', album.id);
 		bumpDaily(album.id, 'photo_downloads');
+		noteDownloader(album, visit);
 	});
 	notifyPhotoDownload(
 		{ id: album.id, title: album.title, url: `${origin}/${album.slug}` },
@@ -57,12 +198,14 @@ export function recordZipDownload(
 	album: Album,
 	photoIds: number[] | null,
 	origin: string,
-	sectionTitle?: string
+	sectionTitle?: string,
+	visit?: Visit
 ) {
 	if (photoIds === null) {
 		transaction(() => {
 			run('UPDATE albums SET album_downloads = album_downloads + 1 WHERE id = ?', album.id);
 			bumpDaily(album.id, 'album_downloads');
+			noteDownloader(album, visit);
 		});
 		notify({
 			title: 'Full album downloaded',
@@ -84,6 +227,7 @@ export function recordZipDownload(
 			album.id
 		);
 		bumpDaily(album.id, 'photo_downloads', photoIds.length);
+		noteDownloader(album, visit);
 	});
 	const s = photoIds.length === 1 ? '' : 's';
 	notify(
@@ -104,11 +248,14 @@ export function recordZipDownload(
 export function clearAnalytics(albumId: number) {
 	transaction(() => {
 		run(
-			'UPDATE albums SET views = 0, photo_downloads = 0, album_downloads = 0 WHERE id = ?',
+			`UPDATE albums SET views = 0, photo_downloads = 0, album_downloads = 0,
+				first_viewed_at = NULL, first_download_at = NULL
+			 WHERE id = ?`,
 			albumId
 		);
-		run('UPDATE photos SET downloads = 0 WHERE album_id = ?', albumId);
+		run('UPDATE photos SET downloads = 0, opens = 0 WHERE album_id = ?', albumId);
 		run('DELETE FROM album_daily_stats WHERE album_id = ?', albumId);
+		run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
 	});
 }
 

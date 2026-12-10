@@ -1,0 +1,1183 @@
+/**
+ * The tools the MCP server (mcp.ts) offers: reading everything the admin shows, and creating and
+ * changing albums, sections, jobs, invoices and enquiries. Nothing here deletes: removing albums,
+ * photos, jobs or invoices stays in the admin, where it asks first.
+ *
+ * Each tool validates its own arguments, reusing the same parsing as the admin's forms, so a
+ * change made through MCP follows the same rules as one made by hand.
+ */
+import {
+	createAlbum,
+	getAlbumById,
+	getAlbumBySlug,
+	listAdminAlbums,
+	setAlbumImage,
+	updateAlbum,
+	type Album
+} from './albums.js';
+import { parseAlbumForm } from './album-form.js';
+import { albumAudience, audience } from './audience.js';
+import { listBillingAddresses } from './billing.js';
+import { parseBookingForm } from './booking-form.js';
+import {
+	createBooking,
+	getBooking,
+	linkAlbum,
+	listBookings,
+	unlinkAlbum,
+	updateBooking
+} from './bookings.js';
+import { dashboard } from './dashboard.js';
+import {
+	getEnquiry,
+	listEnquiries,
+	makeJobFromEnquiry,
+	setEnquiryArchived,
+	setEnquiryRead
+} from './enquiries.js';
+import { customRange, insights, PRESETS, rangeFor } from './insights.js';
+import {
+	createInvoice,
+	getInvoice,
+	issueInvoice,
+	listInvoices,
+	newInvoice,
+	parseInvoice,
+	setInvoicePaid,
+	updateInvoice
+} from './invoices.js';
+import { jobInsights } from './job-insights.js';
+import { adminPhotos, albumTags, createTag, getPhoto, setTag } from './photos.js';
+import {
+	adminSections,
+	assignSection,
+	createSection,
+	getSection,
+	reorderSections,
+	updateSection
+} from './sections.js';
+import { getSettings, defaultExpiresAt } from './settings.js';
+import { formatMoney } from '#lib/money.js';
+import { sortAdminPhotos } from '#lib/sort.js';
+import type { AdminSort, Booking, InvoiceState } from '#lib/types.js';
+import { isIsoDay, isExpired, mediaUrl, todayIso } from '#lib/utils.js';
+
+/** A problem with the arguments or the request, reported to the model as a tool error. */
+export class ToolError extends Error {}
+
+export interface ToolContext {
+	/** The site's public address, for links. */
+	origin: string;
+}
+
+type Args = Record<string, unknown>;
+
+interface JsonSchema {
+	type: 'object';
+	properties: Record<string, unknown>;
+	required?: string[];
+	additionalProperties?: boolean;
+}
+
+export interface Tool {
+	name: string;
+	title: string;
+	description: string;
+	inputSchema: JsonSchema;
+	annotations: {
+		readOnlyHint: boolean;
+		destructiveHint?: boolean;
+		idempotentHint?: boolean;
+		openWorldHint?: boolean;
+	};
+	run: (args: Args, context: ToolContext) => unknown;
+}
+
+/* ------------------------------------------------------------------ arguments */
+
+function text(args: Args, key: string, max = 2000): string | undefined {
+	const value = args[key];
+	if (value === undefined || value === null) return undefined;
+	if (typeof value !== 'string') throw new ToolError(`“${key}” should be text.`);
+	return value.trim().slice(0, max);
+}
+
+function requiredText(args: Args, key: string, max = 2000): string {
+	const value = text(args, key, max);
+	if (!value) throw new ToolError(`“${key}” is required.`);
+	return value;
+}
+
+function integer(args: Args, key: string): number | undefined {
+	const value = args[key];
+	if (value === undefined || value === null || value === '') return undefined;
+	const n = Number(value);
+	if (!Number.isInteger(n)) throw new ToolError(`“${key}” should be a whole number.`);
+	return n;
+}
+
+function requiredInteger(args: Args, key: string): number {
+	const n = integer(args, key);
+	if (n === undefined) throw new ToolError(`“${key}” is required.`);
+	return n;
+}
+
+function bool(args: Args, key: string): boolean | undefined {
+	const value = args[key];
+	if (value === undefined || value === null) return undefined;
+	if (typeof value !== 'boolean') throw new ToolError(`“${key}” should be true or false.`);
+	return value;
+}
+
+function day(args: Args, key: string): string | undefined {
+	const value = text(args, key, 10);
+	if (value === undefined || value === '') return value;
+	if (!isIsoDay(value)) throw new ToolError(`“${key}” should be a date, YYYY-MM-DD.`);
+	return value;
+}
+
+function ids(args: Args, key: string): number[] {
+	const value = args[key];
+	if (!Array.isArray(value)) throw new ToolError(`“${key}” should be a list of ids.`);
+	return [...new Set(value.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+}
+
+function oneOf<T extends string>(args: Args, key: string, options: readonly T[]): T | undefined {
+	const value = text(args, key, 40);
+	if (value === undefined) return undefined;
+	if (!(options as readonly string[]).includes(value)) {
+		throw new ToolError(`“${key}” should be one of: ${options.join(', ')}.`);
+	}
+	return value as T;
+}
+
+/** An album by id or slug. */
+function findAlbum(args: Args, key = 'album'): Album {
+	const value = args[key];
+	const album =
+		typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value))
+			? getAlbumById(Number(value))
+			: typeof value === 'string'
+				? getAlbumBySlug(value.replace(/^\//, ''))
+				: undefined;
+	if (!album) throw new ToolError(`No album “${String(value)}”. Use list_albums to find one.`);
+	return album;
+}
+
+function findJob(args: Args, key = 'job'): Booking {
+	const job = getBooking(requiredInteger(args, key));
+	if (!job) throw new ToolError(`No job ${String(args[key])}. Use list_jobs to find one.`);
+	return job;
+}
+
+const albumRef = {
+	type: ['integer', 'string'],
+	description: 'The album’s id or its slug (the part of its address after the site’s domain).'
+};
+const limitProp = {
+	type: 'integer',
+	minimum: 1,
+	maximum: 500,
+	description: 'At most this many results (default 50).'
+};
+
+/* ------------------------------------------------------------------ results */
+
+const money = (pence: number) => ({ pence, formatted: formatMoney(pence) });
+
+function albumResult(album: Album, origin: string) {
+	return {
+		id: album.id,
+		title: album.title,
+		slug: album.slug,
+		url: `${origin}/${album.slug}`,
+		adminUrl: `${origin}/admin/albums/${album.id}`,
+		description: album.description,
+		date: album.albumDate,
+		public: album.isPublic,
+		showOnHome: album.showOnHome,
+		passwordProtected: !!album.passwordHash,
+		expiresAt: album.expiresAt,
+		expired: isExpired(album.expiresAt),
+		layout: album.layout,
+		sortOrder: album.sortOrder,
+		sectionsCollapsed: album.sectionsCollapsed,
+		coverPhotoId: album.coverPhotoId,
+		views: album.views,
+		photoDownloads: album.photoDownloads,
+		albumDownloads: album.albumDownloads,
+		createdAt: album.createdAt
+	};
+}
+
+function jobResult(job: Booking, origin: string) {
+	return {
+		id: job.id,
+		title: job.title,
+		client: job.client,
+		billingAddress: job.billingLabel,
+		location: job.location,
+		startsAt: job.startsAt,
+		endsAt: job.endsAt,
+		status: job.status,
+		delivered: job.delivered,
+		upcoming: job.upcoming,
+		payment: job.payment,
+		fee: money(job.total),
+		notes: job.notes,
+		invoices: job.invoices.map((invoice) => ({
+			id: invoice.id,
+			number: invoice.number,
+			state: invoice.state,
+			total: money(invoice.total),
+			share: money(invoice.share),
+			paidAt: invoice.paidAt,
+			dueDate: invoice.dueDate
+		})),
+		albums: job.albums.map((album) => ({
+			id: album.id,
+			title: album.title,
+			url: `${origin}/${album.slug}`
+		})),
+		adminUrl: `${origin}/admin/jobs/${job.id}`
+	};
+}
+
+function rangeFrom(args: Args) {
+	const from = day(args, 'from');
+	const to = day(args, 'to');
+	if (from && to) {
+		const range = customRange(from, to);
+		if (!range) throw new ToolError('That date range is too long.');
+		return range;
+	}
+	return rangeFor(oneOf(args, 'period', PRESETS) ?? 'academic');
+}
+
+/** The album form's fields for an album as it stands, to change a few and parse it again. */
+function albumForm(album: Album | null, changes: Args): FormData {
+	const data = new FormData();
+	const settings = getSettings();
+	const set = (name: string, value: string | boolean | null | undefined) => {
+		if (value === true) data.set(name, 'on');
+		else if (value !== false && value !== null && value !== undefined) data.set(name, value);
+	};
+	const pick = <T>(key: string, current: T): T | string | boolean =>
+		changes[key] === undefined ? current : (changes[key] as string | boolean);
+
+	set('title', pick('title', album?.title ?? '') as string);
+	set('slug', pick('slug', album?.slug ?? '') as string);
+	set(
+		'description',
+		pick('description', album?.description ?? settings.defaultDescription) as string
+	);
+	set('album_date', pick('date', album?.albumDate ?? '') as string);
+	set('is_public', pick('public', album?.isPublic ?? settings.defaultPublic) as boolean);
+	set(
+		'show_on_home',
+		pick('showOnHome', album?.showOnHome ?? settings.defaultShowOnHome) as boolean
+	);
+	set('expires_at', pick('expiresAt', album?.expiresAt ?? '') as string);
+	set('theme', album?.theme ?? (album ? '' : settings.defaultAlbumTheme));
+	set('scheme', album?.scheme ?? (album ? '' : settings.defaultAlbumScheme));
+	set('layout', pick('layout', album?.layout ?? settings.defaultLayout) as string);
+	set('sort_order', pick('sortOrder', album?.sortOrder ?? settings.defaultSort) as string);
+	set(
+		'sections_collapsed',
+		pick('sectionsCollapsed', album?.sectionsCollapsed ?? false) as boolean
+	);
+
+	const password = changes.password;
+	if (typeof password === 'string' && password) {
+		set('password_enabled', true);
+		set('password', password);
+	} else if (changes.removePassword !== true && album?.passwordHash) {
+		set('password_enabled', true);
+	}
+	return data;
+}
+
+const albumFields = {
+	title: { type: 'string', description: 'The album’s title.' },
+	slug: {
+		type: 'string',
+		description: 'Its address on the site, e.g. “smith-wedding”. Made from the title if left out.'
+	},
+	description: { type: 'string', description: 'Shown above the photos. Markdown.' },
+	date: { type: 'string', description: 'The date of the shoot, YYYY-MM-DD.' },
+	public: { type: 'boolean', description: 'Visible to anyone with the link.' },
+	showOnHome: {
+		type: 'boolean',
+		description: 'Listed on the homepage (which also lets search engines find it).'
+	},
+	password: {
+		type: 'string',
+		description: 'Protect it with this password (at least 6 characters).'
+	},
+	expiresAt: {
+		type: 'string',
+		description: 'When it stops being available, as an ISO date and time. Empty for never.'
+	},
+	layout: { type: 'string', enum: ['masonry', 'grid', 'justified'] },
+	sortOrder: { type: 'string', enum: ['oldest', 'newest', 'random'] },
+	sectionsCollapsed: {
+		type: 'boolean',
+		description: 'Show sections collapsed to a few previews until a visitor opens them.'
+	}
+};
+
+/** Job fields as the job form takes them. */
+function jobForm(job: Booking | null, args: Args): FormData {
+	const data = new FormData();
+	const value = <T>(key: string, current: T) => (args[key] === undefined ? current : args[key]);
+	const date = value('date', job?.startsAt?.slice(0, 10) ?? '');
+	const time = value(
+		'time',
+		job?.startsAt && job.startsAt.length > 10 ? job.startsAt.slice(11, 16) : ''
+	);
+	const endTime = value('endTime', job?.endsAt ? job.endsAt.slice(11, 16) : '');
+	data.set('title', String(value('title', job?.title ?? '') ?? ''));
+	data.set('client', String(value('client', job?.client ?? '') ?? ''));
+	data.set('location', String(value('location', job?.location ?? '') ?? ''));
+	data.set('date', String(date ?? ''));
+	data.set('time', String(time ?? ''));
+	data.set('end_time', String(endTime ?? ''));
+	data.set('status', String(value('status', job?.status ?? 'confirmed')));
+	data.set('notes', String(value('notes', job?.notes ?? '') ?? ''));
+	const billing = value('billingAddressId', job?.billingAddressId ?? '');
+	if (billing) data.set('billing_address_id', String(billing));
+	if (value('delivered', job?.delivered ?? false) === true) data.set('delivered', 'on');
+	return data;
+}
+
+const jobFields = {
+	title: { type: 'string', description: 'What the job is, e.g. “Smith wedding”.' },
+	client: {
+		type: 'string',
+		description: 'Who it’s for (a person, business or client). Printed on invoices.'
+	},
+	location: { type: 'string' },
+	date: { type: 'string', description: 'YYYY-MM-DD.' },
+	time: { type: 'string', description: 'Start time, HH:mm, local.' },
+	endTime: {
+		type: 'string',
+		description: 'End time, HH:mm, local. Earlier than the start means the next day.'
+	},
+	status: { type: 'string', enum: ['confirmed', 'tentative', 'cancelled'] },
+	notes: { type: 'string' },
+	billingAddressId: {
+		type: 'integer',
+		description: 'A billing address from list_billing_addresses, for invoices.'
+	},
+	delivered: { type: 'boolean', description: 'The photos have been delivered.' }
+};
+
+const INVOICE_STATES: (InvoiceState | 'all' | 'outstanding')[] = [
+	'all',
+	'draft',
+	'unpaid',
+	'overdue',
+	'outstanding',
+	'paid'
+];
+
+/* ---------------------------------------------------------------------- tools */
+
+const read = { readOnlyHint: true, openWorldHint: false } as const;
+const write = { readOnlyHint: false, destructiveHint: false, openWorldHint: false } as const;
+
+export const TOOLS: Tool[] = [
+	{
+		name: 'get_overview',
+		title: 'Overview',
+		description:
+			'What the admin dashboard shows: what needs attention (overdue invoices, jobs to deliver or invoice, galleries nobody has opened), jobs in the next fortnight, money owed and earned, and recent gallery activity. A good place to start.',
+		inputSchema: { type: 'object', properties: {} },
+		annotations: read,
+		run: (_args, { origin }) => {
+			const data = dashboard();
+			return {
+				today: todayIso(),
+				needsAttention: {
+					overdueInvoices: data.attention.overdue.map((invoice) => ({
+						id: invoice.id,
+						number: invoice.number,
+						billTo: invoice.billToName,
+						total: money(invoice.total),
+						dueDate: invoice.dueDate
+					})),
+					jobsToDeliver: data.attention.deliver.map((job) => ({
+						id: job.id,
+						title: job.title,
+						startsAt: job.startsAt,
+						albums: job.albums.map((album) => album.title)
+					})),
+					jobsToInvoice: data.attention.invoice.map((job) => ({
+						id: job.id,
+						title: job.title,
+						startsAt: job.startsAt,
+						payment: job.payment
+					})),
+					galleriesNotOpened: data.attention.unopened.map((album) => ({
+						id: album.id,
+						title: album.title,
+						url: `${origin}/${album.slug}`,
+						publishedAt: album.publishedAt
+					}))
+				},
+				comingUp: data.comingUp.map((job) => ({
+					id: job.id,
+					title: job.title,
+					client: job.client,
+					startsAt: job.startsAt,
+					endsAt: job.endsAt,
+					location: job.location,
+					status: job.status
+				})),
+				money: {
+					outstanding: money(data.money.outstanding),
+					unpaidInvoices: data.money.unpaidCount,
+					overdue: money(data.money.overdue),
+					paidThisMonth: money(data.money.paidThisMonth),
+					paidThisTaxYear: money(data.money.paidThisTaxYear),
+					taxYear: data.money.taxYear
+				},
+				galleryActivity: {
+					lastSevenDays: data.activity.week,
+					sevenDaysBefore: data.activity.previousWeek,
+					mostActive: data.activity.top,
+					totals: data.activity.totals
+				}
+			};
+		}
+	},
+	{
+		name: 'list_albums',
+		title: 'List albums',
+		description: 'Every album (gallery), newest first, with its address, photo count and visits.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				query: { type: 'string', description: 'Only albums whose title or slug contains this.' },
+				visibility: { type: 'string', enum: ['all', 'public', 'private', 'expired'] },
+				limit: limitProp
+			}
+		},
+		annotations: read,
+		run: (args, { origin }) => {
+			const query = text(args, 'query')?.toLowerCase();
+			const visibility = oneOf(args, 'visibility', ['all', 'public', 'private', 'expired']);
+			return listAdminAlbums()
+				.filter(
+					(album) =>
+						!query || album.title.toLowerCase().includes(query) || album.slug.includes(query)
+				)
+				.filter(
+					(album) =>
+						!visibility ||
+						visibility === 'all' ||
+						(visibility === 'public' && album.isPublic && !album.expired) ||
+						(visibility === 'private' && !album.isPublic) ||
+						(visibility === 'expired' && album.expired)
+				)
+				.slice(0, integer(args, 'limit') ?? 50)
+				.map((album) => ({
+					id: album.id,
+					title: album.title,
+					slug: album.slug,
+					url: `${origin}/${album.slug}`,
+					date: album.date,
+					photos: album.count,
+					public: album.isPublic,
+					showOnHome: album.showOnHome,
+					featured: album.isFeatured,
+					passwordProtected: album.locked,
+					expired: album.expired,
+					expiresAt: album.expiresAt,
+					views: album.views,
+					photoDownloads: album.photoDownloads,
+					albumDownloads: album.albumDownloads
+				}));
+		}
+	},
+	{
+		name: 'get_album',
+		title: 'Get album',
+		description:
+			'One album in full: its settings, sections, tags, linked jobs, visits and downloads, where visits come from, and its favourite photos.',
+		inputSchema: { type: 'object', properties: { album: albumRef }, required: ['album'] },
+		annotations: read,
+		run: (args, { origin }) => {
+			const album = findAlbum(args);
+			const photos = adminPhotos(album.id);
+			return {
+				...albumResult(album, origin),
+				photos: photos.length,
+				sections: adminSections(album.id).map((section) => ({
+					...section,
+					photos: photos.filter((photo) => photo.section === section.id).length
+				})),
+				photosWithoutSection: photos.filter((photo) => !photo.section).length,
+				tags: albumTags(album.id),
+				jobs: listBookings()
+					.filter((job) => job.albums.some((ref) => ref.id === album.id))
+					.map((job) => ({ id: job.id, title: job.title, startsAt: job.startsAt })),
+				audience: albumAudience(album.id)
+			};
+		}
+	},
+	{
+		name: 'list_photos',
+		title: 'List photos',
+		description:
+			'An album’s photos and videos, with their ids (for moving, tagging or choosing a cover), file names, captions, sections, tags, opens and downloads, and thumbnail addresses.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				album: albumRef,
+				section: {
+					type: ['integer', 'string'],
+					description: 'A section id, or “none” for photos without a section.'
+				},
+				sort: { type: 'string', enum: ['oldest', 'newest', 'downloads', 'opens', 'name'] },
+				limit: limitProp,
+				offset: { type: 'integer', minimum: 0 }
+			},
+			required: ['album']
+		},
+		annotations: read,
+		run: (args, { origin }) => {
+			const album = findAlbum(args);
+			const section = args.section;
+			const tags = new Map(albumTags(album.id).map((tag) => [tag.id, tag.name]));
+			let photos = adminPhotos(album.id);
+			if (section === 'none') photos = photos.filter((photo) => !photo.section);
+			else if (section !== undefined && section !== null) {
+				photos = photos.filter((photo) => photo.section === Number(section));
+			}
+			const sort = (oneOf(args, 'sort', ['oldest', 'newest', 'downloads', 'opens', 'name']) ??
+				'oldest') as AdminSort;
+			const offset = integer(args, 'offset') ?? 0;
+			const limit = integer(args, 'limit') ?? 50;
+			const sorted = sortAdminPhotos(photos, sort);
+			return {
+				total: sorted.length,
+				offset,
+				photos: sorted.slice(offset, offset + limit).map((photo) => ({
+					id: photo.id,
+					name: photo.name,
+					kind: photo.kind ?? 'photo',
+					alt: photo.alt,
+					section: photo.section,
+					tags: photo.tags.map((id) => tags.get(id)).filter(Boolean),
+					width: photo.w,
+					height: photo.h,
+					takenAt: photo.takenAt,
+					opens: photo.opens,
+					downloads: photo.downloads,
+					thumbnail: origin + mediaUrl(photo, 'thumb')
+				}))
+			};
+		}
+	},
+	{
+		name: 'list_jobs',
+		title: 'List jobs',
+		description:
+			'Photography jobs (shoots), in date order, with their client, status, fee and payment, invoices and linked albums.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				show: {
+					type: 'string',
+					enum: ['upcoming', 'past', 'all'],
+					description: 'Default upcoming.'
+				},
+				status: { type: 'string', enum: ['confirmed', 'tentative', 'cancelled'] },
+				query: { type: 'string', description: 'Only jobs whose title or client contains this.' },
+				limit: limitProp
+			}
+		},
+		annotations: read,
+		run: (args, { origin }) => {
+			const show = oneOf(args, 'show', ['upcoming', 'past', 'all']) ?? 'upcoming';
+			const status = oneOf(args, 'status', ['confirmed', 'tentative', 'cancelled']);
+			const query = text(args, 'query')?.toLowerCase();
+			let jobs = listBookings();
+			if (show === 'upcoming') jobs = jobs.filter((job) => job.upcoming);
+			if (show === 'past') jobs = jobs.filter((job) => !job.upcoming).reverse();
+			return jobs
+				.filter((job) => !status || job.status === status)
+				.filter(
+					(job) =>
+						!query ||
+						job.title.toLowerCase().includes(query) ||
+						job.client.toLowerCase().includes(query)
+				)
+				.slice(0, integer(args, 'limit') ?? 50)
+				.map((job) => jobResult(job, origin));
+		}
+	},
+	{
+		name: 'get_job',
+		title: 'Get job',
+		description: 'One job in full.',
+		inputSchema: {
+			type: 'object',
+			properties: { job: { type: 'integer', description: 'The job’s id.' } },
+			required: ['job']
+		},
+		annotations: read,
+		run: (args, { origin }) => jobResult(findJob(args), origin)
+	},
+	{
+		name: 'list_invoices',
+		title: 'List invoices',
+		description:
+			'Invoices, newest first. Money is in pence, with a formatted copy. “outstanding” is unpaid and overdue together.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				state: { type: 'string', enum: INVOICE_STATES },
+				query: {
+					type: 'string',
+					description: 'Only invoices billed to, or for a job, matching this.'
+				},
+				limit: limitProp
+			}
+		},
+		annotations: read,
+		run: (args, { origin }) => {
+			const state = oneOf(args, 'state', INVOICE_STATES) ?? 'all';
+			const query = text(args, 'query')?.toLowerCase();
+			return listInvoices()
+				.filter(
+					(invoice) =>
+						state === 'all' ||
+						invoice.state === state ||
+						(state === 'outstanding' && (invoice.state === 'unpaid' || invoice.state === 'overdue'))
+				)
+				.filter(
+					(invoice) =>
+						!query ||
+						invoice.billToName.toLowerCase().includes(query) ||
+						invoice.jobs.some((job) => job.title.toLowerCase().includes(query))
+				)
+				.slice(0, integer(args, 'limit') ?? 50)
+				.map((invoice) => ({
+					id: invoice.id,
+					number: invoice.number,
+					state: invoice.state,
+					billTo: invoice.billToName,
+					issueDate: invoice.issueDate,
+					dueDate: invoice.dueDate,
+					paidAt: invoice.paidAt,
+					total: money(invoice.total),
+					jobs: invoice.jobs,
+					imported: invoice.imported,
+					adminUrl: `${origin}/admin/invoices/${invoice.id}`
+				}));
+		}
+	},
+	{
+		name: 'get_invoice',
+		title: 'Get invoice',
+		description:
+			'One invoice in full, with its line items. The PDF is at pdfUrl, for someone signed in to the admin.',
+		inputSchema: {
+			type: 'object',
+			properties: { invoice: { type: 'integer', description: 'The invoice’s id.' } },
+			required: ['invoice']
+		},
+		annotations: read,
+		run: (args, { origin }) => {
+			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+			if (!invoice) throw new ToolError('No such invoice. Use list_invoices to find one.');
+			const summary = listInvoices().find((item) => item.id === invoice.id);
+			return {
+				id: invoice.id,
+				number: invoice.number,
+				state: summary?.state,
+				draft: invoice.draft,
+				imported: invoice.imported,
+				issueDate: invoice.issueDate,
+				dueDate: invoice.dueDate,
+				paidAt: invoice.paidAt,
+				billToName: invoice.billToName,
+				billToAddress: invoice.billToAddress,
+				items: invoice.items.map((item) => ({
+					description: item.description,
+					quantity: item.quantity,
+					rate: money(item.rate)
+				})),
+				discount: invoice.discount,
+				total: money(invoice.total),
+				notes: invoice.notes,
+				jobIds: invoice.bookingIds,
+				adminUrl: `${origin}/admin/invoices/${invoice.id}`,
+				pdfUrl: invoice.imported ? null : `${origin}/admin/api/invoices/${invoice.id}/pdf`
+			};
+		}
+	},
+	{
+		name: 'list_enquiries',
+		title: 'List enquiries',
+		description: 'Enquiries sent from the homepage form, newest first.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				show: {
+					type: 'string',
+					enum: ['inbox', 'unread', 'archived', 'all'],
+					description: 'Default inbox.'
+				},
+				limit: limitProp
+			}
+		},
+		annotations: read,
+		run: (args) => {
+			const show = oneOf(args, 'show', ['inbox', 'unread', 'archived', 'all']) ?? 'inbox';
+			return listEnquiries()
+				.filter(
+					(enquiry) =>
+						show === 'all' ||
+						(show === 'inbox' && !enquiry.archived) ||
+						(show === 'unread' && !enquiry.read) ||
+						(show === 'archived' && enquiry.archived)
+				)
+				.slice(0, integer(args, 'limit') ?? 50);
+		}
+	},
+	{
+		name: 'list_billing_addresses',
+		title: 'List billing addresses',
+		description: 'The billing addresses jobs and invoices can use.',
+		inputSchema: { type: 'object', properties: {} },
+		annotations: read,
+		run: () => listBillingAddresses()
+	},
+	{
+		name: 'get_analytics',
+		title: 'Get analytics',
+		description:
+			'The analytics page for a period: income by month and stage, top clients, gallery views and downloads, where visits come from and on what device, delivery engagement, favourite photos, homepage traffic and enquiry rate, the enquiry funnel, how far ahead jobs are booked, busiest months and weekdays, earnings per hour and returning clients. Money is in pence. Academic years start in September.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				period: {
+					type: 'string',
+					enum: PRESETS,
+					description:
+						'academic (this academic year, the default), academic-prev, 12m, year (this calendar year) or all.'
+				},
+				from: { type: 'string', description: 'With “to”, a custom range: YYYY-MM-DD.' },
+				to: { type: 'string', description: 'YYYY-MM-DD.' }
+			}
+		},
+		annotations: read,
+		run: (args) => {
+			const range = rangeFrom(args);
+			const { favourites, ...rest } = audience(range);
+			return {
+				...insights(range),
+				audience: { ...rest, favouritePhotos: favourites },
+				business: jobInsights(range)
+			};
+		}
+	},
+
+	/* ------------------------------------------------------------------ writing */
+
+	{
+		name: 'create_album',
+		title: 'Create album',
+		description:
+			'Makes a new, empty album with the site’s defaults for anything left out (and its default expiry). Photos are added in the admin or from Lightroom.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				...albumFields,
+				job: { type: 'integer', description: 'Link it to this job.' }
+			},
+			required: ['title']
+		},
+		annotations: write,
+		run: (args, { origin }) => {
+			requiredText(args, 'title', 200);
+			const result = parseAlbumForm(albumForm(null, args));
+			if (!result.ok) throw new ToolError(result.error);
+			const id = createAlbum({
+				...result.input,
+				expiresAt: args.expiresAt === undefined ? defaultExpiresAt() : result.input.expiresAt
+			});
+			const job = integer(args, 'job');
+			if (job && getBooking(job)) linkAlbum(job, id);
+			return albumResult(getAlbumById(id)!, origin);
+		}
+	},
+	{
+		name: 'update_album',
+		title: 'Update album',
+		description:
+			'Changes an album’s settings. Only the fields given change. Set removePassword to take its password off.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				album: albumRef,
+				...albumFields,
+				removePassword: { type: 'boolean' }
+			},
+			required: ['album']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args, { origin }) => {
+			const album = findAlbum(args);
+			const result = parseAlbumForm(albumForm(album, args), album);
+			if (!result.ok) throw new ToolError(result.error);
+			updateAlbum(album.id, result.input);
+			return albumResult(getAlbumById(album.id)!, origin);
+		}
+	},
+	{
+		name: 'set_album_cover',
+		title: 'Set album cover',
+		description: 'Chooses the photo shown for the album in listings.',
+		inputSchema: {
+			type: 'object',
+			properties: { album: albumRef, photo: { type: 'integer', description: 'A photo id.' } },
+			required: ['album', 'photo']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const album = findAlbum(args);
+			const photo = getPhoto(requiredInteger(args, 'photo'));
+			if (!photo || photo.album_id !== album.id)
+				throw new ToolError('That photo isn’t in the album.');
+			setAlbumImage(album.id, 'cover', photo.id);
+			return { ok: true };
+		}
+	},
+	{
+		name: 'create_section',
+		title: 'Create section',
+		description:
+			'Adds a named section to the end of an album, such as “Ceremony” or “Day 2”. Move photos into it with move_photos.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				album: albumRef,
+				title: { type: 'string' },
+				description: { type: 'string' }
+			},
+			required: ['album', 'title']
+		},
+		annotations: write,
+		run: (args) => {
+			const album = findAlbum(args);
+			const section = createSection(album.id, {
+				title: requiredText(args, 'title'),
+				description: text(args, 'description') ?? ''
+			});
+			if (!section) throw new ToolError('A section needs a title.');
+			return section;
+		}
+	},
+	{
+		name: 'update_section',
+		title: 'Update section',
+		description: 'Renames a section or changes its description.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				album: albumRef,
+				section: { type: 'integer' },
+				title: { type: 'string' },
+				description: { type: 'string' }
+			},
+			required: ['album', 'section']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const album = findAlbum(args);
+			const section = getSection(album.id, requiredInteger(args, 'section'));
+			if (!section) throw new ToolError('That section isn’t in the album.');
+			updateSection(album.id, section.id, {
+				title: text(args, 'title') ?? section.title,
+				description: text(args, 'description') ?? section.description
+			});
+			return getSection(album.id, section.id);
+		}
+	},
+	{
+		name: 'reorder_sections',
+		title: 'Reorder sections',
+		description: 'Puts an album’s sections in this order (section ids). Any left out follow.',
+		inputSchema: {
+			type: 'object',
+			properties: { album: albumRef, sections: { type: 'array', items: { type: 'integer' } } },
+			required: ['album', 'sections']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const album = findAlbum(args);
+			reorderSections(album.id, ids(args, 'sections'));
+			return adminSections(album.id);
+		}
+	},
+	{
+		name: 'move_photos',
+		title: 'Move photos to a section',
+		description: 'Moves photos into a section, or out of any section with section null.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				album: albumRef,
+				photos: { type: 'array', items: { type: 'integer' }, description: 'Photo ids.' },
+				section: { type: ['integer', 'null'] }
+			},
+			required: ['album', 'photos', 'section']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const album = findAlbum(args);
+			const section = args.section === null ? null : requiredInteger(args, 'section');
+			if (section !== null && !getSection(album.id, section)) {
+				throw new ToolError('That section isn’t in the album.');
+			}
+			return { moved: assignSection(album.id, section, ids(args, 'photos')) };
+		}
+	},
+	{
+		name: 'tag_photos',
+		title: 'Tag photos',
+		description:
+			'Adds a tag (visitors can filter an album by its tags) to photos, making the tag if the album doesn’t have it. With remove, takes it off instead.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				album: albumRef,
+				tag: { type: 'string', description: 'The tag’s name.' },
+				photos: { type: 'array', items: { type: 'integer' } },
+				remove: { type: 'boolean' }
+			},
+			required: ['album', 'tag', 'photos']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const album = findAlbum(args);
+			const tag = createTag(album.id, requiredText(args, 'tag', 60));
+			setTag(album.id, tag.id, ids(args, 'photos'), bool(args, 'remove') !== true);
+			return { tag };
+		}
+	},
+	{
+		name: 'create_job',
+		title: 'Create job',
+		description:
+			'Adds a photography job. Its fee comes from invoices: use create_invoice for that.',
+		inputSchema: { type: 'object', properties: jobFields, required: ['title'] },
+		annotations: write,
+		run: (args, { origin }) => {
+			const result = parseBookingForm(jobForm(null, args));
+			if (!result.ok) throw new ToolError(result.error);
+			return jobResult(getBooking(createBooking(result.input))!, origin);
+		}
+	},
+	{
+		name: 'update_job',
+		title: 'Update job',
+		description: 'Changes a job. Only the fields given change. Cancel one with status “cancelled”.',
+		inputSchema: {
+			type: 'object',
+			properties: { job: { type: 'integer' }, ...jobFields },
+			required: ['job']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args, { origin }) => {
+			const job = findJob(args);
+			const result = parseBookingForm(jobForm(job, args));
+			if (!result.ok) throw new ToolError(result.error);
+			updateBooking(job.id, result.input);
+			return jobResult(getBooking(job.id)!, origin);
+		}
+	},
+	{
+		name: 'link_album_to_job',
+		title: 'Link album to job',
+		description:
+			'Links an album to a job (the job is marked delivered once the album is public with photos), or unlinks it.',
+		inputSchema: {
+			type: 'object',
+			properties: { job: { type: 'integer' }, album: albumRef, unlink: { type: 'boolean' } },
+			required: ['job', 'album']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args, { origin }) => {
+			const job = findJob(args);
+			const album = findAlbum(args);
+			if (bool(args, 'unlink')) unlinkAlbum(job.id, album.id);
+			else linkAlbum(job.id, album.id);
+			return jobResult(getBooking(job.id)!, origin);
+		}
+	},
+	{
+		name: 'create_invoice',
+		title: 'Create invoice',
+		description:
+			'Makes an invoice, filled in from the invoice settings and its jobs (billing address, hours at the usual rate). It’s a draft unless draft is false: a draft holds the expected fee and isn’t sent. Issue it with issue_invoice. Rates are in pounds.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				jobs: { type: 'array', items: { type: 'integer' }, description: 'The jobs it’s for.' },
+				items: {
+					type: 'array',
+					description: 'Line items, replacing the default one.',
+					items: {
+						type: 'object',
+						properties: {
+							description: { type: 'string' },
+							quantity: { type: 'number' },
+							rate: { type: 'number', description: 'Price per unit in pounds, e.g. 45.5.' }
+						},
+						required: ['description', 'quantity', 'rate']
+					}
+				},
+				billToName: { type: 'string' },
+				billToAddress: { type: 'string' },
+				notes: { type: 'string' },
+				draft: { type: 'boolean', description: 'Default true.' }
+			}
+		},
+		annotations: write,
+		run: (args, { origin }) => {
+			const jobs = args.jobs === undefined ? [] : ids(args, 'jobs').map((id) => getBooking(id));
+			if (jobs.some((job) => !job)) throw new ToolError('One of those jobs doesn’t exist.');
+			const base = newInvoice(jobs as Booking[]);
+			const items = Array.isArray(args.items)
+				? args.items.map((raw) => {
+						const item = (raw ?? {}) as Args;
+						return {
+							description: String(item.description ?? ''),
+							quantity: Number(item.quantity),
+							rate: Math.round(Number(item.rate) * 100)
+						};
+					})
+				: base.items;
+			const result = parseInvoice({
+				...base,
+				items,
+				billToName: text(args, 'billToName') ?? base.billToName,
+				billToAddress: text(args, 'billToAddress') ?? base.billToAddress,
+				notes: text(args, 'notes') ?? base.notes,
+				draft: bool(args, 'draft') !== false
+			});
+			if (!result.ok) throw new ToolError(result.error);
+			const id = createInvoice({ ...result.input, number: base.number });
+			return { id, number: base.number, adminUrl: `${origin}/admin/invoices/${id}` };
+		}
+	},
+	{
+		name: 'issue_invoice',
+		title: 'Issue invoice',
+		description:
+			'Marks a draft invoice as sent: it’s dated today and its due date is set. This doesn’t email anyone; send the PDF yourself.',
+		inputSchema: {
+			type: 'object',
+			properties: { invoice: { type: 'integer' } },
+			required: ['invoice']
+		},
+		annotations: write,
+		run: (args) => {
+			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+			if (!invoice) throw new ToolError('No such invoice.');
+			if (!invoice.draft) throw new ToolError('This invoice has already been issued.');
+			return issueInvoice(invoice);
+		}
+	},
+	{
+		name: 'mark_invoice_paid',
+		title: 'Mark invoice paid',
+		description:
+			'Records an issued invoice as paid (today, or on date), or with paid false, as unpaid.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				invoice: { type: 'integer' },
+				date: { type: 'string', description: 'YYYY-MM-DD. Default today.' },
+				paid: { type: 'boolean', description: 'Default true.' }
+			},
+			required: ['invoice']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+			if (!invoice) throw new ToolError('No such invoice.');
+			if (invoice.draft) throw new ToolError('Issue the invoice before marking it paid.');
+			const paidAt = bool(args, 'paid') === false ? null : (day(args, 'date') ?? todayIso());
+			setInvoicePaid(invoice.id, paidAt);
+			return { paidAt };
+		}
+	},
+	{
+		name: 'update_invoice_notes',
+		title: 'Update invoice notes',
+		description: 'Changes the notes printed on an invoice that hasn’t been paid.',
+		inputSchema: {
+			type: 'object',
+			properties: { invoice: { type: 'integer' }, notes: { type: 'string' } },
+			required: ['invoice', 'notes']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const invoice = getInvoice(requiredInteger(args, 'invoice'));
+			if (!invoice) throw new ToolError('No such invoice.');
+			if (invoice.paidAt) throw new ToolError('This invoice has been paid.');
+			if (invoice.imported) throw new ToolError('Imported records have no notes to print.');
+			const result = parseInvoice({ ...invoice, notes: text(args, 'notes', 4000) ?? '' });
+			if (!result.ok) throw new ToolError(result.error);
+			updateInvoice(invoice.id, { ...result.input, number: invoice.number, draft: invoice.draft });
+			return { ok: true };
+		}
+	},
+	{
+		name: 'update_enquiry',
+		title: 'Update enquiry',
+		description: 'Marks an enquiry read or unread, or archives it.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				enquiry: { type: 'integer' },
+				read: { type: 'boolean' },
+				archived: { type: 'boolean' }
+			},
+			required: ['enquiry']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: (args) => {
+			const id = requiredInteger(args, 'enquiry');
+			if (!getEnquiry(id)) throw new ToolError('No such enquiry.');
+			const read = bool(args, 'read');
+			const archived = bool(args, 'archived');
+			if (read !== undefined) setEnquiryRead(id, read);
+			if (archived !== undefined) setEnquiryArchived(id, archived);
+			return getEnquiry(id);
+		}
+	},
+	{
+		name: 'make_job_from_enquiry',
+		title: 'Make job from enquiry',
+		description:
+			'Makes a tentative job from an enquiry, with their name, date, place and message, and links them. An enquiry that already has a job returns that one.',
+		inputSchema: {
+			type: 'object',
+			properties: { enquiry: { type: 'integer' } },
+			required: ['enquiry']
+		},
+		annotations: write,
+		run: (args, { origin }) => {
+			const id = makeJobFromEnquiry(requiredInteger(args, 'enquiry'));
+			if (!id) throw new ToolError('No such enquiry.');
+			return jobResult(getBooking(id)!, origin);
+		}
+	}
+];

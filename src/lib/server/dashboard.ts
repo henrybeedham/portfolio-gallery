@@ -1,6 +1,7 @@
 /** What the admin dashboard shows: what needs doing, what's coming up, money and gallery activity. */
 import { all, get } from './db.js';
 import { getStats, listAdminAlbums } from './albums.js';
+import { unopenedGalleries } from './audience.js';
 import { listBookings } from './bookings.js';
 import { listInvoices } from './invoices.js';
 import { taxYearLabel, taxYearOf } from './tax-year.js';
@@ -63,7 +64,9 @@ export function dashboard() {
 			overdue,
 			deliver: confirmedPast.filter((b) => !b.delivered),
 			// Upcoming jobs too: invoices often go out before the shoot. Matches the jobs list's filter.
-			invoice: confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft')
+			invoice: confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft'),
+			// Delivered a few days ago and nobody has opened them: worth checking the link arrived.
+			unopened: unopenedGalleries()
 		},
 		comingUp,
 		aheadDays: AHEAD_DAYS,

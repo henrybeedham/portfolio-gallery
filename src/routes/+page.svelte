@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { sendBeacon, visitDetails } from '#lib/beacon.js';
 	import { page } from '$app/state';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Lock from '@lucide/svelte/icons/lock';
@@ -59,6 +60,12 @@
 		const photo = featuredPhotos[index];
 		goto(photoHref(photo), { shallow: true, replace: true, state: { lightbox: photo.id } });
 	}
+
+	// Portfolio traffic: counted once the homepage is shown, with where the visit came from.
+	afterNavigate(({ from, to }) => {
+		if (data.isAdmin || from?.url.pathname === to?.url.pathname) return;
+		sendBeacon('/site/view', visitDetails(from?.url));
+	});
 
 	onMount(() => {
 		// Returning from a featured photo without browser history (e.g. a reload): restore the position.

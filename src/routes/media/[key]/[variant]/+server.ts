@@ -2,7 +2,7 @@ import fsp from 'node:fs/promises';
 import { error } from '@sveltejs/kit';
 import { effectiveCoverId, getAlbumById, isIndexable, type Album } from '#lib/server/albums.js';
 import { albumAccess } from '#lib/server/access.js';
-import { recordPhotoDownload } from '#lib/server/analytics.js';
+import { recordPhotoDownload, visitOf } from '#lib/server/analytics.js';
 import { isContinuation, serveFile } from '#lib/server/files.js';
 import {
 	ensureSmallThumbnails,
@@ -41,10 +41,11 @@ export const GET: RequestHandler = async (event) => {
 };
 
 async function serve(
-	{ params, request, url, cookies, locals }: Parameters<RequestHandler>[0],
+	event: Parameters<RequestHandler>[0],
 	photo: PhotoRow,
 	album: Album
 ): Promise<Response> {
+	const { params, request, url, cookies, locals } = event;
 	const variant = params.variant;
 	const access = albumAccess(album, { cookies, isAdmin: locals.isAdmin });
 	if (access !== 'ok') {
@@ -78,7 +79,7 @@ async function serve(
 	if (variant === 'original') {
 		const download = url.searchParams.has('download');
 		if (download && request.method === 'GET' && !locals.isAdmin && !isContinuation(request)) {
-			recordPhotoDownload(album, photo, url.origin);
+			recordPhotoDownload(album, photo, url.origin, visitOf(event));
 		}
 		const response = await serveFile(request, originalPath(photo.key, photo.ext), {
 			type: photo.mime,

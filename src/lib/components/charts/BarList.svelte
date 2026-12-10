@@ -15,6 +15,8 @@
 		format: (value: number) => string;
 		color?: string;
 		empty?: string;
+		/** Each item's share of the total, after its value. Off for lists that aren't parts of a whole. */
+		shares?: boolean;
 	}
 
 	let {
@@ -22,7 +24,8 @@
 		items,
 		format,
 		color = 'var(--viz-1)',
-		empty = 'Nothing to show.'
+		empty = 'Nothing to show.',
+		shares = true
 	}: Props = $props();
 
 	const max = $derived(Math.max(0, ...items.map((item) => item.value)));
@@ -52,7 +55,7 @@
 						></span>
 						<span class="bar-value">
 							{format(item.value)}
-							<span class="bar-share">{share(item.value)}%</span>
+							{#if shares}<span class="bar-share">{share(item.value)}%</span>{/if}
 						</span>
 					</span>
 					{#if item.note}<span class="bar-note">{item.note}</span>{/if}

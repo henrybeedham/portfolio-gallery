@@ -7,6 +7,7 @@
 	import ImageIcon from '@lucide/svelte/icons/image';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import Download from '@lucide/svelte/icons/download';
+	import Eye from '@lucide/svelte/icons/eye';
 	import X from '@lucide/svelte/icons/x';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Tag from '@lucide/svelte/icons/tag';
@@ -86,6 +87,64 @@
 	);
 	const sorted = $derived(sortAdminPhotos(shown, sort, seed));
 
+	/* ----------------------------------------------------------------- groups */
+
+	interface PhotoGroup {
+		key: string;
+		/** null for photos without a section (or for the whole list when it isn't grouped). */
+		section: AdminSection | null;
+		/** Every photo in the group, sorted. */
+		photos: AdminPhoto[];
+		/** Where the group's tiles start among the visible tiles, for range selection and paging. */
+		start: number;
+	}
+
+	/** Showing every section groups the grid as visitors see it: unsectioned photos, then each section. */
+	const grouped = $derived(sections.length > 0 && show === 'all');
+	const collapsed = new SvelteSet<string>();
+
+	const groups = $derived.by((): PhotoGroup[] => {
+		if (!grouped) return [{ key: 'all', section: null, photos: sorted, start: 0 }];
+		const buckets = new Map<number | null, AdminPhoto[]>(sections.map((s) => [s.id, []]));
+		buckets.set(null, []);
+		for (const photo of sorted) {
+			(buckets.get(photo.section ?? null) ?? buckets.get(null)!).push(photo);
+		}
+		const list: PhotoGroup[] = [];
+		let start = 0;
+		const push = (key: string, section: AdminSection | null, photos: AdminPhoto[]) => {
+			list.push({ key, section, photos, start });
+			if (!collapsed.has(key)) start += photos.length;
+		};
+		if (buckets.get(null)!.length) push('none', null, buckets.get(null)!);
+		for (const section of sections) push(`s${section.id}`, section, buckets.get(section.id)!);
+		return list;
+	});
+
+	/** The tiles in the order they're shown, skipping collapsed groups: what shift-click ranges over. */
+	const ordered = $derived(
+		groups.flatMap((group) => (collapsed.has(group.key) ? [] : group.photos))
+	);
+
+	function toggleGroup(key: string) {
+		if (collapsed.has(key)) collapsed.delete(key);
+		else collapsed.add(key);
+		anchor = null;
+	}
+
+	function selectGroup(group: PhotoGroup) {
+		const every = group.photos.every((photo) => selected.has(photo.id));
+		for (const photo of group.photos) {
+			if (every) selected.delete(photo.id);
+			else selected.add(photo.id);
+		}
+	}
+
+	function uploadInto(section: AdminSection) {
+		uploadSection = section.id;
+		uploader?.browse();
+	}
+
 	const PAGE = 120;
 	let visible = $state(PAGE);
 
@@ -94,7 +153,7 @@
 	// a sentinel that's still in view triggers again. The button stays as a fallback.
 	let sentinel = $state<HTMLElement>();
 	$effect(() => {
-		if (!sentinel || visible >= sorted.length) return;
+		if (!sentinel || visible >= ordered.length) return;
 		const observer = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) visible += PAGE;
@@ -230,7 +289,7 @@
 	function onpick(photo: AdminPhoto, index: number, event: MouseEvent) {
 		if (event.shiftKey && anchor !== null) {
 			const [from, to] = anchor < index ? [anchor, index] : [index, anchor];
-			for (let i = from; i <= to; i++) selected.add(sorted[i].id);
+			for (let i = from; i <= to; i++) selected.add(ordered[i].id);
 			// Avoid the browser selecting text on shift-click.
 			window.getSelection()?.removeAllRanges();
 		} else if (selected.has(photo.id)) {
@@ -335,6 +394,92 @@
 		await action('Delete tag', { action: 'delete-tag', tagId: tag.id }, 'Tag deleted');
 	}
 </script>
+
+{#snippet tile(photo: AdminPhoto, index: number)}
+	{@const isSelected = selected.has(photo.id)}
+	<li class="tile" class:selected={isSelected}>
+		<button
+			class="pick"
+			onclick={(event) => onpick(photo, index, event)}
+			aria-pressed={isSelected}
+			aria-label="Select {photo.name}"
+		>
+			<img src={mediaUrl(photo, 'thumb')} alt="" loading="lazy" decoding="async" />
+			<span class="check">
+				{#if isSelected}<Check size={13} strokeWidth={2.5} />{/if}
+			</span>
+			<span class="flags">
+				{#if photo.id === coverPhotoId}<span class="flag">
+						<Star size={10} /> Cover
+					</span>{/if}
+				{#if photo.id === backgroundPhotoId}<span class="flag">Background</span>{/if}
+				{#if photo.kind === 'video'}<span class="flag">
+						Video {formatDuration(photo.duration)}
+					</span>{/if}
+			</span>
+		</button>
+		<div class="hover-actions">
+			<button
+				title="Set as cover"
+				aria-label="Set {photo.name} as cover"
+				onclick={() => action('Cover', { action: 'set-cover', photoId: photo.id }, 'Cover updated')}
+				disabled={busy || photo.id === coverPhotoId}
+			>
+				<Star size={14} strokeWidth={1.5} />
+			</button>
+			<button
+				title={photo.id === backgroundPhotoId ? 'Clear background' : 'Set as background'}
+				aria-label="Set {photo.name} as background"
+				onclick={() =>
+					action(
+						'Background',
+						{
+							action: 'set-background',
+							photoId: photo.id === backgroundPhotoId ? null : photo.id
+						},
+						photo.id === backgroundPhotoId ? 'Background cleared' : 'Background updated'
+					)}
+				disabled={busy}
+			>
+				<ImageIcon size={14} strokeWidth={1.5} />
+			</button>
+			<button
+				class="danger"
+				title="Delete photo"
+				aria-label="Delete {photo.name}"
+				onclick={() => deleteOne(photo)}
+				disabled={busy}
+			>
+				<Trash2 size={14} strokeWidth={1.5} />
+			</button>
+		</div>
+		<div class="meta">
+			<span class="name" title={photo.name}>{photo.name}</span>
+			<span class="details">
+				{formatBytes(photo.size)}
+				<span class="counts">
+					{#if photo.opens}
+						<span class="downloads" title="Opened in the viewer">
+							<Eye size={11} />
+							{photo.opens}
+						</span>
+					{/if}
+					<span class="downloads" title="Downloads">
+						<Download size={11} />
+						{photo.downloads}
+					</span>
+				</span>
+			</span>
+			{#if photo.tags.length}
+				<span class="tile-tags">
+					{#each photo.tags as tagId (tagId)}
+						{#if tagNames.get(tagId)}<span>{tagNames.get(tagId)}</span>{/if}
+					{/each}
+				</span>
+			{/if}
+		</div>
+	</li>
+{/snippet}
 
 {#snippet tagsBody()}
 	<div class="organise-head">
@@ -591,6 +736,7 @@
 					<option value="oldest">Oldest</option>
 					<option value="newest">Newest</option>
 					<option value="downloads">Most downloaded</option>
+					<option value="opens">Most opened</option>
 					<option value="random">Random</option>
 					<option value="name">Filename A–Z</option>
 				</NativeSelect>
@@ -702,95 +848,61 @@
 			{/if}
 
 			{#if sorted.length}
-				<ul class="grid" class:large={size === 'large'}>
-					{#each sorted.slice(0, visible) as photo, index (photo.id)}
-						{@const isSelected = selected.has(photo.id)}
-						<li class="tile" class:selected={isSelected}>
+				{#each groups as group, groupIndex (group.key)}
+					{@const section = group.section}
+					{@const closed = collapsed.has(group.key)}
+					{@const remaining = Math.max(0, visible - group.start)}
+					{#if grouped}
+						<header class="group-head" class:closed class:first={groupIndex === 0}>
 							<button
-								class="pick"
-								onclick={(event) => onpick(photo, index, event)}
-								aria-pressed={isSelected}
-								aria-label="Select {photo.name}"
+								class="group-toggle"
+								onclick={() => toggleGroup(group.key)}
+								aria-expanded={!closed}
 							>
-								<img src={mediaUrl(photo, 'thumb')} alt="" loading="lazy" decoding="async" />
-								<span class="check">
-									{#if isSelected}<Check size={13} strokeWidth={2.5} />{/if}
-								</span>
-								<span class="flags">
-									{#if photo.id === coverPhotoId}<span class="flag">
-											<Star size={10} /> Cover
-										</span>{/if}
-									{#if photo.id === backgroundPhotoId}<span class="flag">Background</span>{/if}
-									{#if photo.kind === 'video'}<span class="flag">
-											Video {formatDuration(photo.duration)}
-										</span>{/if}
-								</span>
+								<ChevronDown class="chevron" size={16} strokeWidth={1.5} />
+								<span class="group-title">{section ? section.title : 'Not in a section'}</span>
+								<span class="subtle group-count">{plural(group.photos.length, 'photo')}</span>
 							</button>
-							<div class="hover-actions">
-								<button
-									title="Set as cover"
-									aria-label="Set {photo.name} as cover"
-									onclick={() =>
-										action('Cover', { action: 'set-cover', photoId: photo.id }, 'Cover updated')}
-									disabled={busy || photo.id === coverPhotoId}
-								>
-									<Star size={14} strokeWidth={1.5} />
-								</button>
-								<button
-									title={photo.id === backgroundPhotoId ? 'Clear background' : 'Set as background'}
-									aria-label="Set {photo.name} as background"
-									onclick={() =>
-										action(
-											'Background',
-											{
-												action: 'set-background',
-												photoId: photo.id === backgroundPhotoId ? null : photo.id
-											},
-											photo.id === backgroundPhotoId ? 'Background cleared' : 'Background updated'
-										)}
-									disabled={busy}
-								>
-									<ImageIcon size={14} strokeWidth={1.5} />
-								</button>
-								<button
-									class="danger"
-									title="Delete photo"
-									aria-label="Delete {photo.name}"
-									onclick={() => deleteOne(photo)}
-									disabled={busy}
-								>
-									<Trash2 size={14} strokeWidth={1.5} />
-								</button>
-							</div>
-							<div class="meta">
-								<span class="name" title={photo.name}>{photo.name}</span>
-								<span class="details">
-									{formatBytes(photo.size)}
-									<span class="downloads" title="Downloads">
-										<Download size={11} />
-										{photo.downloads}
-									</span>
-								</span>
-								{#if sections.length && show === 'all'}
-									<span class="tile-section" class:none={!photo.section}>
-										{photo.section ? (sectionNames.get(photo.section) ?? '') : 'No section'}
-									</span>
+							<div class="group-actions">
+								{#if group.photos.length}
+									<Button onclick={() => selectGroup(group)} variant="link">
+										{group.photos.every((photo) => selected.has(photo.id))
+											? 'Deselect'
+											: 'Select All'}
+									</Button>
 								{/if}
-								{#if photo.tags.length}
-									<span class="tile-tags">
-										{#each photo.tags as tagId (tagId)}
-											{#if tagNames.get(tagId)}<span>{tagNames.get(tagId)}</span>{/if}
-										{/each}
-									</span>
+								{#if section}
+									<Button onclick={() => uploadInto(section)} disabled={busy} variant="link">
+										<Upload size={12} /> Upload Here
+									</Button>
 								{/if}
 							</div>
-						</li>
-					{/each}
-				</ul>
-				{#if sorted.length > visible}
+							{#if !section}
+								<p class="subtle small group-note">Visitors see these first, above the sections.</p>
+							{:else if section.description && !closed}
+								<p class="subtle small group-note">{section.description}</p>
+							{/if}
+						</header>
+					{/if}
+					{#if !closed}
+						{#if group.photos.length}
+							<ul class="grid" class:large={size === 'large'}>
+								{#each group.photos.slice(0, remaining) as photo, i (photo.id)}
+									{@render tile(photo, group.start + i)}
+								{/each}
+							</ul>
+						{:else if section}
+							<p class="subtle small group-empty">
+								No photos in this section yet. Select photos and move them here, or upload straight
+								into it.
+							</p>
+						{/if}
+					{/if}
+				{/each}
+				{#if ordered.length > visible}
 					<div class="more" bind:this={sentinel}>
 						<Button onclick={() => (visible += PAGE)} size="sm">
-							Show more ({sorted.length - visible} remaining)
+							Show more ({ordered.length - visible} remaining)
 						</Button>
 					</div>
 				{/if}
@@ -955,21 +1067,91 @@
 		gap: 0.5rem;
 	}
 
-	.tile-section {
-		font-size: 0.7rem;
-		color: var(--text-muted);
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.tile-section.none {
-		color: var(--text-subtle);
-		font-style: italic;
-	}
-
 	.manager {
 		position: relative;
+	}
+
+	/* Each section of the grid under its own heading, as visitors see the gallery. */
+	.group-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.25rem 1rem;
+		margin-top: 1.75rem;
+		padding-top: 0.9rem;
+		padding-bottom: 0.75rem;
+		border-top: 1px solid var(--border);
+	}
+
+	.group-head.first {
+		margin-top: 0;
+	}
+
+	.group-toggle {
+		display: flex;
+		align-items: baseline;
+		gap: 0.6rem;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.group-toggle :global(.chevron) {
+		flex: none;
+		align-self: center;
+		color: var(--text-muted);
+		transition: transform 0.4s var(--ease);
+	}
+
+	.group-head.closed .group-toggle :global(.chevron) {
+		transform: rotate(-90deg);
+	}
+
+	.group-title {
+		overflow: hidden;
+		font-family: var(--font-serif);
+		font-size: 1.35rem;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.group-count {
+		flex: none;
+		font-size: 0.8rem;
+	}
+
+	.group-actions {
+		display: flex;
+		align-items: center;
+		gap: 1.25rem;
+	}
+
+	.group-note {
+		grid-column: 1 / -1;
+		margin: 0;
+		padding-left: calc(16px + 0.6rem);
+	}
+
+	.group-empty {
+		margin: 0;
+		padding: 1.25rem;
+		border: 1px dashed var(--border-strong);
+		border-radius: var(--radius);
+		text-align: center;
+	}
+
+	@media (max-width: 560px) {
+		.group-head {
+			grid-template-columns: 1fr;
+		}
+
+		.group-actions {
+			padding-left: calc(16px + 0.6rem);
+		}
 	}
 
 	.drop-overlay {
@@ -1335,6 +1517,11 @@
 		display: flex;
 		justify-content: space-between;
 		color: var(--text-subtle);
+	}
+
+	.counts {
+		display: inline-flex;
+		gap: 0.6rem;
 	}
 
 	.downloads {

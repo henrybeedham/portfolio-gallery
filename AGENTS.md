@@ -61,7 +61,11 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   `object-src` is `'none'`. That last one is why the invoice preview is an iframe pointing at a
   server URL rather than a blob or object URL.
 - **`src/hooks.server.ts`**:
-  - Rejects cross-origin non-GET requests by checking `Origin`.
+  - Rejects cross-origin non-GET requests by checking `Origin`, and form posts (form or no content
+    type) without one. This replaces SvelteKit's own CSRF check, which is off
+    (`csrf.trustedOrigins: ['*']` in `vite.config.ts`) because it refuses Origin-less form posts,
+    which is how MCP apps call the OAuth token endpoint. `CROSS_ORIGIN_PATHS` (`/oauth/register`,
+    `/oauth/token`) are exempt; they use no cookies.
   - Sets `locals.isAdmin`.
   - Gzips HTML and JSON responses.
 
@@ -96,8 +100,12 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   routing (`PageState.lightbox`). Each photo also has its own URL at `/[slug]/photo/[id]`, for
   reloads and shared links, which renders the same viewer.
 - **Album endpoints:** `/[slug]/photos` returns JSON pages for infinite scroll; `/[slug]/download`
-  streams a ZIP (resumable: `zip.ts`); `/[slug]/view` counts a view. The album page posts to it once
-  it's shown, so hover-preloading a link doesn't count; don't count views in a `load`.
+  streams a ZIP (resumable: `zip.ts`); `/[slug]/view` counts a view, or with `{ photo }` a photo
+  opened in the viewer. The album page posts to it once it's shown (`afterNavigate`, with
+  `sendBeacon`/`visitDetails` from `src/lib/beacon.ts`, which send the referrer and any
+  `utm_source`/`ref` tag), so hover-preloading a link doesn't count; don't count views in a `load`.
+  `/site/view` does the same for the homepage. The lightbox's `onseen` fires after a photo has been
+  shown for 1.5s.
 - **Images:** `/media/[key]/[variant]` (`thumb|medium|original`) and `/site/hero/[size]`.
 - **Fonts:** `/site/fonts/[id]/[file]` serves the bundled fonts' WOFF2 subsets and uploaded font
   files (`fonts.ts`).
@@ -107,8 +115,8 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
 - **Widget API:** `/api/widget` returns the summary the iPhone widgets show (`widget.ts`). The widgets
   are a Scriptable script, `scriptable/Gallery.js`, bundled like the Lightroom plugin and copied from
   `/admin/widgets` with the site's address (and a fresh token) filled in (`widget-script.ts`). It
-  takes a **widget** token: API tokens have a `scope`, `full` (Lightroom, `requireToken(event)`) or
-  `widget` (read-only, `requireToken(event, 'widget')`). `WidgetPreview.svelte` mirrors the
+  takes a **widget** token: API tokens have a `scope`, `full` (Lightroom, `requireToken(event)`),
+  `mcp` (the MCP server) or `widget` (read-only, `requireToken(event, 'widget')`). `WidgetPreview.svelte` mirrors the
   script's layouts for the admin page; change both together.
 - **Search engines.** Only albums reachable from the homepage are indexed: `isIndexable()` in
   `albums.ts` (public, listed on the homepage or featured, no password, not expired). Every other
@@ -116,10 +124,33 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   on the media route. `/sitemap.xml` lists only indexable albums, with their photos as image entries,
   and `/robots.txt` (a route, not a static file) never names albums, so link-only addresses aren't
   given away.
+- **MCP:** `/mcp` (see MCP below), with OAuth at `/.well-known/oauth-protected-resource[/mcp]`,
+  `/.well-known/oauth-authorization-server` (also `/.well-known/openid-configuration`),
+  `/oauth/register`, `/oauth/token` and the consent page `/admin/oauth/authorize`.
 - **Other:** `/site/calendar/[token].ics` (the jobs feed), `/album/[...path]`
   (legacy redirects), `/galleries` (a redirect), `/robots.txt`, `/sitemap.xml` and `/healthz`.
 - **Album slugs live at the root.** Any new top-level route must be added to `RESERVED_SLUGS` in
   `src/lib/server/albums.ts`.
+
+## MCP
+
+- **`/mcp`** is a Model Context Protocol server (`mcp.ts`): Streamable HTTP without sessions or
+  streaming. Each POST is one JSON-RPC message (or a batch) answered with JSON; notifications get
+  202; GET and DELETE get 405. It speaks protocol versions 2024-11-05 to 2025-11-25.
+- **Tools** live in `mcp-tools.ts`, each with a JSON Schema, annotations and a `run`. They reuse the
+  admin's parsing (`parseAlbumForm`, `parseBookingForm`, `parseInvoice`), so MCP follows the same
+  rules as the forms. Throw `ToolError` for a problem the model can fix; it comes back as
+  `isError`. **No tool deletes anything**; keep it that way. When you add an admin feature, add or
+  extend a tool for it. Money goes out as `{ pence, formatted }`; invoice rates come in as pounds.
+- **Auth.** Every request needs `Authorization: Bearer gal_…`, an API token with scope `mcp` (or
+  `full`). Without one, a 401 with `WWW-Authenticate: Bearer resource_metadata=…` starts OAuth.
+- **OAuth** (`oauth.ts`) is stateless: dynamic registration returns a client id that is the
+  client's name and redirect URIs, signed with the session secret; the authorisation code is a
+  signed five-minute payload, used once (in memory). PKCE S256 is required. Redirects may be https,
+  loopback http (any port) or an app scheme. The token is an ordinary `mcp` API token named after
+  the app, listed and revoked under Apps → MCP (`/admin/mcp`).
+- **The consent page** returns the app's redirect as data and navigates with script, because the
+  CSP's `form-action 'self'` also covers a form's redirect.
 
 **Admin**
 
@@ -226,7 +257,9 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   album that is all one section looks the same as one with none. With the album's
   `sections_collapsed` setting, sections start collapsed, showing the first few photos small
   (`ViewSection.preview`); a section's photos are only paged in once it's open (`loadTarget` in
-  `AlbumView.svelte`).
+  `AlbumView.svelte`). The album toolbar's section picker shows the section scrolled under it
+  (`currentSection`) and jumps to others. The admin's `PhotoManager` groups the grid the same way
+  when showing all sections (`groups`, `ordered` for shift-click ranges), each group collapsible.
 - **Videos** (`video.ts`) are rows in `photos` with `kind = 'video'` and a `duration`. ffprobe reads
   their size (after rotation), length and date; ffmpeg's poster frame goes through
   `generateVariants`, so thumbnails, covers and the grid work unchanged. Use `detectMedia` and
@@ -313,9 +346,19 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **Tax year export** (`tax-year.ts`): UK tax years (6 April to 5 April, named by the starting
   year) as CSV, by `paid_at` (cash basis) or `issue_date`. Drafts are left out, and text cells that
   look like formulas are prefixed so spreadsheets don't run them.
-- **Analytics** (`insights.ts`):
+- **Analytics** (`insights.ts` for money, `job-insights.ts` for enquiries, lead time, seasonality,
+  hourly rate and returning clients, `audience.ts` for visitors), shown in tabs on
+  `/admin/analytics` (`?tab=` opens one):
   - Academic years start in September.
-  - Gallery charts read `album_daily_stats`, updated in `analytics.ts`.
+  - Gallery charts read `album_daily_stats`, updated in `analytics.ts`, which also keeps
+    `downloaders` (visits that downloaded), `traffic_daily` (views by `source` and `device` per
+    album, album 0 being the homepage, cleaned up by hand when an album goes), `photos.opens`, and
+    `albums.published_at` (set in `deliverJobsForAlbum`), `first_viewed_at` and
+    `first_download_at`.
+  - Visitors are counted once per half hour by IP and user agent, held in memory only; nothing
+    about them is stored. `visitSource` groups referrers (Instagram, WhatsApp, search…), and a
+    `utm_source` or `ref` tag wins.
+  - Returning clients are matched on the job's client name, lowercased.
   - Admin views and downloads are never counted or notified.
   - Notifications go through `notify()` in `discord.ts`, which sends to the Discord webhook and to
     push devices (`push.ts`). Single-photo downloads are batched per album for 60s.

@@ -2,7 +2,8 @@
 	import { onMount, tick } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto } from '$app/navigation';
+	import { sendBeacon, visitDetails } from '#lib/beacon.js';
 	import { page } from '$app/state';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Download from '@lucide/svelte/icons/download';
@@ -15,6 +16,7 @@
 	import X from '@lucide/svelte/icons/x';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Play from '@lucide/svelte/icons/play';
+	import ArrowDownUp from '@lucide/svelte/icons/arrow-down-up';
 	import Img from './Img.svelte';
 	import PhotoGallery from './PhotoGallery.svelte';
 	import SiteFooter from './SiteFooter.svelte';
@@ -22,7 +24,7 @@
 	import { expiryNotice, formatDay, mediaUrl, plural, thumbSrcset, viewQuery } from '#lib/utils.js';
 	import type { AlbumViewData, PhotoItem, SortOrder, ViewQuery, ViewSection } from '#lib/types.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { NativeSelect } from '#lib/components/ui/native-select/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 
 	let { data }: { data: AlbumViewData } = $props();
 
@@ -186,10 +188,58 @@
 		}
 		if (jump !== jumping) return;
 		await tick();
-		document
-			.getElementById(`section-${section.id}`)
-			?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		const heading = document.getElementById(`section-${section.id}`);
+		if (!heading) return;
+		// Just below the sticky bars, wherever they've wrapped to (the toolbar is taller on a phone
+		// with tags); the CSS scroll margin is only a fallback.
+		const bars = toolbar ? 64 + toolbar.offsetHeight : 140;
+		window.scrollTo({
+			top: heading.getBoundingClientRect().top + window.scrollY - bars - 8,
+			behavior: 'smooth'
+		});
 	}
+
+	/* ------------------------------------------------------ section picker */
+
+	let toolbar = $state<HTMLElement>();
+	/** The section whose heading has scrolled up under the toolbar, shown in the picker. */
+	let currentSection = $state<number | null>(null);
+
+	$effect(() => {
+		if (!sectioned) return;
+		const ids = data.sections.map((section) => section.id);
+		let frame = 0;
+		const update = () => {
+			frame = 0;
+			const line = (toolbar?.getBoundingClientRect().bottom ?? 140) + 12;
+			let current: number | null = null;
+			for (const id of ids) {
+				const heading = document.getElementById(`section-${id}`);
+				if (!heading) continue;
+				if (heading.getBoundingClientRect().top > line) break;
+				current = id;
+			}
+			currentSection = current;
+		};
+		const schedule = () => {
+			frame ||= requestAnimationFrame(update);
+		};
+		update();
+		addEventListener('scroll', schedule, { passive: true });
+		addEventListener('resize', schedule);
+		return () => {
+			cancelAnimationFrame(frame);
+			removeEventListener('scroll', schedule);
+			removeEventListener('resize', schedule);
+		};
+	});
+
+	/** Before any heading is reached, the first section if the photos start with one. */
+	const pickerValue = $derived(
+		(currentSection !== null ? sectionById.get(currentSection)?.title : null) ??
+			groups[0]?.section?.title ??
+			'Jump to…'
+	);
 
 	let now = $state(Date.now());
 	onMount(() => {
@@ -199,9 +249,11 @@
 	const expiry = $derived(expiryNotice(album.expiresAt, now));
 
 	// Counted once the page is actually shown, so hovering a link that preloads it doesn't count.
-	const slug = $derived(album.slug);
-	$effect(() => {
-		if (!data.isAdmin) fetch(`/${slug}/view`, { method: 'POST', keepalive: true }).catch(() => {});
+	// After a navigation within the site, the referrer is the page before (document.referrer
+	// still names whatever brought the visitor to the site in the first place).
+	afterNavigate(({ from, to }) => {
+		if (data.isAdmin || from?.url.pathname === to?.url.pathname) return;
+		sendBeacon(`/${album.slug}/view`, visitDetails(from?.url));
 	});
 
 	const SORT_LABELS: Record<SortOrder, string> = {
@@ -401,28 +453,57 @@
 		{#if data.descriptionHtml}
 			<div class="prose fade-up" style:animation-delay="0.1s">{@html data.descriptionHtml}</div>
 		{/if}
-		{#if sectioned && data.tags.length}
-			<nav class="fade-up section-contents" style:animation-delay="0.3s" aria-label="Sections">
-				<span class="eyebrow">In this gallery</span>
-				<ul>
-					{#each data.sections as section (section.id)}
-						<li>
-							<Button onclick={() => jumpTo(section)} variant="link">
-								{section.title}
-							</Button>
-						</li>
-					{/each}
-				</ul>
-			</nav>
-		{/if}
 	</section>
 
 	{#if data.albumCount}
-		<!-- The functional layer: filters, downloads and sort stay with you as the photos scroll. -->
-		<div class="toolbar container">
+		<!--
+			The functional layer: sections, filters, downloads and sort stay with you as the photos
+			scroll. On a phone it's one glass panel: the section picker and the actions on one row,
+			with any tag filters beneath.
+		-->
+		<div class="toolbar container" bind:this={toolbar}>
 			<div class="toolbar-bar">
+				{#if sectioned}
+					{@const checked = currentSection ?? groups[0]?.section?.id ?? null}
+					<div class="sections capsule">
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger>
+								{#snippet child({ props })}
+									<button
+										{...props}
+										class="picker"
+										aria-label="Section: {pickerValue}. Jump to another"
+									>
+										<span class="picker-text">
+											<span class="picker-label">Section</span>
+											<span class="picker-value">{pickerValue}</span>
+										</span>
+										<ChevronDown size={16} strokeWidth={1.5} />
+									</button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="start" class="w-[min(20rem,calc(100vw-2rem))]">
+								<DropdownMenu.Label>{plural(data.sections.length, 'section')}</DropdownMenu.Label>
+								{#each data.sections as section (section.id)}
+									<DropdownMenu.Item onSelect={() => jumpTo(section)}>
+										<span class="grid size-[15px] flex-none place-items-center">
+											{#if section.id === checked}<Check strokeWidth={1.5} />{/if}
+										</span>
+										<span class="min-w-0 flex-1 truncate">{section.title}</span>
+										<span class="text-[0.78rem] text-muted-foreground tabular-nums">
+											{section.count.toLocaleString('en-GB')}
+										</span>
+									</DropdownMenu.Item>
+								{/each}
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					</div>
+				{:else}
+					<span class="bar-count eyebrow">{plural(data.albumCount, 'photo')}</span>
+				{/if}
 				{#if data.tags.length}
 					<div class="filters capsule">
+						<span class="filter-label" aria-hidden="true">Filter</span>
 						<div class="tags" role="group" aria-label="Filter by tag" {@attach edgeFade}>
 							{#each data.tags as tag (tag.id)}
 								{@const active = data.view.tag === tag.id}
@@ -442,23 +523,18 @@
 							</Button>
 						{/if}
 					</div>
-				{:else if sectioned}
-					<!-- With no tags to filter by, the section links take their place in the sticky bar. -->
-					<nav class="tags jump capsule" aria-label="Sections" {@attach edgeFade}>
-						{#each data.sections as section (section.id)}
-							<button class="chip" onclick={() => jumpTo(section)}>{section.title}</button>
-						{/each}
-					</nav>
 				{/if}
 				<div class="tools capsule">
 					<Button
 						onclick={() => startDownload('all')}
 						disabled={!!started}
 						aria-label={started === 'all' ? 'Download started' : 'Download all photos'}
+						title="Download all"
 						variant="accent"
 						size="sm"
+						class="download-all"
 					>
-						{#if started === 'all'}<Check size={14} />{:else}<Download size={14} />{/if}
+						{#if started === 'all'}<Check size={16} />{:else}<Download size={16} />{/if}
 						<span class="tool-label">
 							{started === 'all' ? 'Download Started' : 'Download All'}
 						</span>
@@ -466,24 +542,41 @@
 					<Button
 						aria-pressed={selecting}
 						aria-label={selecting ? 'Cancel selection' : 'Select photos to download'}
+						title={selecting ? 'Cancel selection' : 'Select photos'}
 						onclick={() => (selecting ? exitSelection() : (selecting = true))}
 						variant="secondary"
 						size="sm"
 					>
-						<SquareCheck size={14} />
+						<SquareCheck size={16} />
 						<span class="tool-label">{selecting ? 'Cancel Selection' : 'Select Photos'}</span>
 					</Button>
-					<label class="sort">
-						<span class="visually-hidden">Sort</span>
-						<NativeSelect
-							value={data.view.sort}
-							onchange={(event) => setView({ sort: event.currentTarget.value as SortOrder })}
-						>
-							{#each Object.entries(SORT_LABELS) as [value, label] (value)}
-								<option {value}>{label}</option>
-							{/each}
-						</NativeSelect>
-					</label>
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger>
+							{#snippet child({ props })}
+								<Button
+									{...props}
+									aria-label="Sort: {SORT_LABELS[data.view.sort]}"
+									title="Sort"
+									variant="secondary"
+									size="sm"
+								>
+									<ArrowDownUp size={16} />
+									<span class="tool-label">{SORT_LABELS[data.view.sort]}</span>
+								</Button>
+							{/snippet}
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Content align="end">
+							<DropdownMenu.Label>Sort</DropdownMenu.Label>
+							<DropdownMenu.RadioGroup
+								value={data.view.sort}
+								onValueChange={(value) => setView({ sort: value as SortOrder })}
+							>
+								{#each Object.entries(SORT_LABELS) as [value, label] (value)}
+									<DropdownMenu.RadioItem {value} closeOnSelect>{label}</DropdownMenu.RadioItem>
+								{/each}
+							</DropdownMenu.RadioGroup>
+						</DropdownMenu.Content>
+					</DropdownMenu.Root>
 				</div>
 			</div>
 		</div>
@@ -659,6 +752,9 @@
 			{total}
 			onclose={closeLightbox}
 			onnavigate={navigateLightbox}
+			onseen={(photo) => {
+				if (!data.isAdmin) sendBeacon(`/${album.slug}/view`, { photo: photo.id });
+			}}
 		/>
 	{/await}
 {/if}
@@ -861,10 +957,68 @@
 			0 6px 24px rgba(0, 0, 0, 0.08);
 	}
 
-	.filters.capsule,
-	.jump.capsule {
+	.filters.capsule {
 		flex: 0 1 auto;
 		min-width: 0;
+	}
+
+	.sections.capsule {
+		flex: 0 1 auto;
+		min-width: 0;
+	}
+
+	/* The section picker: a small “Section” label over the one you're in, so it reads as a place
+	   in the gallery rather than another filter. */
+	.picker {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-width: 0;
+		max-width: 22rem;
+		height: 40px;
+		padding: 0 0.75rem 0 1rem;
+		border: 0;
+		border-radius: var(--radius);
+		background: transparent;
+		color: var(--text);
+		text-align: left;
+		cursor: pointer;
+		transition: background-color 0.2s var(--ease);
+	}
+
+	.picker:hover,
+	.picker[data-state='open'] {
+		background: color-mix(in srgb, var(--text) 8%, transparent);
+	}
+
+	.picker :global(svg) {
+		flex: none;
+		color: var(--text-muted);
+	}
+
+	.picker-text {
+		display: grid;
+		min-width: 0;
+		line-height: 1.15;
+	}
+
+	.picker-label {
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.picker-value {
+		overflow: hidden;
+		font-size: 0.88rem;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.bar-count {
+		display: none;
 	}
 
 	.tools {
@@ -872,24 +1026,23 @@
 		margin-left: auto;
 	}
 
-	.tools :global([data-slot='button']) {
+	.tools :global(button) {
 		min-height: 40px;
 		padding-inline: 1rem;
 	}
 
-	.tools :global([data-slot='button'][data-variant='secondary']),
-	.tools .sort :global(select) {
+	.tools :global(button[data-variant='secondary']) {
 		border-color: transparent;
 		background-color: transparent;
 	}
 
-	.tools :global([data-slot='button'][data-variant='secondary']:hover:not(:disabled)),
-	.tools .sort :global(select:hover) {
+	.tools :global(button[data-variant='secondary']:hover:not(:disabled)),
+	.tools :global(button[data-state='open']) {
 		color: var(--text);
 		background-color: color-mix(in srgb, var(--text) 8%, transparent);
 	}
 
-	.tools :global([data-slot='button'][aria-pressed='true']) {
+	.tools :global(button[aria-pressed='true']) {
 		background-color: color-mix(in srgb, var(--text) 12%, transparent);
 		border-color: transparent;
 	}
@@ -922,29 +1075,33 @@
 		color: var(--accent-text);
 	}
 
+	.filter-label {
+		flex: none;
+		padding-left: 0.85rem;
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
 	.capsule .tags {
 		gap: 2px;
 		padding-right: 0;
 	}
 
 	@media (max-width: 640px) {
-		/* Icons only, so the actions and sort fit on one row; each keeps its spoken label. */
+		/* Icons only, so the picker and actions share one row; each keeps its spoken label. */
 		.tool-label {
 			display: none;
 		}
 
-		.tools :global([data-slot='button']) {
-			min-width: 44px;
-			min-height: 44px;
-			padding-inline: 0.75rem;
-		}
-
-		/* On a phone the groups share one glass panel: actions on top, then the chips. */
+		/* One glass panel holds everything: the picker and actions on top, then any tags. */
 		.toolbar-bar {
-			flex-direction: column;
-			align-items: stretch;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
 			gap: 0;
-			padding: 4px;
+			padding: 2px;
 			border: 1px solid var(--glass-edge);
 			border-radius: calc(var(--radius) + 4px);
 			background: var(--glass-fill);
@@ -966,19 +1123,46 @@
 			box-shadow: none;
 		}
 
+		.picker {
+			max-width: none;
+			width: 100%;
+			height: 44px;
+			padding-left: 0.75rem;
+		}
+
+		.bar-count {
+			display: block;
+			align-self: center;
+			padding-left: 0.85rem;
+		}
+
 		.tools {
-			order: -1;
+			grid-column: 2;
+			grid-row: 1;
 			margin-left: 0;
 		}
 
-		.tools .sort {
-			margin-left: auto;
+		/* Plain icons in the panel: a filled tile here outweighs everything else on the screen. */
+		.tools :global(button) {
+			min-width: 44px;
+			min-height: 44px;
+			padding-inline: 0;
 		}
 
-		.toolbar-bar > .filters,
-		.toolbar-bar > .jump {
-			margin-top: 4px;
-			padding: 6px 0 2px 2px;
+		.tools :global(.download-all:not(:disabled)) {
+			border-color: transparent;
+			background-color: transparent;
+			color: var(--highlight, var(--text));
+		}
+
+		.tools :global(.download-all:hover:not(:disabled)) {
+			background-color: color-mix(in srgb, var(--text) 8%, transparent);
+		}
+
+		.toolbar-bar > .filters {
+			grid-column: 1 / -1;
+			margin: 2px 2px 0;
+			padding: 4px 0 2px;
 			border-top: 1px solid var(--glass-edge);
 		}
 	}
@@ -1061,44 +1245,6 @@
 		background: var(--accent);
 		border-color: var(--accent);
 		color: var(--accent-text);
-	}
-
-	.sort {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		flex: none;
-	}
-
-	.sort :global([data-slot='native-select-wrapper']) {
-		width: auto;
-	}
-
-	.sort :global(select) {
-		min-height: 40px;
-		width: auto;
-		padding-block: 0.35rem;
-		font-size: 0.82rem;
-		background-color: transparent;
-	}
-
-	.section-contents {
-		display: grid;
-		gap: 0.6rem;
-		margin-top: 0.75rem;
-	}
-
-	.section-contents ul {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem 1.5rem;
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	.jump {
-		align-items: center;
 	}
 
 	.section-head {
