@@ -28,8 +28,11 @@
 	);
 </script>
 
-<a class="card" href="/{album.slug}">
-	<div class="cover photo-edge" style:aspect-ratio={ratio}>
+<a class="group block no-underline" href="/{album.slug}">
+	<div
+		class="photo-edge relative overflow-hidden rounded-(--photo-radius) bg-placeholder"
+		style:aspect-ratio={ratio}
+	>
 		{#if album.cover}
 			<Img
 				src={mediaUrl(album.cover, 'medium')}
@@ -39,103 +42,35 @@
 				width={album.cover.w || undefined}
 				height={album.cover.h || undefined}
 				{eager}
+				class="size-full object-cover group-hover:data-loaded:scale-[1.04] group-hover:data-loaded:brightness-105"
 			/>
 		{:else}
-			<div class="placeholder" aria-hidden="true">
+			<div
+				class="absolute inset-0 grid place-items-center bg-placeholder bg-[linear-gradient(135deg,transparent_49.5%,var(--border)_49.5%,var(--border)_50.5%,transparent_50.5%)] text-subtle"
+				aria-hidden="true"
+			>
 				<ImageIcon size={28} strokeWidth={1} />
 			</div>
 		{/if}
 		{#if album.locked}
-			<span class="lock" title="Password protected">
+			<!-- Clear glass over the photo, with its dimming layer. -->
+			<span
+				class="absolute top-3 right-3 grid size-[30px] place-items-center rounded-full bg-(--glass-clear) text-white backdrop-filter-(--glass-blur)"
+				title="Password protected"
+			>
 				<Lock size={13} strokeWidth={1.75} />
 				<span class="visually-hidden">Password protected</span>
 			</span>
 		{/if}
 	</div>
-	<div class="info">
-		<h3>{album.title}</h3>
-		<p class="eyebrow">
+	<div class="flex items-baseline justify-between gap-4 pt-4">
+		<h3
+			class="text-[clamp(1.15rem,1.8vw,1.4rem)] transition-opacity duration-200 group-hover:opacity-70"
+		>
+			{album.title}
+		</h3>
+		<p class="eyebrow flex-none text-[0.6875rem]">
 			{album.count === null ? 'Password protected' : plural(album.count, 'image')}
 		</p>
 	</div>
 </a>
-
-<style>
-	.card {
-		display: block;
-		text-decoration: none;
-	}
-
-	.cover {
-		position: relative;
-		overflow: hidden;
-		border-radius: var(--photo-radius);
-		background: var(--placeholder);
-	}
-
-	.cover :global(img) {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.card:hover .cover :global(img.loaded) {
-		transform: scale(1.04);
-		filter: brightness(1.05);
-	}
-
-	.placeholder {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		place-items: center;
-		color: var(--text-subtle);
-		background:
-			linear-gradient(
-				135deg,
-				transparent 49.5%,
-				var(--border) 49.5%,
-				var(--border) 50.5%,
-				transparent 50.5%
-			),
-			var(--placeholder);
-	}
-
-	.lock {
-		position: absolute;
-		top: 12px;
-		right: 12px;
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		/* Clear glass over the photo, with its dimming layer. */
-		border-radius: 50%;
-		background: var(--glass-clear);
-		-webkit-backdrop-filter: var(--glass-blur);
-		backdrop-filter: var(--glass-blur);
-		color: #fff;
-	}
-
-	.info {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
-		padding-top: 1rem;
-	}
-
-	h3 {
-		font-size: clamp(1.15rem, 1.8vw, 1.4rem);
-		transition: opacity 0.2s;
-	}
-
-	.card:hover h3 {
-		opacity: 0.7;
-	}
-
-	.eyebrow {
-		flex: none;
-		font-size: 0.6875rem;
-	}
-</style>

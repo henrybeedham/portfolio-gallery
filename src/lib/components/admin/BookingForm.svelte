@@ -102,7 +102,7 @@
 <form
 	method="POST"
 	{action}
-	class="form"
+	class="grid gap-6"
 	use:enhance={() => {
 		saving = true;
 		return async ({ result, update }) => {
@@ -132,9 +132,11 @@
 				aria-invalid={errorField === 'title'}
 			/>
 		</Field.Field>
-		<div class="ui-grid-3">
+		<div class="grid gap-5 min-[720px]:grid-cols-[repeat(3,1fr)]">
 			<Field.Field>
-				<Field.Label for="date">Date <span class="ui-optional">optional</span></Field.Label>
+				<Field.Label for="date">
+					Date <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+				</Field.Label>
 				<Input
 					id="date"
 					type="date"
@@ -144,7 +146,11 @@
 				/>
 			</Field.Field>
 			<Field.Field>
-				<Field.Label for="time">Start time <span class="ui-optional">optional</span></Field.Label>
+				<Field.Label for="time">
+					Start time <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+						optional
+					</span>
+				</Field.Label>
 				<Input
 					id="time"
 					type="time"
@@ -154,7 +160,9 @@
 				/>
 			</Field.Field>
 			<Field.Field>
-				<Field.Label for="end-time">End time <span class="ui-optional">optional</span></Field.Label>
+				<Field.Label for="end-time">
+					End time <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+				</Field.Label>
 				<Input
 					id="end-time"
 					type="time"
@@ -171,9 +179,11 @@
 		{#if clashes.length}
 			{@const overlapping = clashes.filter((clash) => clash.overlap)}
 			{@const sameDay = clashes.filter((clash) => !clash.overlap)}
-			<div class="clashes" role="status">
+			<div class="-mt-2 grid gap-2 [&_a]:text-inherit [&_a]:underline-offset-3" role="status">
 				{#if overlapping.length}
-					<p class="clash">
+					<p
+						class="flex items-start gap-2 rounded-md border border-warning/50 bg-warning-soft px-[0.85rem] py-[0.7rem] text-[0.88rem] text-warning [&_svg]:mt-[0.15rem] [&_svg]:flex-none"
+					>
 						<TriangleAlert size={15} strokeWidth={1.5} />
 						<span>
 							Clashes with
@@ -204,7 +214,9 @@
 			</div>
 		{/if}
 		<Field.Field>
-			<Field.Label for="location">Location <span class="ui-optional">optional</span></Field.Label>
+			<Field.Label for="location">
+				Location <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+			</Field.Label>
 			<Input id="location" name="location" bind:value={location} placeholder="Town Hall" />
 		</Field.Field>
 	</Card.Root>
@@ -231,7 +243,7 @@
 		</Field.Field>
 		<Field.Field>
 			<span class="label">Billing address</span>
-			<div class="ui-chips" role="radiogroup" aria-label="Billing address">
+			<div class="flex flex-wrap gap-[0.4rem]" role="radiogroup" aria-label="Billing address">
 				{#each addresses as address (address.id)}
 					<label
 						class={chipVariants()}
@@ -289,7 +301,7 @@
 		</Card.Header>
 		<Field.Field>
 			<span class="label">Booking</span>
-			<div class="ui-chips" role="radiogroup" aria-label="Booking status">
+			<div class="flex flex-wrap gap-[0.4rem]" role="radiogroup" aria-label="Booking status">
 				{#each statuses as item (item.value)}
 					<label class={chipVariants()} data-active={status === item.value}>
 						<input
@@ -304,7 +316,7 @@
 				{/each}
 			</div>
 		</Field.Field>
-		<div class="toggles">
+		<div class="grid gap-4">
 			<Toggle
 				name="delivered"
 				label="Delivered"
@@ -313,64 +325,19 @@
 			/>
 		</div>
 		<Field.Field>
-			<Field.Label for="notes">Notes <span class="ui-optional">optional</span></Field.Label>
+			<Field.Label for="notes">
+				Notes <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+			</Field.Label>
 			<Textarea id="notes" name="notes" rows={3} value={start.notes} class="min-h-[84px]" />
 		</Field.Field>
 	</Card.Root>
 
-	<div class="submit">
+	<div
+		class="sticky bottom-0 flex justify-end bg-linear-to-t from-background from-70% to-transparent py-4"
+	>
 		<Button type="submit" disabled={saving} variant="default">
 			{#if saving}<span class="spinner"></span>{/if}
 			{submitLabel}
 		</Button>
 	</div>
 </form>
-
-<style>
-	.clashes {
-		display: grid;
-		gap: 0.5rem;
-		margin-top: -0.5rem;
-	}
-
-	.clash {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.5rem;
-		padding: 0.7rem 0.85rem;
-		border: 1px solid color-mix(in srgb, var(--warning) 50%, transparent);
-		border-radius: var(--radius);
-		background: var(--warning-soft);
-		color: var(--warning);
-		font-size: 0.88rem;
-	}
-
-	.clash :global(svg) {
-		flex: none;
-		margin-top: 0.15rem;
-	}
-
-	.clashes a {
-		color: inherit;
-		text-underline-offset: 3px;
-	}
-
-	.form {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.toggles {
-		display: grid;
-		gap: 1rem;
-	}
-
-	.submit {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		justify-content: flex-end;
-		padding-block: 1rem;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-</style>

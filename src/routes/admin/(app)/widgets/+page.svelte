@@ -125,16 +125,16 @@
 	<title>Widgets — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="head">
+<header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Apps</p>
-	<h1>Widgets</h1>
-	<p class="muted intro">
+	<h1 class="mt-2 mb-4 text-page-title">Widgets</h1>
+	<p class="muted leading-[1.7]">
 		Put your jobs, money and gallery activity on your iPhone’s Home Screen and Lock Screen. The
 		widgets run in Scriptable, a free app, and refresh every 15 minutes or so.
 	</p>
 </header>
 
-<div class="steps">
+<div class="grid max-w-[980px] grid-cols-1 gap-6">
 	<Card.Root tag="section">
 		<Card.Header>
 			<p class="eyebrow">Step 1</p>
@@ -159,10 +159,12 @@
 		</Card.Header>
 
 		{#if fresh}
-			<div class="fresh">
-				<span class="fresh-label">Ready to paste</span>
+			<div class="grid gap-[0.6rem] rounded-md border border-success/50 bg-success-soft p-4">
+				<span class="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
+					Ready to paste
+				</span>
 				<p>The script below has your new token in it, so there’s nothing else to enter.</p>
-				<div class="buttons">
+				<div class="flex flex-wrap gap-2">
 					<Button onclick={() => copy(fresh!.script, 'Script')} variant="default">
 						<Copy size={14} strokeWidth={1.5} /> Copy Script
 					</Button>
@@ -177,7 +179,10 @@
 			</div>
 		{/if}
 
-		<form class="copy-row" onsubmit={create}>
+		<form
+			class="flex gap-2 max-[520px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1"
+			onsubmit={create}
+		>
 			<Input
 				bind:value={name}
 				aria-label="Token name"
@@ -192,11 +197,11 @@
 			</Button>
 		</form>
 
-		<ol class="how">
+		<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 			<li>On your iPhone, make a token here, then tap Copy Script.</li>
 			<li>
 				In Scriptable, tap <strong>+</strong>, paste, and tap the title at the top to name it
-				<code>Gallery</code>.
+				<code class="bg-surface px-[0.3rem] font-mono text-[0.86em]">Gallery</code>.
 			</li>
 			<li>
 				Tap ▶ to run it once. It checks it can reach the site and lets you preview every widget.
@@ -204,7 +209,7 @@
 		</ol>
 
 		{#if data.tokens.length}
-			<div class="tokens">
+			<div class="rounded-md border">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
@@ -244,8 +249,12 @@
 			</div>
 		{/if}
 
-		<details class="script">
-			<summary>The script without a token</summary>
+		<details class="group grid grid-cols-1 gap-3 border-t pt-4 [&>*+*]:mt-3">
+			<summary
+				class="cursor-pointer text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase group-open:mb-3"
+			>
+				The script without a token
+			</summary>
 			<p class="hint">
 				For a second phone, or after a site update changes the widgets: paste this over the old
 				script. It uses the token already saved on the phone, or asks for one.
@@ -255,7 +264,8 @@
 					<Copy size={14} strokeWidth={1.5} /> Copy Script
 				</Button>
 			</div>
-			<pre>{data.script}</pre>
+			<pre
+				class="m-0 max-h-[320px] overflow-auto rounded-md border bg-surface p-4 font-mono text-[0.75rem] leading-normal">{data.script}</pre>
 		</details>
 	</Card.Root>
 
@@ -264,21 +274,24 @@
 			<p class="eyebrow">Step 3</p>
 			<h2>Add widgets</h2>
 		</Card.Header>
-		<div class="ui-grid-2 places">
+		<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 			<div>
-				<h3>Home Screen</h3>
-				<ol class="how">
+				<h3 class="mb-3 text-[1.15rem]">Home Screen</h3>
+				<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 					<li>Touch and hold the Home Screen, tap Edit, then Add Widget.</li>
 					<li>Choose Scriptable, pick a size and tap Add Widget.</li>
 					<li>
-						Touch and hold the new widget, tap Edit Widget, set Script to <code>Gallery</code> and Parameter
-						to one of the options below.
+						Touch and hold the new widget, tap Edit Widget, set Script to <code
+							class="bg-surface px-[0.3rem] font-mono text-[0.86em]"
+						>
+							Gallery
+						</code> and Parameter to one of the options below.
 					</li>
 				</ol>
 			</div>
 			<div>
-				<h3>Lock Screen</h3>
-				<ol class="how">
+				<h3 class="mb-3 text-[1.15rem]">Lock Screen</h3>
+				<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 					<li>Touch and hold the Lock Screen, tap Customise, then Lock Screen.</li>
 					<li>Tap the widget area, choose Scriptable and a shape.</li>
 					<li>Tap the widget to set Script and Parameter the same way.</li>
@@ -299,7 +312,7 @@
 			</p>
 		</Card.Header>
 
-		<div class="controls">
+		<div class="grid grid-cols-1 gap-3">
 			<Segmented
 				options={sizes.map((size) => ({ value: size.id, label: size.label }))}
 				bind:value={family}
@@ -330,10 +343,17 @@
 			{/if}
 		</div>
 
-		<div class="options" class:wide={family === 'medium' || family === 'large'}>
+		<div
+			class={[
+				'grid gap-x-6 gap-y-8',
+				family === 'medium' || family === 'large'
+					? 'grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]'
+					: 'grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))]'
+			]}
+		>
 			{#each kinds as kind (kind.id)}
-				<article class="option">
-					<div class="previews">
+				<article class="grid min-w-0 content-start gap-4">
+					<div class="flex flex-wrap items-center gap-3">
 						{#if family === 'lock'}
 							<WidgetPreview
 								data={data.widget}
@@ -357,12 +377,18 @@
 							<WidgetPreview data={data.widget} kind={kind.id} {family} theme={previewTheme} />
 						{/if}
 					</div>
-					<div class="option-text">
-						<h3>{kind.name}</h3>
-						<p class="hint">{kind.description}</p>
-						<div class="param">
-							<span class="param-label">Parameter</span>
-							<code>{family === 'lock' ? kind.id : parameter(kind.id)}</code>
+					<div>
+						<h3 class="mb-1 text-[1.15rem]">{kind.name}</h3>
+						<p class="hint m-0 mb-[0.6rem]">{kind.description}</p>
+						<div class="flex items-center gap-[0.6rem]">
+							<span
+								class="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase"
+							>
+								Parameter
+							</span>
+							<code class="bg-surface px-[0.3rem] font-mono text-[0.86em]">
+								{family === 'lock' ? kind.id : parameter(kind.id)}
+							</code>
 							<Button
 								onclick={() => copy(family === 'lock' ? kind.id : parameter(kind.id), 'Parameter')}
 								title="Copy"
@@ -379,185 +405,3 @@
 		</div>
 	</Card.Root>
 </div>
-
-<style>
-	.head {
-		margin-bottom: 2rem;
-		max-width: 760px;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin: 0.5rem 0 1rem;
-	}
-
-	h3 {
-		font-size: 1.15rem;
-		margin-bottom: 0.6rem;
-	}
-
-	.intro {
-		line-height: 1.7;
-	}
-
-	.steps {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
-		max-width: 980px;
-	}
-
-	.how {
-		display: grid;
-		gap: 0.6rem;
-		margin: 0;
-		padding-left: 1.2rem;
-		color: var(--text-muted);
-		line-height: 1.6;
-	}
-
-	code,
-	pre {
-		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-		font-size: 0.86em;
-	}
-
-	code {
-		background: var(--surface);
-		padding: 0 0.3rem;
-	}
-
-	.copy-row {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.copy-row :global(input) {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-
-	.fresh {
-		display: grid;
-		gap: 0.6rem;
-		padding: 1rem;
-		border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
-		border-radius: var(--radius);
-		background: var(--success-soft);
-	}
-
-	.fresh p {
-		margin: 0;
-	}
-
-	.fresh-label,
-	.param-label {
-		font-size: 0.7rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.tokens {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.script {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.75rem;
-		border-top: 1px solid var(--border);
-		padding-top: 1rem;
-	}
-
-	.script summary {
-		cursor: pointer;
-		font-size: 0.7rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.script[open] summary {
-		margin-bottom: 0.75rem;
-	}
-
-	.script > * + * {
-		margin-top: 0.75rem;
-	}
-
-	pre {
-		max-height: 320px;
-		overflow: auto;
-		margin: 0;
-		padding: 1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		font-size: 0.75rem;
-		line-height: 1.5;
-	}
-
-	.places h3 {
-		margin-bottom: 0.75rem;
-	}
-
-	.controls {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.75rem;
-	}
-
-	.options {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-		gap: 2rem 1.5rem;
-	}
-
-	.options.wide {
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
-	}
-
-	.option {
-		display: grid;
-		align-content: start;
-		gap: 1rem;
-		min-width: 0;
-	}
-
-	.previews {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem;
-	}
-
-	.option-text h3 {
-		margin-bottom: 0.25rem;
-	}
-
-	.option-text .hint {
-		margin: 0 0 0.6rem;
-	}
-
-	.param {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-
-	@media (max-width: 520px) {
-		.copy-row {
-			flex-wrap: wrap;
-		}
-	}
-</style>

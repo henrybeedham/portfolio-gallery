@@ -56,10 +56,16 @@
 
 {#snippet tile(photo: PhotoItem, index: number)}
 	{@const isSelected = selected?.has(photo.id) ?? false}
+	<!-- The blurred placeholder, if there is one, fills the tile until the thumbnail fades in. -->
 	<a
-		class="tile"
-		class:selecting
-		class:selected={isSelected}
+		class={[
+			"group relative block overflow-hidden rounded-(--photo-radius) bg-placeholder bg-cover bg-center outline-offset-2 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:transition-shadow after:duration-200 after:ease-editorial after:content-['']",
+			layout !== 'masonry' && 'aspect-square',
+			selecting ? 'cursor-pointer' : 'cursor-zoom-in',
+			isSelected
+				? 'after:shadow-[inset_0_0_0_3px_var(--accent)]'
+				: 'after:shadow-[inset_0_0_0_1px_var(--photo-edge)]'
+		]}
 		id="photo-{photo.id}"
 		href={href(photo)}
 		onclick={(event) => handleClick(event, photo, index)}
@@ -82,15 +88,32 @@
 			height={photo.h || undefined}
 			eager={index < eagerCount}
 			fetchpriority={index < eagerCount ? 'high' : undefined}
+			class={[
+				'size-full object-cover',
+				// The shrunken photo and the checkbox keep corners concentric with the tile's: its
+				// radius less the gap (toolbars.md › Best practices).
+				isSelected
+					? 'scale-[0.97] rounded-[max(0px,var(--photo-radius)_-_3px)]'
+					: 'group-hover:data-loaded:scale-[1.035] group-hover:data-loaded:brightness-[1.04]'
+			]}
 		/>
 		{#if photo.kind === 'video'}
-			<span class="video" aria-hidden="true">
+			<span
+				class="pointer-events-none absolute bottom-2.5 left-2.5 inline-flex items-center gap-[0.3rem] bg-black/50 px-[0.45rem] py-[0.2rem] text-[0.7rem] tracking-[0.04em] text-white tabular-nums"
+				aria-hidden="true"
+			>
 				<Play size={11} strokeWidth={2} />
 				{formatDuration(photo.duration)}
 			</span>
 		{/if}
 		{#if selecting}
-			<span class="check" aria-hidden="true">
+			<span
+				class={[
+					'absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-[max(var(--photo-radius)_-_10px,var(--radius-sm)_/_2)] border-[1.5px] text-selected-foreground shadow-[0_1px_6px_rgba(0,0,0,0.2)] transition-colors duration-200 ease-editorial',
+					isSelected ? 'border-selected bg-selected' : 'border-white bg-black/18'
+				]}
+				aria-hidden="true"
+			>
 				{#if isSelected}<Check size={14} strokeWidth={2.5} />{/if}
 			</span>
 		{/if}
@@ -104,119 +127,9 @@
 		{/snippet}
 	</Masonry>
 {:else}
-	<div class="grid">
+	<div class="grid grid-cols-2 gap-(--photo-gap) min-[720px]:grid-cols-3 min-[1100px]:grid-cols-4">
 		{#each photos as photo, index (photo.id)}
 			{@render tile(photo, index)}
 		{/each}
 	</div>
 {/if}
-
-<style>
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--photo-gap);
-	}
-
-	@media (min-width: 720px) {
-		.grid {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-	}
-
-	@media (min-width: 1100px) {
-		.grid {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-
-	.tile {
-		position: relative;
-		display: block;
-		overflow: hidden;
-		border-radius: var(--photo-radius);
-		background: var(--placeholder);
-		/* The blurred placeholder, if there is one, fills the tile until the thumbnail fades in. */
-		background-size: cover;
-		background-position: center;
-		cursor: zoom-in;
-		outline-offset: 2px;
-	}
-
-	.grid .tile {
-		aspect-ratio: 1;
-	}
-
-	.tile :global(img) {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.tile:hover :global(img.loaded) {
-		transform: scale(1.035);
-		filter: brightness(1.04);
-	}
-
-	.tile.selecting {
-		cursor: pointer;
-	}
-
-	.tile::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		border-radius: inherit;
-		box-shadow: inset 0 0 0 1px var(--photo-edge);
-		transition: box-shadow 0.2s var(--ease);
-		pointer-events: none;
-	}
-
-	.tile.selected::after {
-		box-shadow: inset 0 0 0 3px var(--accent);
-	}
-
-	/* The shrunken photo and the checkbox keep corners concentric with the tile's: its radius less
-	   the gap (toolbars.md › Best practices). */
-	.tile.selected :global(img) {
-		transform: scale(0.97);
-		border-radius: max(0px, var(--photo-radius) - 3px);
-	}
-
-	.video {
-		position: absolute;
-		left: 10px;
-		bottom: 10px;
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		padding: 0.2rem 0.45rem;
-		background: rgba(0, 0, 0, 0.5);
-		color: #fff;
-		font-size: 0.7rem;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: 0.04em;
-		pointer-events: none;
-	}
-
-	.check {
-		position: absolute;
-		top: 10px;
-		right: 10px;
-		display: grid;
-		place-items: center;
-		width: 24px;
-		height: 24px;
-		border: 1.5px solid #fff;
-		border-radius: max(var(--photo-radius) - 10px, var(--radius-sm) / 2);
-		background: rgba(0, 0, 0, 0.18);
-		color: var(--accent-text);
-		box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
-		transition: background-color 0.2s var(--ease);
-	}
-
-	.selected .check {
-		background: var(--accent);
-		border-color: var(--accent);
-	}
-</style>

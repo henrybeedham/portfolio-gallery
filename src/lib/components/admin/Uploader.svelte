@@ -181,21 +181,28 @@
 </script>
 
 {#if running}
-	<div class="progress" aria-live="polite">
-		<div class="row">
+	<div class="mb-5 grid gap-[0.65rem] border bg-card px-[1.1rem] py-[0.9rem]" aria-live="polite">
+		<div class="flex flex-wrap items-center gap-x-3 gap-y-[0.35rem] text-[0.88rem]">
 			<span class="spinner"></span>
 			<span>Uploading {Math.min(completed + 1, total)} of {total}</span>
-			<span class="subtle">
+			<span class="subtle text-[0.8rem]">
 				{completed - failed} done{failed ? ` · ${failed} failed` : ''} · keep this page open
 			</span>
-			<strong>{percent}%</strong>
+			<strong class="ml-auto tabular-nums">{percent}%</strong>
 		</div>
-		<div class="bar"><span style:width="{percent}%"></span></div>
+		<div class="h-[3px] overflow-hidden bg-surface-strong">
+			<span
+				class="block h-full bg-foreground transition-[width] duration-250 ease-editorial"
+				style:width="{percent}%"
+			></span>
+		</div>
 	</div>
 {:else if dropzone}
 	<div
-		class="dropzone"
-		class:dragging
+		class={[
+			'mb-5 grid justify-items-center gap-2 border border-dashed px-6 py-14 text-center transition-[border-color,background-color] duration-200',
+			dragging ? 'border-foreground bg-surface' : 'border-border-strong bg-card'
+		]}
 		role="region"
 		aria-label="Upload photos and videos"
 		ondragover={(event) => {
@@ -208,9 +215,17 @@
 		<Upload size={22} strokeWidth={1.25} />
 		<p>
 			<strong>Drop photos or videos here</strong> or
-			<button type="button" class="browse" onclick={browse}>browse files</button>
+			<button
+				type="button"
+				class="cursor-pointer border-0 bg-transparent p-0 underline underline-offset-3"
+				onclick={browse}
+			>
+				browse files
+			</button>
 		</p>
-		<p class="subtle">JPEG, PNG, WebP, GIF, MP4, MOV or WebM · multiple files supported</p>
+		<p class="subtle text-[0.8rem]">
+			JPEG, PNG, WebP, GIF, MP4, MOV or WebM · multiple files supported
+		</p>
 	</div>
 {/if}
 <input
@@ -226,101 +241,14 @@
 />
 
 {#if errors.length}
-	<details class="errors">
-		<summary>{errors.length} file{errors.length === 1 ? '' : 's'} could not be uploaded</summary>
-		<ul>
+	<details
+		class="mb-5 rounded-md border border-destructive bg-destructive-soft px-4 py-3 text-[0.85rem] text-destructive"
+	>
+		<summary class="cursor-pointer">
+			{errors.length} file{errors.length === 1 ? '' : 's'} could not be uploaded
+		</summary>
+		<ul class="m-0 mt-2 pl-5">
 			{#each errors as message, i (i)}<li>{message}</li>{/each}
 		</ul>
 	</details>
 {/if}
-
-<style>
-	.dropzone,
-	.progress {
-		margin-bottom: 1.25rem;
-	}
-
-	.dropzone {
-		display: grid;
-		justify-items: center;
-		gap: 0.5rem;
-		padding: 3.5rem 1.5rem;
-		border: 1px dashed var(--border-strong);
-		background: var(--bg-elevated);
-		text-align: center;
-		transition:
-			border-color 0.2s,
-			background-color 0.2s;
-	}
-
-	.dropzone.dragging {
-		border-color: var(--text);
-		background: var(--surface);
-	}
-
-	.browse {
-		border: 0;
-		background: none;
-		padding: 0;
-		text-decoration: underline;
-		text-underline-offset: 3px;
-		cursor: pointer;
-	}
-
-	.subtle {
-		font-size: 0.8rem;
-	}
-
-	.progress {
-		display: grid;
-		gap: 0.65rem;
-		padding: 0.9rem 1.1rem;
-		border: 1px solid var(--border);
-		background: var(--bg-elevated);
-	}
-
-	.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.35rem 0.75rem;
-		font-size: 0.88rem;
-	}
-
-	.row strong {
-		margin-left: auto;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.bar {
-		height: 3px;
-		background: var(--surface-strong);
-		overflow: hidden;
-	}
-
-	.bar span {
-		display: block;
-		height: 100%;
-		background: var(--text);
-		transition: width 0.25s var(--ease);
-	}
-
-	.errors {
-		margin-bottom: 1.25rem;
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--danger);
-		border-radius: var(--radius);
-		background: var(--danger-soft);
-		color: var(--danger);
-		font-size: 0.85rem;
-	}
-
-	.errors summary {
-		cursor: pointer;
-	}
-
-	.errors ul {
-		margin: 0.5rem 0 0;
-		padding-left: 1.25rem;
-	}
-</style>

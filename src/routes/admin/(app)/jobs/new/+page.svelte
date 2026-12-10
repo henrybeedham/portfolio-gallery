@@ -10,11 +10,11 @@
 	<title>New job — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<div class="page">
+<div class="max-w-[760px]">
 	<BackLink list="jobs" label="Jobs" />
-	<header>
+	<header class="mt-6 mb-10">
 		<p class="eyebrow">Jobs</p>
-		<h1>New job</h1>
+		<h1 class="mt-2 text-page-title">New job</h1>
 	</header>
 	<BookingForm
 		initial={data.initial}
@@ -26,18 +26,3 @@
 		errorField={form?.field ?? null}
 	/>
 </div>
-
-<style>
-	.page {
-		max-width: 760px;
-	}
-
-	header {
-		margin: 1.5rem 0 2.5rem;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin-top: 0.5rem;
-	}
-</style>

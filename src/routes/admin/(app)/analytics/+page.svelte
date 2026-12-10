@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { navigating, page } from '$app/state';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import TrendingDown from '@lucide/svelte/icons/trending-down';
@@ -168,15 +169,15 @@
 	<title>Analytics — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Insights</p>
-		<h1>Analytics</h1>
+		<h1 class="mt-2 text-page-title">Analytics</h1>
 	</div>
 </header>
 
-<div class="filters">
-	<nav class="ui-chips" aria-label="Period">
+<div class="mb-7 flex flex-wrap items-center gap-x-4 gap-y-3">
+	<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Period">
 		{#each data.presets as preset (preset.id)}
 			<Chip
 				href="?period={preset.id}"
@@ -199,7 +200,12 @@
 	</nav>
 
 	{#if customOpen}
-		<form class="custom" method="GET" data-sveltekit-noscroll data-sveltekit-replacestate>
+		<form
+			class="flex flex-wrap items-end gap-3"
+			method="GET"
+			data-sveltekit-noscroll
+			data-sveltekit-replacestate
+		>
 			<label class="grid gap-[0.45rem]">
 				<span class="label">From</span>
 				<Input
@@ -223,13 +229,19 @@
 			<Button type="submit" variant="default" size="sm">Show</Button>
 		</form>
 	{:else}
-		<span class="range subtle">
+		<span class="subtle text-[0.8rem]">
 			{formatShortDay(info.range.from)} – {formatShortDay(info.range.to)}
 		</span>
 	{/if}
 </div>
 
-<div class="body" class:loading={!!navigating.to}>
+<!-- Refetch keeps the frame: the previous numbers stay, dimmed, until the new ones arrive. -->
+<div
+	class={[
+		'grid grid-cols-1 gap-6 transition-opacity duration-200 ease-editorial [&_[data-slot=card]+[data-slot=card]]:mt-0',
+		navigating.to && 'opacity-55'
+	]}
+>
 	<Tabs.Root bind:value={tab}>
 		<Tabs.List variant="line" class="mb-6">
 			{#each TABS as item (item.id)}
@@ -237,13 +249,22 @@
 			{/each}
 		</Tabs.List>
 
-		<Tabs.Content value="income" class="panel">
-			<section class="ui-stats">
-				<div class="ui-stat">
+		<Tabs.Content value="income" class="grid gap-6">
+			<section class={statClass.strip}>
+				<div class={statClass.stat}>
 					<span class="eyebrow">Earned</span>
-					<strong>{pounds(stats.paid)}</strong>
+					<strong class={statClass.value}>{pounds(stats.paid)}</strong>
 					{#if delta}
-						<span class="ui-note delta" class:up={delta.change > 0} class:down={delta.change < 0}>
+						<span
+							class={[
+								'inline-flex items-center gap-[0.3rem] text-[0.78rem]',
+								delta.change > 0
+									? 'text-success'
+									: delta.change < 0
+										? 'text-destructive'
+										: 'text-subtle'
+							]}
+						>
 							{#if delta.change > 0}<TrendingUp size={13} />{:else if delta.change < 0}<TrendingDown
 									size={13}
 								/>{/if}
@@ -254,29 +275,31 @@
 						</span>
 					{/if}
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Awaiting payment</span>
-					<strong>{pounds(stats.invoiced)}</strong>
-					<span class="ui-note">Invoiced, not yet paid</span>
+					<strong class={statClass.value}>{pounds(stats.invoiced)}</strong>
+					<span class={statClass.note}>Invoiced, not yet paid</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Booked</span>
-					<strong>{pounds(stats.booked)}</strong>
-					<span class="ui-note">
+					<strong class={statClass.value}>{pounds(stats.booked)}</strong>
+					<span class={statClass.note}>
 						{[plural(stats.jobs, 'job'), stats.tentative && `${pounds(stats.tentative)} tentative`]
 							.filter(Boolean)
 							.join(' · ')}
 					</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Average job</span>
-					<strong>{stats.jobs ? pounds(stats.averageJob) : '—'}</strong>
-					<span class="ui-note">Confirmed jobs</span>
+					<strong class={statClass.value}>{stats.jobs ? pounds(stats.averageJob) : '—'}</strong>
+					<span class={statClass.note}>Confirmed jobs</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Time to get paid</span>
-					<strong>{stats.daysToPayment === null ? '—' : plural(stats.daysToPayment, 'day')}</strong>
-					<span class="ui-note">Average, invoice to payment</span>
+					<strong class={statClass.value}>
+						{stats.daysToPayment === null ? '—' : plural(stats.daysToPayment, 'day')}
+					</strong>
+					<span class={statClass.note}>Average, invoice to payment</span>
 				</div>
 			</section>
 
@@ -299,7 +322,7 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="pair">
+			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
 						<h2>Top clients</h2>
@@ -329,37 +352,39 @@
 			</div>
 		</Tabs.Content>
 
-		<Tabs.Content value="clients" class="panel">
-			<section class="ui-stats">
-				<div class="ui-stat">
+		<Tabs.Content value="clients" class="grid gap-6">
+			<section class={statClass.strip}>
+				<div class={statClass.stat}>
 					<span class="eyebrow">Per hour</span>
-					<strong>{business.hourly.rate === null ? '—' : pounds(business.hourly.rate)}</strong>
-					<span class="ui-note">
+					<strong class={statClass.value}>
+						{business.hourly.rate === null ? '—' : pounds(business.hourly.rate)}
+					</strong>
+					<span class={statClass.note}>
 						{business.hourly.jobs
 							? `Over ${plural(business.hourly.jobs, 'job')} with times and a fee`
 							: 'Jobs need an end time and a fee'}
 					</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Returning clients</span>
-					<strong>{percent(business.clients.returningShare)}</strong>
-					<span class="ui-note">
+					<strong class={statClass.value}>{percent(business.clients.returningShare)}</strong>
+					<span class={statClass.note}>
 						Of income · {business.clients.returning} of {plural(business.clients.clients, 'client')}
 					</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Booked ahead</span>
-					<strong>
+					<strong class={statClass.value}>
 						{business.leadTime.medianDays === null
 							? '—'
 							: plural(business.leadTime.medianDays, 'day')}
 					</strong>
-					<span class="ui-note">Typical time from adding a job to the shoot</span>
+					<span class={statClass.note}>Typical time from adding a job to the shoot</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Enquiries that go ahead</span>
-					<strong>{conversion === null ? '—' : `${conversion}%`}</strong>
-					<span class="ui-note">
+					<strong class={statClass.value}>{conversion === null ? '—' : `${conversion}%`}</strong>
+					<span class={statClass.note}>
 						{business.enquiries.received
 							? `${business.enquiries.confirmed} of ${plural(business.enquiries.received, 'enquiry', 'enquiries')}`
 							: 'No enquiries in this period'}
@@ -367,7 +392,7 @@
 				</div>
 			</section>
 
-			<div class="pair">
+			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
 						<div>
@@ -421,9 +446,9 @@
 					</div>
 				</Card.Header>
 				<Card.Content>
-					<div class="pair inner">
+					<div class="grid gap-8 min-[1000px]:grid-cols-[1fr_1fr]">
 						<div>
-							<h3 class="chart-title">By month</h3>
+							<h3 class="mb-3 font-sans label-caps text-subtle">By month</h3>
 							<ColumnChart
 								label="Jobs by month of the year"
 								series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-1)' }]}
@@ -435,7 +460,7 @@
 							/>
 						</div>
 						<div>
-							<h3 class="chart-title">By day of the week</h3>
+							<h3 class="mb-3 font-sans label-caps text-subtle">By day of the week</h3>
 							<ColumnChart
 								label="Jobs by day of the week"
 								series={[{ key: 'jobs', label: 'Jobs', color: 'var(--viz-2)' }]}
@@ -450,7 +475,7 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="pair">
+			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
 						<div>
@@ -497,31 +522,31 @@
 			</div>
 		</Tabs.Content>
 
-		<Tabs.Content value="galleries" class="panel">
-			<section class="ui-stats">
-				<div class="ui-stat">
+		<Tabs.Content value="galleries" class="grid gap-6">
+			<section class={statClass.strip}>
+				<div class={statClass.stat}>
 					<span class="eyebrow">Opened</span>
-					<strong>
+					<strong class={statClass.value}>
 						{audience.delivery.published
 							? `${audience.delivery.opened} of ${audience.delivery.published}`
 							: '—'}
 					</strong>
-					<span class="ui-note">Galleries published in this period</span>
+					<span class={statClass.note}>Galleries published in this period</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">First view</span>
-					<strong>{duration(audience.delivery.hoursToView)}</strong>
-					<span class="ui-note">Typically, after publishing</span>
+					<strong class={statClass.value}>{duration(audience.delivery.hoursToView)}</strong>
+					<span class={statClass.note}>Typically, after publishing</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">First download</span>
-					<strong>{duration(audience.delivery.hoursToDownload)}</strong>
-					<span class="ui-note">Typically, after publishing</span>
+					<strong class={statClass.value}>{duration(audience.delivery.hoursToDownload)}</strong>
+					<span class={statClass.note}>Typically, after publishing</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Visits that download</span>
-					<strong>{percent(audience.delivery.downloadRate)}</strong>
-					<span class="ui-note">
+					<strong class={statClass.value}>{percent(audience.delivery.downloadRate)}</strong>
+					<span class={statClass.note}>
 						{audience.delivery.downloadRateSince
 							? `Recorded since ${formatShortDay(audience.delivery.downloadRateSince)}`
 							: 'Recorded from now on'}
@@ -538,7 +563,9 @@
 						</div>
 					</Card.Header>
 					<Card.Content>
-						<ul class="plain-list">
+						<ul
+							class="m-0 grid list-none gap-[0.6rem] p-0 [&>li]:flex [&>li]:flex-wrap [&>li]:justify-between [&>li]:gap-x-4 [&>li]:gap-y-1 [&>li]:text-[0.9rem]"
+						>
 							{#each audience.delivery.unopened as album (album.id)}
 								<li>
 									<a href="/admin/albums/{album.id}">{album.title}</a>
@@ -556,7 +583,7 @@
 				<Card.Header>
 					<div>
 						<h2>Galleries</h2>
-						<p class="hint">
+						<p class="hint [&_a]:text-inherit [&_a]:underline-offset-3">
 							{#if info.gallery.trackingSince}
 								Weekly views and photo downloads, recorded since {formatShortDay(
 									info.gallery.trackingSince
@@ -567,7 +594,9 @@
 							{/if}
 						</p>
 					</div>
-					<div class="totals">
+					<div
+						class="flex flex-wrap gap-x-5 gap-y-[0.4rem] text-[0.82rem] text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground"
+					>
 						<span><strong>{info.gallery.totals.views.toLocaleString('en-GB')}</strong> views</span>
 						<span>
 							<strong>{info.gallery.totals.photos.toLocaleString('en-GB')}</strong> photos downloaded
@@ -578,9 +607,9 @@
 					</div>
 				</Card.Header>
 				<Card.Content>
-					<div class="pair inner">
+					<div class="grid gap-8 min-[1000px]:grid-cols-[1fr_1fr]">
 						<div>
-							<h3 class="chart-title">Views</h3>
+							<h3 class="mb-3 font-sans label-caps text-subtle">Views</h3>
 							<LineChart
 								label="Gallery views per week"
 								unit="views"
@@ -589,7 +618,7 @@
 							/>
 						</div>
 						<div>
-							<h3 class="chart-title">Photo downloads</h3>
+							<h3 class="mb-3 font-sans label-caps text-subtle">Photo downloads</h3>
 							<LineChart
 								label="Photos downloaded per week"
 								unit="photos downloaded"
@@ -599,7 +628,7 @@
 						</div>
 					</div>
 					<div>
-						<h3 class="chart-title">Most viewed albums</h3>
+						<h3 class="mb-3 font-sans label-caps text-subtle">Most viewed albums</h3>
 						<BarList
 							label="Most viewed albums"
 							items={info.gallery.top.map((album) => ({
@@ -616,7 +645,7 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="pair">
+			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
 						<div>
@@ -668,19 +697,26 @@
 				</Card.Header>
 				<Card.Content>
 					{#if audience.favourites.length}
-						<ol class="favourites">
+						<ol
+							class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-4 p-0"
+						>
 							{#each audience.favourites as photo (photo.id)}
-								<li>
-									<a href="/admin/albums/{photo.albumId}" title="{photo.name} · {photo.albumTitle}">
+								<li class="grid min-w-0 gap-[0.45rem]">
+									<a
+										class="block aspect-square overflow-hidden rounded-(--photo-radius) bg-placeholder"
+										href="/admin/albums/{photo.albumId}"
+										title="{photo.name} · {photo.albumTitle}"
+									>
 										<img
+											class="size-full object-cover"
 											src={mediaUrl({ ...photo, w: 0, h: 0 }, 'thumb')}
 											alt=""
 											loading="lazy"
 											decoding="async"
 										/>
 									</a>
-									<span class="fav-meta">
-										<span class="fav-album">{photo.albumTitle}</span>
+									<span class="grid min-w-0 text-[0.78rem]">
+										<span class="truncate">{photo.albumTitle}</span>
 										<span class="subtle">
 											{plural(photo.opens, 'open')} · {plural(photo.downloads, 'download')}
 										</span>
@@ -695,26 +731,26 @@
 			</Card.Root>
 		</Tabs.Content>
 
-		<Tabs.Content value="portfolio" class="panel">
-			<section class="ui-stats">
-				<div class="ui-stat">
+		<Tabs.Content value="portfolio" class="grid gap-6">
+			<section class={statClass.strip}>
+				<div class={statClass.stat}>
 					<span class="eyebrow">Homepage views</span>
-					<strong>{count(audience.portfolio.views)}</strong>
-					<span class="ui-note">
+					<strong class={statClass.value}>{count(audience.portfolio.views)}</strong>
+					<span class={statClass.note}>
 						{audience.trafficSince
 							? `Recorded since ${formatShortDay(audience.trafficSince)}`
 							: 'Recorded from now on'}
 					</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Enquiries</span>
-					<strong>{count(audience.portfolio.enquiries)}</strong>
-					<span class="ui-note">From the homepage form</span>
+					<strong class={statClass.value}>{count(audience.portfolio.enquiries)}</strong>
+					<span class={statClass.note}>From the homepage form</span>
 				</div>
-				<div class="ui-stat">
+				<div class={statClass.stat}>
 					<span class="eyebrow">Enquiry rate</span>
-					<strong>{percent(audience.portfolio.conversion)}</strong>
-					<span class="ui-note">Enquiries per homepage view</span>
+					<strong class={statClass.value}>{percent(audience.portfolio.conversion)}</strong>
+					<span class={statClass.note}>Enquiries per homepage view</span>
 				</div>
 			</section>
 
@@ -738,7 +774,7 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="pair">
+			<div class="grid gap-6 min-[1000px]:grid-cols-[1fr_1fr]">
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
 						<h2>Where visits come from</h2>
@@ -770,163 +806,3 @@
 		</Tabs.Content>
 	</Tabs.Root>
 </div>
-
-<style>
-	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem 1rem;
-		margin-bottom: 1.75rem;
-	}
-
-	.range {
-		font-size: 0.8rem;
-	}
-
-	.custom {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 0.75rem;
-	}
-
-	.body {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
-		transition: opacity 0.2s var(--ease);
-	}
-
-	/* Refetch keeps the frame: the previous numbers stay, dimmed, until the new ones arrive. */
-	.body.loading {
-		opacity: 0.55;
-	}
-
-	.body :global(.ui-stats) {
-		margin-bottom: 0;
-	}
-
-	.body :global(.panel) {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.plain-list {
-		display: grid;
-		gap: 0.6rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.plain-list li {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 0.25rem 1rem;
-		font-size: 0.9rem;
-	}
-
-	.favourites {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-		gap: 1rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.favourites li {
-		display: grid;
-		gap: 0.45rem;
-		min-width: 0;
-	}
-
-	.favourites a {
-		display: block;
-		aspect-ratio: 1;
-		overflow: hidden;
-		border-radius: var(--photo-radius);
-		background: var(--placeholder);
-	}
-
-	.favourites img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.fav-meta {
-		display: grid;
-		min-width: 0;
-		font-size: 0.78rem;
-	}
-
-	.fav-album {
-		overflow: hidden;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-	}
-
-	.body :global([data-slot='card'] + [data-slot='card']) {
-		margin-top: 0;
-	}
-
-	.hint a {
-		color: inherit;
-		text-underline-offset: 3px;
-	}
-
-	.delta {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-	}
-
-	.delta.up {
-		color: var(--success);
-	}
-
-	.delta.down {
-		color: var(--danger);
-	}
-
-	.pair {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	@media (min-width: 1000px) {
-		.pair {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-
-	.pair.inner {
-		gap: 2rem;
-	}
-
-	.chart-title {
-		margin-bottom: 0.75rem;
-		font-family: var(--font-sans);
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-subtle);
-	}
-
-	.totals {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem 1.25rem;
-		font-size: 0.82rem;
-		color: var(--text-muted);
-	}
-
-	.totals strong {
-		color: var(--text);
-		font-weight: 600;
-	}
-</style>

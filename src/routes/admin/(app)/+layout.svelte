@@ -20,7 +20,6 @@
 	import CommandPalette from '#lib/components/admin/CommandPalette.svelte';
 	import { onMount } from 'svelte';
 	import { registerServiceWorker } from '#lib/push-client.js';
-	import '#lib/components/admin/admin-ui.css';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';

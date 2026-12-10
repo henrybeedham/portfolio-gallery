@@ -21,6 +21,7 @@
 
 <script lang="ts">
 	import { clampTip, niceTicks, roundedTop } from './scale.js';
+	import { chart } from './styles.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 
 	interface Props {
@@ -105,17 +106,19 @@
 	}
 </script>
 
-<figure class="viz chart">
-	<div class="legend" aria-hidden="true">
+<figure class={chart.figure}>
+	<div class={chart.legend} aria-hidden="true">
 		{#each series as s (s.key)}
-			<span class="key"><span class="swatch" style:background={s.color}></span>{s.label}</span>
+			<span class={chart.key}>
+				<span class={chart.swatch} style:background={s.color}></span>{s.label}
+			</span>
 		{/each}
 	</div>
 
 	{#if max > 0}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
-			class="plot"
+			class={chart.plot}
 			bind:clientWidth={width}
 			style:height="{height}px"
 			tabindex="0"
@@ -127,30 +130,40 @@
 			onpointerleave={() => (active = null)}
 		>
 			{#if width}
-				<svg {width} {height} aria-hidden="true">
+				<svg class={chart.svg} {width} {height} aria-hidden="true">
 					{#each ticks as tick (tick)}
 						<line
-							class={tick === 0 ? 'baseline' : 'grid'}
+							class={tick === 0 ? chart.axis : chart.grid}
 							x1={M.left}
 							x2={width - M.right}
 							y1={y(tick)}
 							y2={y(tick)}
 						/>
-						<text class="tick" x={M.left - 10} y={y(tick)} dy="0.32em" text-anchor="end">
+						<text
+							class={[chart.text, 'fill-subtle']}
+							x={M.left - 10}
+							y={y(tick)}
+							dy="0.32em"
+							text-anchor="end"
+						>
 							{axisFormat(tick)}
 						</text>
 					{/each}
 
 					{#each columns as column, i (column.key)}
-						<g class="column" class:dim={active !== null && active !== i}>
+						<g
+							class={[
+								'transition-opacity duration-150 ease-editorial',
+								active !== null && active !== i && 'opacity-45'
+							]}
+						>
 							{#each segments(column) as part (part.key)}
 								<path d={part.d} fill={part.color} />
 							{/each}
 						</g>
 						{#if i % labelEvery === 0 || column.sub}
 							<text
-								class="x"
-								class:muted={column.muted}
+								class={[chart.text, column.muted ? 'fill-subtle' : 'fill-muted-foreground']}
 								x={cx(i)}
 								y={height - M.bottom + 18}
 								text-anchor="middle"
@@ -158,13 +171,18 @@
 								{column.short}
 							</text>
 							{#if column.sub}
-								<text class="x sub" x={cx(i)} y={height - M.bottom + 34} text-anchor="middle">
+								<text
+									class={[chart.text, 'fill-subtle']}
+									x={cx(i)}
+									y={height - M.bottom + 34}
+									text-anchor="middle"
+								>
 									{column.sub}
 								</text>
 							{/if}
 						{/if}
 						<rect
-							class="hit"
+							class="fill-transparent"
 							x={M.left + band * i}
 							y={M.top}
 							width={band}
@@ -175,27 +193,34 @@
 					{/each}
 
 					{#if peak >= 0 && active === null}
-						<text class="peak" x={cx(peak)} y={y(max) - 8} text-anchor="middle">{format(max)}</text>
+						<text
+							class={[chart.text, 'fill-muted-foreground font-medium']}
+							x={cx(peak)}
+							y={y(max) - 8}
+							text-anchor="middle"
+						>
+							{format(max)}
+						</text>
 					{/if}
 				</svg>
 
 				{#if active !== null}
 					{@const column = columns[active]}
 					<div
-						class="tip"
+						class={chart.tip}
 						style:left="{clampTip(cx(active), width)}px"
 						style:top="{Math.max(0, y(totals[active]) - 12)}px"
 						role="status"
 					>
-						<p class="tip-title">{column.long}</p>
+						<p class={chart.tipTitle}>{column.long}</p>
 						{#each series as s (s.key)}
-							<p class="tip-row" class:zero={!column.values[s.key]}>
-								<span class="line-key" style:background={s.color}></span>
+							<p class={[chart.tipRow, !column.values[s.key] && 'opacity-55']}>
+								<span class={chart.lineKey} style:background={s.color}></span>
 								<strong>{format(column.values[s.key] ?? 0)}</strong>
 								<span>{s.label}</span>
 							</p>
 						{/each}
-						<p class="tip-total">
+						<p class={chart.tipTotal}>
 							<strong>{format(totals[active])}</strong>
 							total{#if column.note}&ensp;·&ensp;{column.note}{/if}
 						</p>
@@ -204,11 +229,11 @@
 			{/if}
 		</div>
 	{:else}
-		<p class="empty">{empty}</p>
+		<p class={chart.empty}>{empty}</p>
 	{/if}
 
-	<details class="table-view">
-		<summary>Show as table</summary>
+	<details class={chart.tableView}>
+		<summary class={chart.tableSummary}>Show as table</summary>
 		<Table.Root>
 			<Table.Caption class="visually-hidden">{label}</Table.Caption>
 			<Table.Header>
@@ -228,8 +253,8 @@
 			<Table.Body>
 				{#each columns as column, i (column.key)}
 					<Table.Row>
-						<Table.Head scope="row">
-							{column.long}{#if column.note}<span class="ui-sub">{column.note}</span>{/if}
+						<Table.Head scope="row" class={chart.rowHead}>
+							{column.long}{#if column.note}<span class={chart.note}>{column.note}</span>{/if}
 						</Table.Head>
 						{#each series as s (s.key)}<Table.Cell
 								class="text-right whitespace-nowrap tabular-nums"

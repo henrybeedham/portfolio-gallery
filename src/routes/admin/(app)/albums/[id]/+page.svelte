@@ -189,6 +189,13 @@
 			feedback.toast((error as Error).message, 'error');
 		}
 	}
+
+	const card = 'mb-5 grid gap-4 rounded-md border bg-card p-6 [&_h3]:text-[1.35rem]';
+	// The figures under the title: four across, two when the title column is narrow.
+	const statCell =
+		'grid gap-[0.35rem] px-4 py-[0.9rem] not-first:border-l first:pl-0 @max-[640px]:nth-3:border-l-0 @max-[640px]:nth-3:pl-0 @max-[640px]:nth-[n+3]:border-t';
+	const chartTitle =
+		'mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-sans text-[0.7rem] font-medium tracking-[0.16em] uppercase [&>span]:tracking-[0.06em] [&>span]:text-subtle [&>span]:normal-case';
 </script>
 
 <svelte:head>
@@ -198,29 +205,39 @@
 {#key album.id}
 	<BackLink list="galleries" label="Galleries" />
 
-	<header class="hero">
+	<header
+		class="mt-5 mb-6 grid grid-cols-[minmax(180px,300px)_minmax(0,1fr)] items-stretch gap-8 max-[720px]:grid-cols-1 max-[720px]:gap-5"
+	>
 		<button
-			class="cover"
-			class:empty={!cover}
+			class="group relative grid aspect-[4/5] max-h-[340px] w-full cursor-pointer place-items-center overflow-hidden rounded-(--photo-radius) border bg-placeholder p-0 text-subtle max-[720px]:aspect-[3/2] max-[720px]:max-h-[260px]"
 			onclick={() => (tab = 'photos')}
 			aria-label={cover ? 'Cover photo; go to photos' : 'No photos yet; go to photos'}
 		>
 			{#if cover}
-				<img src={mediaUrl(cover, 'medium')} alt="" decoding="async" />
-				{#if !chosenCover}<span class="cover-note">First photo</span>{/if}
+				<img
+					class="size-full object-cover transition-transform duration-1200 ease-editorial group-hover:scale-[1.03]"
+					src={mediaUrl(cover, 'medium')}
+					alt=""
+					decoding="async"
+				/>
+				{#if !chosenCover}<span
+						class="absolute bottom-2 left-2 rounded-sm bg-overlay px-[0.45rem] py-[0.15rem] text-[0.6875rem] tracking-[0.12em] text-muted-foreground uppercase"
+					>
+						First photo
+					</span>{/if}
 			{:else}
 				<ImageIcon size={28} strokeWidth={1} />
 			{/if}
 		</button>
 
-		<div class="hero-text">
+		<div class="@container flex min-w-0 flex-col justify-end">
 			<p class="eyebrow">
 				{album.albumDate
 					? formatDay(album.albumDate)
 					: `Created ${formatShortDay(album.createdAt)}`}
 			</p>
-			<h1>{album.title}</h1>
-			<div class="badges">
+			<h1 class="mt-[0.6rem] text-page-title break-words">{album.title}</h1>
+			<div class="mt-[0.9rem] flex flex-wrap items-center gap-2">
 				<Badge variant={album.isPublic ? 'success' : 'outline'}>
 					{album.isPublic ? 'Public' : 'Private'}
 				</Badge>
@@ -235,26 +252,34 @@
 				{/each}
 			</div>
 
-			<dl class="stats">
-				<div>
-					<dt>Photos</dt>
-					<dd>{data.stats.count.toLocaleString('en-GB')}</dd>
+			<dl class="my-6 grid grid-cols-4 border-y @max-[640px]:grid-cols-2">
+				<div class={statCell}>
+					<dt class="label-caps text-subtle">Photos</dt>
+					<dd class="m-0 font-serif text-[1.6rem] leading-none whitespace-nowrap tabular-nums">
+						{data.stats.count.toLocaleString('en-GB')}
+					</dd>
 				</div>
-				<div>
-					<dt>Size</dt>
-					<dd>{formatBytes(data.stats.bytes)}</dd>
+				<div class={statCell}>
+					<dt class="label-caps text-subtle">Size</dt>
+					<dd class="m-0 font-serif text-[1.6rem] leading-none whitespace-nowrap tabular-nums">
+						{formatBytes(data.stats.bytes)}
+					</dd>
 				</div>
-				<div>
-					<dt>Views</dt>
-					<dd>{album.views.toLocaleString('en-GB')}</dd>
+				<div class={statCell}>
+					<dt class="label-caps text-subtle">Views</dt>
+					<dd class="m-0 font-serif text-[1.6rem] leading-none whitespace-nowrap tabular-nums">
+						{album.views.toLocaleString('en-GB')}
+					</dd>
 				</div>
-				<div>
-					<dt>Downloads</dt>
-					<dd>{downloads.toLocaleString('en-GB')}</dd>
+				<div class={statCell}>
+					<dt class="label-caps text-subtle">Downloads</dt>
+					<dd class="m-0 font-serif text-[1.6rem] leading-none whitespace-nowrap tabular-nums">
+						{downloads.toLocaleString('en-GB')}
+					</dd>
 				</div>
 			</dl>
 
-			<div class="head-actions">
+			<div class="flex flex-wrap gap-2">
 				<Button onclick={copyLink} variant="secondary" size="sm">
 					<Copy size={13} /> Copy Link
 				</Button>
@@ -275,9 +300,17 @@
 	</header>
 
 	{#if notes.length}
-		<ul class="notes">
+		<!-- One panel of notes, like an Alert: hairlines between them, warnings tinted. -->
+		<ul class="m-0 mb-6 grid list-none overflow-hidden rounded-md border bg-card p-0">
 			{#each notes as note (note.text)}
-				<li class={note.tone}>
+				<li
+					class={[
+						'flex flex-wrap items-center gap-x-3 gap-y-[0.4rem] px-4 py-[0.7rem] text-[0.88rem] not-first:border-t [&_[data-variant=link]]:ml-auto [&_[data-variant=link]]:text-[0.6875rem] [&_svg]:flex-none [&>span]:flex-[1_1_16rem]',
+						note.tone === 'warn'
+							? 'bg-warning-soft text-warning [&_svg]:text-warning'
+							: 'text-muted-foreground [&_svg]:text-subtle'
+					]}
+				>
 					{#if note.tone === 'warn'}
 						<TriangleAlert size={15} strokeWidth={1.5} />
 					{:else}
@@ -337,9 +370,9 @@
 		</Tabs.Content>
 
 		<Tabs.Content value="sharing" class="max-w-[820px]">
-			<section class="card">
+			<section class={card}>
 				<h3>Share</h3>
-				<div class="share-row">
+				<div class="flex gap-2">
 					<Input
 						readonly
 						value={publicUrl}
@@ -350,7 +383,7 @@
 						<Copy size={13} /> Copy
 					</Button>
 				</div>
-				<div class="share-links">
+				<div class="flex flex-wrap gap-6">
 					<Button href="/{album.slug}" target="_blank" rel="noopener" variant="link">
 						<ExternalLink size={13} /> Open in new tab
 					</Button>
@@ -367,12 +400,14 @@
 				{/if}
 			</section>
 
-			<section class="card">
-				<div class="card-head">
+			<section class={card}>
+				<div class="flex items-baseline justify-between">
 					<h3>Analytics</h3>
 					<Button onclick={clearAnalytics} variant="link">Clear Analytics</Button>
 				</div>
-				<div class="metrics">
+				<div
+					class="grid grid-cols-[repeat(3,1fr)] gap-px rounded-md border bg-border max-[560px]:grid-cols-[1fr] [&_strong]:font-serif [&_strong]:text-[2rem] [&_strong]:leading-none [&_strong]:font-normal [&>div]:grid [&>div]:gap-[0.4rem] [&>div]:bg-background [&>div]:p-[1.1rem]"
+				>
 					<div>
 						<strong>{album.views.toLocaleString('en-GB')}</strong><span class="eyebrow">
 							Page views
@@ -389,9 +424,9 @@
 						</span>
 					</div>
 				</div>
-				<div class="charts">
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
 					<div>
-						<h4 class="chart-title">
+						<h4 class={chartTitle}>
 							Views <span>{periodLabel} · {plural(periodViews, 'view')}</span>
 						</h4>
 						<LineChart
@@ -403,7 +438,7 @@
 						/>
 					</div>
 					<div>
-						<h4 class="chart-title">
+						<h4 class={chartTitle}>
 							Downloads <span>{periodLabel} · {plural(periodDownloads, 'download')}</span>
 						</h4>
 						<LineChart
@@ -416,10 +451,10 @@
 						/>
 					</div>
 				</div>
-				<p class="engagement">{engagement}</p>
-				<div class="charts">
+				<p class="m-0 text-[0.9rem]">{engagement}</p>
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-6">
 					<div>
-						<h4 class="chart-title">Where visits come from <span>All time</span></h4>
+						<h4 class={chartTitle}>Where visits come from <span>All time</span></h4>
 						<BarList
 							label="Visits by source"
 							items={audience.sources}
@@ -428,7 +463,7 @@
 						/>
 					</div>
 					<div>
-						<h4 class="chart-title">Devices <span>All time</span></h4>
+						<h4 class={chartTitle}>Devices <span>All time</span></h4>
 						<BarList
 							label="Visits by device"
 							items={audience.devices}
@@ -440,17 +475,20 @@
 				</div>
 				{#if audience.favourites.length}
 					<div>
-						<h4 class="chart-title">Favourite photos <span>Opened most, then downloaded</span></h4>
-						<ol class="favourites">
+						<h4 class={chartTitle}>Favourite photos <span>Opened most, then downloaded</span></h4>
+						<ol class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-3 p-0">
 							{#each audience.favourites as photo (photo.id)}
-								<li title={photo.name}>
+								<li class="grid gap-[0.3rem] text-[0.75rem]" title={photo.name}>
 									<img
+										class="aspect-square w-full rounded-(--photo-radius) bg-placeholder object-cover"
 										src={mediaUrl({ ...photo, w: 0, h: 0 }, 'thumb')}
 										alt=""
 										loading="lazy"
 										decoding="async"
 									/>
-									<span class="subtle fav-counts">
+									<span
+										class="subtle flex gap-[0.6rem] [&>span]:inline-flex [&>span]:items-center [&>span]:gap-[0.2rem]"
+									>
 										<span title="Opened in the viewer"><Eye size={11} /> {photo.opens}</span>
 										<span title="Downloads"><Download size={11} /> {photo.downloads}</span>
 									</span>
@@ -470,7 +508,9 @@
 		<Tabs.Content value="maintenance" class="max-w-[820px]">
 			<Maintenance albumId={album.id} photoCount={data.stats.count} initialJob={data.job} />
 
-			<section class="card danger-zone">
+			<section
+				class="{card} mt-5 grid-cols-[minmax(0,1fr)_auto] items-center border-destructive/45 [&_h3]:text-destructive"
+			>
 				<div>
 					<h3>Delete album</h3>
 					<p class="hint">Permanently removes the album, its photos and all original files.</p>
@@ -482,331 +522,3 @@
 		</Tabs.Content>
 	</Tabs.Root>
 {/key}
-
-<style>
-	.hero {
-		display: grid;
-		grid-template-columns: minmax(180px, 300px) minmax(0, 1fr);
-		gap: 2rem;
-		align-items: stretch;
-		margin: 1.25rem 0 1.5rem;
-	}
-
-	.cover {
-		position: relative;
-		display: grid;
-		place-items: center;
-		aspect-ratio: 4 / 5;
-		max-height: 340px;
-		width: 100%;
-		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: var(--photo-radius);
-		background: var(--placeholder);
-		color: var(--text-subtle);
-		overflow: hidden;
-		cursor: pointer;
-	}
-
-	.cover img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transition: transform 1.2s var(--ease);
-	}
-
-	.cover:hover img {
-		transform: scale(1.03);
-	}
-
-	.cover-note {
-		position: absolute;
-		left: 8px;
-		bottom: 8px;
-		padding: 0.15rem 0.45rem;
-		border-radius: var(--radius-sm);
-		background: var(--overlay);
-		color: var(--text-muted);
-		font-size: 0.6875rem;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	.hero-text {
-		container-type: inline-size;
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-end;
-		min-width: 0;
-	}
-
-	h1 {
-		margin-top: 0.6rem;
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		word-break: break-word;
-	}
-
-	@media (max-width: 720px) {
-		.hero {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 1.25rem;
-		}
-
-		.cover {
-			aspect-ratio: 3 / 2;
-			max-height: 260px;
-		}
-	}
-
-	.badges {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		margin-top: 0.9rem;
-	}
-
-	.stats {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		margin: 1.5rem 0;
-		border-block: 1px solid var(--border);
-	}
-
-	.stats div {
-		display: grid;
-		gap: 0.35rem;
-		padding: 0.9rem 1rem;
-	}
-
-	.stats div:first-child {
-		padding-left: 0;
-	}
-
-	.stats div + div {
-		border-left: 1px solid var(--border);
-	}
-
-	.stats dt {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-subtle);
-	}
-
-	.stats dd {
-		margin: 0;
-		font-family: var(--font-serif);
-		font-size: 1.6rem;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
-	}
-
-	@container (max-width: 640px) {
-		.stats {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-
-		.stats div:nth-child(3) {
-			padding-left: 0;
-			border-left: 0;
-		}
-
-		.stats div:nth-child(n + 3) {
-			border-top: 1px solid var(--border);
-		}
-	}
-
-	.head-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-
-	/* One panel of notes, like an Alert: hairlines between them, warnings tinted. */
-	.notes {
-		display: grid;
-		list-style: none;
-		margin: 0 0 1.5rem;
-		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-		overflow: hidden;
-	}
-
-	.notes li {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem 0.75rem;
-		padding: 0.7rem 1rem;
-		font-size: 0.88rem;
-		color: var(--text-muted);
-	}
-
-	.notes li + li {
-		border-top: 1px solid var(--border);
-	}
-
-	.notes li > span {
-		flex: 1 1 16rem;
-	}
-
-	.notes li :global(svg) {
-		flex: none;
-		color: var(--text-subtle);
-	}
-
-	.notes li.warn {
-		background: var(--warning-soft);
-		color: var(--warning);
-	}
-
-	.notes li.warn :global(svg) {
-		color: var(--warning);
-	}
-
-	.notes :global([data-variant='link']) {
-		margin-left: auto;
-		font-size: 0.6875rem;
-	}
-
-	.card {
-		display: grid;
-		gap: 1rem;
-		padding: 1.5rem;
-		margin-bottom: 1.25rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	.card h3 {
-		font-size: 1.35rem;
-	}
-
-	.card-head {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-	}
-
-	.share-row {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.share-links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1.5rem;
-	}
-
-	.metrics {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 1px;
-		background: var(--border);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.metrics div {
-		display: grid;
-		gap: 0.4rem;
-		padding: 1.1rem;
-		background: var(--bg);
-	}
-
-	.metrics strong {
-		font-family: var(--font-serif);
-		font-size: 2rem;
-		font-weight: 400;
-		line-height: 1;
-	}
-
-	@media (max-width: 560px) {
-		.metrics {
-			grid-template-columns: 1fr;
-		}
-	}
-
-	.engagement {
-		margin: 0;
-		font-size: 0.9rem;
-	}
-
-	.favourites {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-		gap: 0.75rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.favourites li {
-		display: grid;
-		gap: 0.3rem;
-		font-size: 0.75rem;
-	}
-
-	.fav-counts {
-		display: flex;
-		gap: 0.6rem;
-	}
-
-	.fav-counts span {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.2rem;
-	}
-
-	.favourites img {
-		width: 100%;
-		aspect-ratio: 1;
-		object-fit: cover;
-		border-radius: var(--photo-radius);
-		background: var(--placeholder);
-	}
-
-	.charts {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-		gap: 1.5rem;
-	}
-
-	.chart-title {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 0.25rem 0.75rem;
-		margin-bottom: 0.5rem;
-		font-family: var(--font-sans);
-		font-size: 0.7rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-	}
-
-	.chart-title span {
-		color: var(--text-subtle);
-		letter-spacing: 0.06em;
-		text-transform: none;
-	}
-
-	.danger-zone {
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		margin-top: 1.25rem;
-		border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-	}
-
-	.danger-zone h3 {
-		color: var(--danger);
-	}
-</style>

@@ -52,6 +52,7 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Chip } from '#lib/components/ui/chip/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import MoneyInput from './MoneyInput.svelte';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	interface Props {
@@ -330,22 +331,40 @@
 	export function isDirty() {
 		return dirty;
 	}
+
+	// A line item: description, quantity, rate, amount and remove; the description gets its own row
+	// on phones.
+	const itemRow =
+		'grid grid-cols-[minmax(0,1fr)_64px_104px_84px_34px] items-center gap-2 max-[560px]:grid-cols-[64px_minmax(0,1fr)_84px_34px]';
 </script>
 
-<div class="editor" class:single={imported}>
-	<div class="form">
+<div
+	class={[
+		'grid items-start gap-6',
+		imported
+			? 'min-[1240px]:grid-cols-[minmax(0,640px)]'
+			: 'min-[1240px]:grid-cols-[minmax(0,640px)_minmax(380px,1fr)]'
+	]}
+>
+	<div class="grid min-w-0 gap-6">
 		<Card.Root tag="section">
 			<Card.Header>
 				<h2>Bill to</h2>
 			</Card.Header>
 			<Field.Field>
-				<Field.Label for="job">Jobs <span class="ui-optional">optional</span></Field.Label>
+				<Field.Label for="job">
+					Jobs <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+				</Field.Label>
 				{#if linkedJobs.length}
-					<ul class="linked">
+					<ul class="m-0 list-none rounded-md border p-0">
 						{#each linkedJobs as job (job.id)}
 							{@const when = formatJobDate(job.startsAt)}
-							<li>
-								<span>{job.title}{when.day ? ` — ${when.day}` : ''}</span>
+							<li
+								class="flex items-center justify-between gap-3 py-[0.35rem] pr-[0.35rem] pl-[0.85rem] text-[0.95rem] not-first:border-t"
+							>
+								<span class="min-w-0 wrap-anywhere">
+									{job.title}{when.day ? ` — ${when.day}` : ''}
+								</span>
 								<Button
 									type="button"
 									onclick={() => removeJob(job.id)}
@@ -392,7 +411,7 @@
 			</Field.Field>
 			<Field.Field>
 				<span class="label">Address</span>
-				<div class="ui-chips" role="radiogroup" aria-label="Saved address">
+				<div class="flex flex-wrap gap-[0.4rem]" role="radiogroup" aria-label="Saved address">
 					{#each addresses as address (address.id)}
 						<Chip
 							type="button"
@@ -436,32 +455,39 @@
 			<Card.Header>
 				<h2>Details</h2>
 			</Card.Header>
-			<div class="ui-grid-2">
+			<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 				<Field.Field>
 					<Field.Label for="issue">Date</Field.Label>
 					<Input id="issue" type="date" bind:value={issueDate} required />
 				</Field.Field>
 				<Field.Field>
-					<Field.Label for="due">Due date <span class="ui-optional">optional</span></Field.Label>
+					<Field.Label for="due">
+						Due date <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+							optional
+						</span>
+					</Field.Label>
 					<Input id="due" type="date" bind:value={dueDate} />
 				</Field.Field>
 			</div>
 			{#if draft}
-				<p class="hint dates-hint">
+				<p class="hint -mt-2">
 					When you issue this draft, it’s dated that day and these dates are worked out again.
 				</p>
 			{/if}
 
 			<Field.Field>
 				<span class="label">Items</span>
-				<div class="items">
-					<div class="item item-head" aria-hidden="true">
-						<span>Description</span><span>Qty</span><span>Rate</span><span class="amount">
+				<div class="grid gap-2">
+					<div
+						class="{itemRow} max-[560px]:hidden [&>span]:text-[0.6875rem] [&>span]:font-medium [&>span]:tracking-[0.14em] [&>span]:text-subtle [&>span]:uppercase"
+						aria-hidden="true"
+					>
+						<span>Description</span><span>Qty</span><span>Rate</span><span class="text-right">
 							Amount
 						</span><span></span>
 					</div>
 					{#each items as item, i (item.key)}
-						<div class="item">
+						<div class={itemRow}>
 							<Input
 								bind:value={item.description}
 								aria-label="Item {i + 1} description"
@@ -473,10 +499,12 @@
 								inputmode="decimal"
 								aria-label="Item {i + 1} quantity"
 							/>
-							<div class="ui-money-input">
-								<Input bind:value={item.rate} inputmode="decimal" aria-label="Item {i + 1} rate" />
-							</div>
-							<span class="amount">
+							<MoneyInput
+								bind:value={item.rate}
+								inputmode="decimal"
+								aria-label="Item {i + 1} rate"
+							/>
+							<span class="text-right text-[0.9rem] tabular-nums">
 								{formatMoney(
 									lineAmount({
 										quantity: Number(item.quantity) || 0,
@@ -503,7 +531,7 @@
 						Hours are worked out from the start and end times of the jobs.
 					</Field.Description>
 				{/if}
-				<div class="items-foot">
+				<div class="mt-2 flex items-center justify-between gap-4">
 					<Button type="button" onclick={addItem} variant="link">
 						<Plus size={13} /> Add item
 					</Button>
@@ -511,9 +539,11 @@
 			</Field.Field>
 
 			<Field.Field>
-				<span class="label">Discount <span class="ui-optional">optional</span></span>
-				<div class="discount">
-					<div class="ui-chips" role="radiogroup" aria-label="Discount">
+				<span class="label">
+					Discount <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+				</span>
+				<div class="flex flex-wrap items-center gap-3">
+					<div class="flex flex-wrap gap-[0.4rem]" role="radiogroup" aria-label="Discount">
 						{#each [['none', 'None'], ['percent', 'Percentage'], ['amount', 'Fixed Amount']] as const as [kind, label] (kind)}
 							<Chip
 								type="button"
@@ -527,7 +557,9 @@
 						{/each}
 					</div>
 					{#if discountKind === 'percent'}
-						<div class="percent-input">
+						<div
+							class="relative w-28 after:pointer-events-none after:absolute after:top-1/2 after:right-[0.85rem] after:-translate-y-1/2 after:text-[0.95rem] after:text-subtle after:content-['%'] [&_input]:pr-[1.9rem]"
+						>
 							<Input
 								bind:value={discountValue}
 								inputmode="decimal"
@@ -536,25 +568,24 @@
 							/>
 						</div>
 					{:else if discountKind === 'amount'}
-						<div class="ui-money-input discount-amount">
-							<Input
-								bind:value={discountValue}
-								inputmode="decimal"
-								placeholder="0.00"
-								aria-label="Discount amount"
-							/>
-						</div>
+						<MoneyInput
+							class="w-28"
+							bind:value={discountValue}
+							inputmode="decimal"
+							placeholder="0.00"
+							aria-label="Discount amount"
+						/>
 					{/if}
 				</div>
 			</Field.Field>
 
-			<div class="totals">
+			<div class="mb-4 grid justify-items-end gap-[0.35rem]">
 				{#if discount}
-					<p class="subline">
+					<p class="m-0 flex items-baseline gap-3 text-[0.9rem] text-muted-foreground tabular-nums">
 						<span class="label">Subtotal</span>
 						<span>{formatMoney(subtotal)}</span>
 					</p>
-					<p class="subline">
+					<p class="m-0 flex items-baseline gap-3 text-[0.9rem] text-muted-foreground tabular-nums">
 						<span class="label">
 							Discount{payload.discount?.kind === 'percent'
 								? ` (${formatPercent(payload.discount.value)})`
@@ -563,11 +594,16 @@
 						<span>−{formatMoney(discount)}</span>
 					</p>
 				{/if}
-				<p class="total"><span class="label">Total</span> {formatMoney(total)}</p>
+				<p class="flex items-baseline gap-3 font-serif text-[1.5rem] lining-nums">
+					<span class="label">Total</span>
+					{formatMoney(total)}
+				</p>
 			</div>
 
 			<Field.Field>
-				<Field.Label for="notes">Notes <span class="ui-optional">optional</span></Field.Label>
+				<Field.Label for="notes">
+					Notes <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+				</Field.Label>
 				<Textarea id="notes" rows={2} bind:value={notes} class="min-h-[84px]" />
 			</Field.Field>
 		</Card.Root>
@@ -585,7 +621,7 @@
 						<RotateCcw size={13} /> Use defaults
 					</Button>
 				</Card.Header>
-				<div class="ui-grid-2">
+				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
 						<Field.Label for="s-name">Name</Field.Label>
 						<Input id="s-name" bind:value={sender.name} />
@@ -595,7 +631,7 @@
 						<Input id="s-email" type="email" bind:value={sender.email} />
 					</Field.Field>
 				</div>
-				<div class="ui-grid-2">
+				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
 						<Field.Label for="s-address">Address</Field.Label>
 						<Textarea id="s-address" rows={3} bind:value={sender.address} class="min-h-[84px]" />
@@ -631,7 +667,7 @@
 			{#if draft}
 				<p class="hint">Issue the invoice before marking it paid.</p>
 			{:else}
-				<div class="paid">
+				<div class="flex flex-wrap items-center justify-between gap-4">
 					<Toggle
 						label="Paid"
 						description={imported
@@ -646,8 +682,12 @@
 			{/if}
 		</Card.Root>
 
-		<div class="submit">
-			{#if dirty && mode === 'edit'}<span class="unsaved">Unsaved changes</span>{/if}
+		<div
+			class="sticky bottom-0 flex items-center justify-end gap-4 bg-linear-to-t from-background from-70% to-transparent py-4"
+		>
+			{#if dirty && mode === 'edit'}<span class="text-[0.8rem] text-warning">
+					Unsaved changes
+				</span>{/if}
 			{#if mode === 'create'}
 				<Button disabled={!!saving} onclick={() => save(true)} variant="secondary">
 					{#if saving === 'draft'}<span class="spinner"></span>{/if}
@@ -666,258 +706,34 @@
 	</div>
 
 	{#if !imported}
-		<aside class="preview" aria-label="Preview">
-			<div class="preview-head">
+		<aside class="min-[1240px]:sticky min-[1240px]:top-6" aria-label="Preview">
+			<div class="mb-3 flex items-center gap-[0.6rem]">
 				<span class="eyebrow">Preview</span>
 				{#if previewing}<span class="spinner subtle"></span>{/if}
 			</div>
-			<div class="sheet">
+			<div
+				class="relative aspect-[210/297] max-h-[calc(100svh-6rem)] w-full rounded-md border bg-placeholder min-[1240px]:max-w-[calc((100svh-6rem)*210/297)]"
+			>
 				{#each frames as src, index (index)}
 					{#if src}
 						<iframe
 							title="Invoice preview"
 							{src}
-							class:shown={index === active}
+							class={[
+								'absolute inset-0 size-full border-0 transition-opacity duration-200 ease-editorial',
+								index === active ? 'opacity-100' : 'pointer-events-none opacity-0'
+							]}
 							onload={() => onframeload(index)}
 							inert={index !== active}
 						></iframe>
 					{/if}
 				{/each}
-				{#if previewError}<p class="preview-error">{previewError}</p>{/if}
+				{#if previewError}<p
+						class="absolute inset-x-4 bottom-4 border border-destructive bg-destructive-soft px-4 py-3 text-[0.85rem] text-destructive"
+					>
+						{previewError}
+					</p>{/if}
 			</div>
 		</aside>
 	{/if}
 </div>
-
-<style>
-	.editor {
-		display: grid;
-		gap: 1.5rem;
-		align-items: start;
-	}
-
-	@media (min-width: 1240px) {
-		.editor {
-			grid-template-columns: minmax(0, 640px) minmax(380px, 1fr);
-		}
-
-		.editor.single {
-			grid-template-columns: minmax(0, 640px);
-		}
-
-		.preview {
-			position: sticky;
-			top: 1.5rem;
-		}
-	}
-
-	.form {
-		display: grid;
-		gap: 1.5rem;
-		min-width: 0;
-	}
-
-	.linked {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.linked li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.35rem 0.35rem 0.35rem 0.85rem;
-		font-size: 0.95rem;
-	}
-
-	.linked li + li {
-		border-top: 1px solid var(--border);
-	}
-
-	.linked span {
-		min-width: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.items {
-		display: grid;
-		gap: 0.5rem;
-	}
-
-	.item {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) 64px 104px 84px 34px;
-		gap: 0.5rem;
-		align-items: center;
-	}
-
-	.item-head span {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-subtle);
-	}
-
-	.amount {
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-		font-size: 0.9rem;
-	}
-
-	@media (max-width: 560px) {
-		.item {
-			grid-template-columns: 64px minmax(0, 1fr) 84px 34px;
-		}
-
-		.item-head {
-			display: none;
-		}
-	}
-
-	.items-foot {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-top: 0.5rem;
-	}
-
-	.discount {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem;
-	}
-
-	.percent-input,
-	.discount-amount {
-		width: 112px;
-	}
-
-	.percent-input {
-		position: relative;
-	}
-
-	.percent-input::after {
-		content: '%';
-		position: absolute;
-		right: 0.85rem;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--text-subtle);
-		font-size: 0.95rem;
-		pointer-events: none;
-	}
-
-	.percent-input :global(input) {
-		padding-right: 1.9rem;
-	}
-
-	.totals {
-		display: grid;
-		justify-items: end;
-		gap: 0.35rem;
-		margin-bottom: 1rem;
-	}
-
-	.subline {
-		display: flex;
-		align-items: baseline;
-		gap: 0.75rem;
-		margin: 0;
-		font-size: 0.9rem;
-		font-variant-numeric: tabular-nums;
-		color: var(--text-muted);
-	}
-
-	.total {
-		display: flex;
-		align-items: baseline;
-		gap: 0.75rem;
-		font-family: var(--font-serif);
-		font-size: 1.5rem;
-		font-variant-numeric: lining-nums;
-	}
-
-	.paid {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-
-	.dates-hint {
-		margin-top: -0.5rem;
-	}
-
-	.submit {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 1rem;
-		padding-block: 1rem;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-
-	.unsaved {
-		font-size: 0.8rem;
-		color: var(--warning);
-	}
-
-	.preview-head {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		margin-bottom: 0.75rem;
-	}
-
-	.sheet {
-		position: relative;
-		aspect-ratio: 210 / 297;
-		width: 100%;
-		max-height: calc(100svh - 6rem);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--placeholder);
-	}
-
-	@media (min-width: 1240px) {
-		.sheet {
-			max-width: calc((100svh - 6rem) * 210 / 297);
-		}
-	}
-
-	iframe {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		border: 0;
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity 0.2s var(--ease);
-	}
-
-	iframe.shown {
-		opacity: 1;
-		pointer-events: auto;
-	}
-
-	.preview-error {
-		position: absolute;
-		inset: auto 1rem 1rem;
-		padding: 0.75rem 1rem;
-		background: var(--danger-soft);
-		border: 1px solid var(--danger);
-		color: var(--danger);
-		font-size: 0.85rem;
-	}
-</style>

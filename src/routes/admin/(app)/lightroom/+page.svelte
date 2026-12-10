@@ -72,16 +72,16 @@
 	<title>Lightroom — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="head">
+<header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Apps</p>
-	<h1>Lightroom Classic</h1>
-	<p class="muted intro">
+	<h1 class="mt-2 mb-4 text-page-title">Lightroom Classic</h1>
+	<p class="muted leading-[1.7]">
 		Publish straight from Lightroom. Each collection in the Gallery publish service becomes an album
 		here, and edits you make later go up with one click on Publish.
 	</p>
 </header>
 
-<div class="steps">
+<div class="grid max-w-[760px] gap-6">
 	<Card.Root tag="section">
 		<Card.Header>
 			<p class="eyebrow">Step 1</p>
@@ -92,10 +92,10 @@
 				<Download size={14} /> Download Plugin
 			</Button>
 		</div>
-		<ol class="how">
+		<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 			<li>
-				Unzip it and move <code>GalleryPublisher.lrplugin</code> somewhere it can stay, such as your Documents
-				folder. Lightroom loads it from there each time.
+				Unzip it and move <code class="font-mono text-[0.86em]">GalleryPublisher.lrplugin</code> somewhere
+				it can stay, such as your Documents folder. Lightroom loads it from there each time.
 			</li>
 			<li>In Lightroom Classic, choose File → Plug-in Manager, click Add and choose the folder.</li>
 		</ol>
@@ -121,9 +121,14 @@
 		</Card.Header>
 
 		{#if fresh}
-			<div class="fresh">
-				<label for="token">Your new token</label>
-				<div class="copy-row">
+			<div class="grid gap-2 rounded-md border border-success/50 bg-success-soft p-4">
+				<label
+					class="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase"
+					for="token"
+				>
+					Your new token
+				</label>
+				<div class="flex gap-2 max-[520px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1">
 					<Input
 						id="token"
 						readonly
@@ -141,7 +146,10 @@
 			</div>
 		{/if}
 
-		<form class="copy-row" onsubmit={create}>
+		<form
+			class="flex gap-2 max-[520px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1"
+			onsubmit={create}
+		>
 			<Input
 				bind:value={name}
 				aria-label="Token name"
@@ -154,7 +162,7 @@
 		</form>
 
 		{#if data.tokens.length}
-			<div class="tokens">
+			<div class="rounded-md border">
 				<Table.Root>
 					<Table.Header>
 						<Table.Row>
@@ -200,7 +208,7 @@
 			<p class="eyebrow">Step 3</p>
 			<h2>Set up the publish service</h2>
 		</Card.Header>
-		<ol class="how">
+		<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 			<li>In the Library’s Publish Services panel, click Set Up next to Gallery.</li>
 			<li>
 				Check the site address, paste your token and click Test Connection. Choose the JPEG quality
@@ -213,7 +221,7 @@
 		</ol>
 		<Field.Field>
 			<Field.Label for="address">Site address</Field.Label>
-			<div class="copy-row">
+			<div class="flex gap-2 max-[520px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1">
 				<Input
 					id="address"
 					readonly
@@ -231,7 +239,7 @@
 		<Card.Header>
 			<h2>How it behaves</h2>
 		</Card.Header>
-		<ul class="how">
+		<ul class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 			<li>
 				Republishing an edited photo replaces it in place, keeping its link, tags and download
 				count.
@@ -251,77 +259,3 @@
 		</ul>
 	</Card.Root>
 </div>
-
-<style>
-	.head {
-		margin-bottom: 2rem;
-		max-width: 760px;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin: 0.5rem 0 1rem;
-	}
-
-	.intro {
-		line-height: 1.7;
-	}
-
-	.steps {
-		display: grid;
-		gap: 1.5rem;
-		max-width: 760px;
-	}
-
-	.how {
-		display: grid;
-		gap: 0.6rem;
-		margin: 0;
-		padding-left: 1.2rem;
-		color: var(--text-muted);
-		line-height: 1.6;
-	}
-
-	code {
-		font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-		font-size: 0.86em;
-	}
-
-	.copy-row {
-		display: flex;
-		gap: 0.5rem;
-	}
-
-	.copy-row :global(input) {
-		flex: 1;
-		min-width: 0;
-	}
-
-	.fresh {
-		display: grid;
-		gap: 0.5rem;
-		padding: 1rem;
-		border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
-		border-radius: var(--radius);
-		background: var(--success-soft);
-	}
-
-	.fresh label {
-		font-size: 0.7rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.tokens {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	@media (max-width: 520px) {
-		.copy-row {
-			flex-wrap: wrap;
-		}
-	}
-</style>

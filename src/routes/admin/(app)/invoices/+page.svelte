@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { chipHref, rememberList } from '#lib/components/admin/list-memory.js';
 	import SearchBox from '#lib/components/admin/SearchBox.svelte';
 	import { invalidate } from '$app/navigation';
@@ -96,12 +97,12 @@
 	<title>Invoices — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Billing</p>
-		<h1>Invoices</h1>
+		<h1 class="mt-2 text-page-title">Invoices</h1>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/admin/invoices/tax-year" variant="secondary">
 			<FileSpreadsheet size={14} /> Tax Year
 		</Button>
@@ -112,26 +113,26 @@
 	</div>
 </header>
 
-<section class="ui-stats">
-	<a class="ui-stat" href="?show=unpaid">
+<section class="{statClass.strip} mb-8">
+	<a class={statClass.link} href="?show=unpaid">
 		<span class="eyebrow">Outstanding</span>
-		<strong>{formatMoney(data.stats.outstanding)}</strong>
-		<span class="ui-note">{plural(data.stats.unpaidCount, 'invoice')}</span>
+		<strong class={statClass.value}>{formatMoney(data.stats.outstanding)}</strong>
+		<span class={statClass.note}>{plural(data.stats.unpaidCount, 'invoice')}</span>
 	</a>
-	<a class="ui-stat" href="?show=overdue">
+	<a class={statClass.link} href="?show=overdue">
 		<span class="eyebrow">Overdue</span>
-		<strong>{formatMoney(data.stats.overdue)}</strong>
-		<span class="ui-note">{plural(data.stats.overdueCount, 'invoice')}</span>
+		<strong class={statClass.value}>{formatMoney(data.stats.overdue)}</strong>
+		<span class={statClass.note}>{plural(data.stats.overdueCount, 'invoice')}</span>
 	</a>
-	<a class="ui-stat" href="?show=paid">
+	<a class={statClass.link} href="?show=paid">
 		<span class="eyebrow">Paid in {data.stats.year}</span>
-		<strong>{formatMoney(data.stats.paidThisYear)}</strong>
-		<span class="ui-note">{plural(data.stats.paidThisYearCount, 'invoice')}</span>
+		<strong class={statClass.value}>{formatMoney(data.stats.paidThisYear)}</strong>
+		<span class={statClass.note}>{plural(data.stats.paidThisYearCount, 'invoice')}</span>
 	</a>
-	<a class="ui-stat" href="?show=drafts">
+	<a class={statClass.link} href="?show=drafts">
 		<span class="eyebrow">Drafts</span>
-		<strong>{formatMoney(data.stats.drafted)}</strong>
-		<span class="ui-note">{plural(data.stats.draftCount, 'draft')}, not sent yet</span>
+		<strong class={statClass.value}>{formatMoney(data.stats.drafted)}</strong>
+		<span class={statClass.note}>{plural(data.stats.draftCount, 'draft')}, not sent yet</span>
 	</a>
 </section>
 
@@ -142,7 +143,7 @@
 			label="Search invoices"
 			placeholder="Search number, client, job"
 		/>
-		<nav class="ui-chips" aria-label="Filter invoices">
+		<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Filter invoices">
 			{#each filters as item (item.id)}
 				<Chip
 					href={chipHref('/admin/invoices', item.id === 'all' ? null : item.id, query)}
@@ -177,15 +178,25 @@
 				{#each shown as invoice (invoice.id)}
 					<Table.Row>
 						<Table.Cell>
-							<a class="ui-title num" href="/admin/invoices/{invoice.id}">
+							<a
+								class="block font-serif text-[1.08rem] leading-[1.3] lining-nums tabular-nums no-underline hover:underline hover:underline-offset-3"
+								href="/admin/invoices/{invoice.id}"
+							>
 								{invoiceLabel(invoice.number)}
 							</a>
-							{#if invoice.imported}<span class="ui-sub">Imported</span>{/if}
+							{#if invoice.imported}<span class="block text-[0.78rem] leading-normal text-subtle">
+									Imported
+								</span>{/if}
 						</Table.Cell>
 						<Table.Cell>
 							{invoice.billToName || '—'}
 							{#each invoice.jobs as job (job.id)}
-								<a class="ui-sub job" href="/admin/jobs/{job.id}">{job.title}</a>
+								<a
+									class="block text-[0.78rem] leading-normal text-subtle no-underline hover:text-foreground hover:underline hover:underline-offset-3"
+									href="/admin/jobs/{job.id}"
+								>
+									{job.title}
+								</a>
 							{/each}
 						</Table.Cell>
 						<Table.Cell class="whitespace-nowrap">
@@ -209,7 +220,7 @@
 							{/if}
 						</Table.Cell>
 						<Table.Cell class="w-px whitespace-nowrap">
-							<div class="ui-row-actions">
+							<div class="flex justify-end gap-1">
 								{#if invoice.state !== 'draft' && !invoice.imported}
 									<Button
 										href="/admin/api/invoices/{invoice.id}/pdf"
@@ -247,8 +258,10 @@
 			</Table.Body>
 		</Table.Root>
 	{:else if data.invoices.length}
-		<div class="ui-empty">
-			<h3>Nothing here</h3>
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
+			<h3 class="text-[1.6rem] text-foreground">Nothing here</h3>
 			{#if query.trim()}
 				<p>No {filter.id === 'all' ? '' : `“${filter.label}” `}invoices match “{query.trim()}”.</p>
 			{:else}
@@ -256,18 +269,22 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="ui-empty">
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
 			<Receipt size={28} strokeWidth={1} />
-			<h3>No invoices yet</h3>
+			<h3 class="text-[1.6rem] text-foreground">No invoices yet</h3>
 			<p>Create one from a job, or start a blank invoice.</p>
-			<div class="ui-inline">
+			<div class="flex flex-wrap items-center gap-2">
 				<Button href="/admin/jobs" variant="secondary">Go to Jobs</Button>
 				<Button href="/admin/invoices/new" variant="default"><Plus size={14} /> New Invoice</Button>
 			</div>
 		</div>
 	{/if}
 	{#if elsewhere > 0}
-		<p class="ui-elsewhere">
+		<p
+			class="m-0 border-t px-6 py-[0.85rem] text-[0.85rem] text-muted-foreground [&_a]:text-foreground [&_a]:underline-offset-3"
+		>
 			{plural(elsewhere, 'more match', 'more matches')} in other filters.
 			<a href={chipHref('/admin/invoices', null, query)} data-sveltekit-noscroll>
 				Search all invoices
@@ -275,19 +292,3 @@
 		</p>
 	{/if}
 </Card.Root>
-
-<style>
-	.num {
-		font-variant-numeric: lining-nums tabular-nums;
-	}
-
-	.job {
-		text-decoration: none;
-	}
-
-	.job:hover {
-		color: var(--text);
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-</style>

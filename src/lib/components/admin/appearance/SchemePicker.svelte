@@ -47,10 +47,18 @@
 	/>
 	<input type="hidden" {name} {value} />
 {:else}
-	<div class="cards" role="radiogroup">
+	<div class="grid grid-cols-3 gap-3 max-[520px]:gap-2" role="radiogroup">
 		{#each choices as choice (choice.id)}
-			<label class="card" class:checked={value === choice.id}>
+			<label
+				class={[
+					'relative grid cursor-pointer gap-[0.6rem] rounded-md border p-[0.6rem] transition-[border-color] duration-200 ease-editorial has-focus-visible:outline-1 has-focus-visible:outline-offset-3 has-focus-visible:outline-highlight',
+					value === choice.id
+						? 'border-highlight outline-1 outline-highlight'
+						: 'hover:border-border-strong'
+				]}
+			>
 				<input
+					class="pointer-events-none absolute opacity-0"
 					type="radio"
 					{name}
 					value={choice.id}
@@ -64,58 +72,8 @@
 						<Swatch swatch={theme.swatch[choice.id]} />
 					{/if}
 				{/if}
-				<span class="card-label">{choice.label}</span>
+				<span class="text-center text-[0.82rem]">{choice.label}</span>
 			</label>
 		{/each}
 	</div>
 {/if}
-
-<style>
-	.cards input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
-	}
-
-	.cards {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0.75rem;
-	}
-
-	@media (max-width: 520px) {
-		.cards {
-			gap: 0.5rem;
-		}
-	}
-
-	.card {
-		position: relative;
-		display: grid;
-		gap: 0.6rem;
-		padding: 0.6rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		cursor: pointer;
-		transition: border-color 0.2s var(--ease);
-	}
-
-	.card:hover {
-		border-color: var(--border-strong);
-	}
-
-	.card.checked {
-		border-color: var(--highlight, var(--text));
-		outline: 1px solid var(--highlight, var(--text));
-	}
-
-	.card:has(input:focus-visible) {
-		outline: 1px solid var(--highlight, var(--text));
-		outline-offset: 3px;
-	}
-
-	.card-label {
-		text-align: center;
-		font-size: 0.82rem;
-	}
-</style>

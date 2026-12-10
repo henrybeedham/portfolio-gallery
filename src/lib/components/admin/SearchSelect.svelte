@@ -79,7 +79,7 @@
 	}
 </script>
 
-<div class="picker">
+<div class="relative min-w-0 flex-1 text-subtle">
 	<InputGroup.Root>
 		<InputGroup.Addon class="text-subtle">
 			<Search size={15} strokeWidth={1.5} aria-hidden="true" />
@@ -105,13 +105,21 @@
 		/>
 	</InputGroup.Root>
 	{#if open}
-		<ul class="options" role="listbox" id={listId} bind:this={list}>
+		<ul
+			class="absolute top-[calc(100%-1px)] right-0 left-0 z-30 m-0 max-h-[280px] list-none overflow-y-auto rounded-md border border-foreground bg-card py-1 text-foreground"
+			role="listbox"
+			id={listId}
+			bind:this={list}
+		>
 			{#each matches as option, i (option.value)}
 				<li
 					id="{listId}-{i}"
 					role="option"
 					aria-selected={i === active}
-					class:active={i === active}
+					class={[
+						'grid cursor-pointer gap-[0.1rem] px-[0.85rem] py-[0.55rem] text-[0.9rem]',
+						i === active && 'bg-surface'
+					]}
 					data-index={i}
 					onpointerdown={(event) => {
 						// Before the input's blur closes the list.
@@ -120,60 +128,17 @@
 					}}
 					onpointermove={() => (active = i)}
 				>
-					<span class="label">{option.label}</span>
-					{#if option.detail}<span class="detail">{option.detail}</span>{/if}
+					<span>{option.label}</span>
+					{#if option.detail}<span class="text-[0.78rem] text-subtle">{option.detail}</span>{/if}
 				</li>
 			{:else}
-				<li class="none" role="presentation">Nothing matches “{query}”.</li>
+				<li
+					class="grid px-[0.85rem] py-[0.55rem] text-[0.9rem] text-muted-foreground"
+					role="presentation"
+				>
+					Nothing matches “{query}”.
+				</li>
 			{/each}
 		</ul>
 	{/if}
 </div>
-
-<style>
-	.picker {
-		position: relative;
-		flex: 1;
-		min-width: 0;
-		color: var(--text-subtle);
-	}
-
-	.options {
-		position: absolute;
-		top: calc(100% - 1px);
-		left: 0;
-		right: 0;
-		z-index: 30;
-		max-height: 280px;
-		margin: 0;
-		padding: 0.25rem 0;
-		overflow-y: auto;
-		list-style: none;
-		border: 1px solid var(--text);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-		color: var(--text);
-	}
-
-	li {
-		display: grid;
-		gap: 0.1rem;
-		padding: 0.55rem 0.85rem;
-		font-size: 0.9rem;
-		cursor: pointer;
-	}
-
-	li.active {
-		background: var(--surface);
-	}
-
-	.detail {
-		font-size: 0.78rem;
-		color: var(--text-subtle);
-	}
-
-	.none {
-		color: var(--text-muted);
-		cursor: default;
-	}
-</style>

@@ -150,6 +150,57 @@
 	--radius-xl: calc(var(--radius) * 1.5);
 	--radius-2xl: calc(var(--radius) * 2);
 	--radius-3xl: calc(var(--radius) * 3);
+
+	/* Type sizes from DESIGN.md › Typography. */
+	--text-page-title: clamp(2.2rem, 4vw, 3rem);
+
+	--animate-fade-up: fade-up 0.8s var(--ease) both;
+	--animate-nav-progress: nav-progress 1.6s var(--ease) 0.15s forwards;
+	--animate-hero-in: hero-in 1.6s var(--ease) both;
+}
+
+/*
+ * Chart colours come from the active theme. A theme can set chart-1…chart-4 itself; otherwise
+ * chart-1 is its highlight (or ink) and the rest are steps of it towards the panel colour — an
+ * ordinal ramp (paid → invoiced → booked → tentative) validated for contrast in every built-in theme.
+ * Set on each chart's <figure>; the charts read them with stroke-(--viz-grid) and the like.
+ */
+@utility viz {
+	--viz-surface: var(--bg-elevated);
+	--viz-1: var(--chart-1, var(--highlight, var(--text)));
+	--viz-2: var(--chart-2, color-mix(in srgb, var(--viz-1) 72%, var(--viz-surface)));
+	--viz-3: var(--chart-3, color-mix(in srgb, var(--viz-1) 52%, var(--viz-surface)));
+	--viz-4: var(--chart-4, color-mix(in srgb, var(--viz-1) 36%, var(--viz-surface)));
+	--viz-grid: color-mix(in srgb, var(--border) 70%, var(--viz-surface));
+	--viz-axis: var(--border-strong);
+}
+
+/*
+ * Each job stage's colour (theme tokens, falling back to the semantic colours) as --stage, for the
+ * stripes and icons on the jobs list and dashboard (text-(--stage), border-(--stage)). The class is
+ * built as `stage-${stage}`, so the names are listed for Tailwind's scanner.
+ */
+@source inline('stage-{overdue,deliver,invoice,awaiting,upcoming,tentative,done}');
+@utility stage-overdue {
+	--stage: var(--stage-overdue, var(--danger));
+}
+@utility stage-deliver {
+	--stage: var(--stage-deliver, var(--warning));
+}
+@utility stage-invoice {
+	--stage: var(--stage-invoice, var(--highlight, var(--text)));
+}
+@utility stage-awaiting {
+	--stage: var(--stage-awaiting, var(--text-muted));
+}
+@utility stage-upcoming {
+	--stage: var(--stage-upcoming, var(--border-strong));
+}
+@utility stage-tentative {
+	--stage: var(--stage-upcoming, var(--border-strong));
+}
+@utility stage-done {
+	--stage: var(--stage-done, var(--success));
 }
 
 /*
@@ -316,14 +367,12 @@
 	}
 }
 
-/*
- * Outside any layer, like before Tailwind, so its max-width outranks Tailwind's `container`
- * utility (which steps through the breakpoints).
- */
-.container {
+/* Replaces Tailwind's `container` (which steps through the breakpoints) with the site's own. Only
+   the inline margins and padding, so margin and padding utilities beside it still apply. */
+@utility container {
 	width: 100%;
 	max-width: var(--max-width);
-	margin: 0 auto;
+	margin-inline: auto;
 	padding-inline: var(--gutter);
 }
 
@@ -470,6 +519,26 @@
 @keyframes spin {
 	to {
 		transform: rotate(360deg);
+	}
+}
+
+@keyframes hero-in {
+	from {
+		opacity: 0;
+		transform: scale(1.04);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes nav-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(0.85);
 	}
 }
 

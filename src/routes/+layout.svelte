@@ -29,32 +29,10 @@
 </svelte:head>
 
 {#if navigating.to}
-	<div class="nav-progress" aria-hidden="true"></div>
+	<div
+		class="fixed top-0 left-0 z-200 h-0.5 w-full origin-left [transform:scaleX(0)] animate-nav-progress bg-foreground"
+		aria-hidden="true"
+	></div>
 {/if}
 
 {@render children()}
-
-<style>
-	.nav-progress {
-		position: fixed;
-		top: 0;
-		left: 0;
-		z-index: 200;
-		height: 2px;
-		width: 100%;
-		background: var(--text);
-		transform-origin: left;
-		animation: progress 1.6s var(--ease) forwards;
-		animation-delay: 0.15s;
-		transform: scaleX(0);
-	}
-
-	@keyframes progress {
-		from {
-			transform: scaleX(0);
-		}
-		to {
-			transform: scaleX(0.85);
-		}
-	}
-</style>

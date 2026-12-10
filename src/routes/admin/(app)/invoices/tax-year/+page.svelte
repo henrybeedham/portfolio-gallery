@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { goto } from '$app/navigation';
 	import Download from '@lucide/svelte/icons/download';
 	import BackLink from '#lib/components/admin/BackLink.svelte';
@@ -28,41 +29,41 @@
 
 <BackLink list="invoices" label="Invoices" />
 
-<header class="ui-head head">
+<header class="mt-6 mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Invoices</p>
-		<h1>Tax year {data.label}</h1>
-		<p class="muted intro">
+		<h1 class="mt-2 text-page-title">Tax year {data.label}</h1>
+		<p class="muted mt-3 max-w-[62ch] leading-[1.7]">
 			6 April {data.year} to 5 April {data.year + 1}. “Paid in the year” is the cash basis, which
 			most sole traders use for Self Assessment; “Issued in the year” goes by invoice date instead.
 			Drafts are left out.
 		</p>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		<Button href={csvHref} download variant="default"><Download size={14} /> Download CSV</Button>
 	</div>
 </header>
 
-<section class="ui-stats">
-	<div class="ui-stat">
+<section class="{statClass.strip} mb-8">
+	<div class="grid content-start gap-[0.6rem] bg-card px-6 py-[1.3rem]">
 		<span class="eyebrow">Invoices</span>
-		<strong>{data.invoices.length}</strong>
+		<strong class={statClass.value}>{data.invoices.length}</strong>
 	</div>
-	<div class="ui-stat">
+	<div class="grid content-start gap-[0.6rem] bg-card px-6 py-[1.3rem]">
 		<span class="eyebrow">{data.basis === 'paid' ? 'Received' : 'Invoiced'}</span>
-		<strong>{formatMoney(data.total)}</strong>
+		<strong class={statClass.value}>{formatMoney(data.total)}</strong>
 	</div>
 	{#if data.basis === 'issued'}
-		<div class="ui-stat">
+		<div class="grid content-start gap-[0.6rem] bg-card px-6 py-[1.3rem]">
 			<span class="eyebrow">Still unpaid</span>
-			<strong>{formatMoney(data.unpaid)}</strong>
+			<strong class={statClass.value}>{formatMoney(data.unpaid)}</strong>
 		</div>
 	{/if}
 </section>
 
 <Card.Root tag="section" variant="panel">
 	<Card.Header>
-		<nav class="ui-chips" aria-label="Count invoices by">
+		<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Count invoices by">
 			{#each bases as basis (basis.id)}
 				<Chip
 					href={query(data.year, basis.id)}
@@ -106,10 +107,15 @@
 				{#each data.invoices as invoice (invoice.id)}
 					<Table.Row>
 						<Table.Cell>
-							<a class="ui-title" href="/admin/invoices/{invoice.id}">
+							<a
+								class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+								href="/admin/invoices/{invoice.id}"
+							>
 								{invoiceLabel(invoice.number)}
 							</a>
-							{#if invoice.jobs}<span class="ui-sub">{invoice.jobs}</span>{/if}
+							{#if invoice.jobs}<span class="block text-[0.78rem] leading-normal text-subtle">
+									{invoice.jobs}
+								</span>{/if}
 						</Table.Cell>
 						<Table.Cell>{invoice.client || '—'}</Table.Cell>
 						<Table.Cell class="whitespace-nowrap">{formatShortDay(invoice.issueDate)}</Table.Cell>
@@ -124,21 +130,11 @@
 			</Table.Body>
 		</Table.Root>
 	{:else}
-		<div class="ui-empty">
-			<h3>Nothing in {data.label}</h3>
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
+			<h3 class="text-[1.6rem] text-foreground">Nothing in {data.label}</h3>
 			<p>No invoices were {data.basis === 'paid' ? 'paid' : 'issued'} in this tax year.</p>
 		</div>
 	{/if}
 </Card.Root>
-
-<style>
-	.head {
-		margin-top: 1.5rem;
-	}
-
-	.intro {
-		max-width: 62ch;
-		margin-top: 0.75rem;
-		line-height: 1.7;
-	}
-</style>

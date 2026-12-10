@@ -179,12 +179,12 @@
 	<ArrowLeft size={14} /> Appearance
 </Button>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Theme</p>
-		<h1>{name.trim() || (data.id ? start.name : 'New Theme')}</h1>
+		<h1 class="mt-2 text-page-title">{name.trim() || (data.id ? start.name : 'New Theme')}</h1>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/admin/appearance" variant="secondary" size="sm">Cancel</Button>
 		<Button onclick={save} disabled={saving} variant="default" size="sm">
 			{#if saving}<span class="spinner"></span>{/if} Save Theme
@@ -199,8 +199,8 @@
 	</Alert.Root>
 {/if}
 
-<div class="editor">
-	<div class="form">
+<div class="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1.1fr)_minmax(340px,1fr)]">
+	<div class="grid gap-6">
 		<Card.Root tag="section">
 			<Field.Field>
 				<Field.Label for="name">Name</Field.Label>
@@ -214,7 +214,9 @@
 			</Field.Field>
 			<Field.Field>
 				<Field.Label for="description">
-					Description <span class="optional">optional</span>
+					Description <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+						optional
+					</span>
 				</Field.Label>
 				<Input
 					id="description"
@@ -227,30 +229,42 @@
 		</Card.Root>
 
 		<Card.Root tag="section">
-			<div class="sides" role="tablist">
+			<div class="grid grid-cols-[1fr_1fr] rounded-sm border" role="tablist">
 				{#each ['light', 'dark'] as const as variant (variant)}
 					<button
 						type="button"
 						role="tab"
 						aria-selected={side === variant}
-						class:active={side === variant}
+						class={[
+							'flex cursor-pointer items-center justify-center gap-[0.55rem] border-0 p-[0.7rem] text-[0.86rem] not-first:border-l',
+							side === variant
+								? 'bg-surface text-foreground'
+								: 'bg-transparent text-muted-foreground'
+						]}
 						onclick={() => (side = variant)}
 					>
 						<span
-							class="dot"
+							class="relative size-[18px] rounded-full border"
 							style:background={colors[variant].bg}
 							style:border-color={colors[variant].border}
 						>
-							<span style:background={colors[variant].highlight ?? colors[variant].text}></span>
+							<span
+								class="absolute inset-1 rounded-full"
+								style:background={colors[variant].highlight ?? colors[variant].text}
+							></span>
 						</span>
 						{variant === 'light' ? 'Light' : 'Dark'}
-						{#if !sources[variant]}<span class="tag">Generated</span>{/if}
+						{#if !sources[variant]}<span
+								class="text-[0.6875rem] tracking-[0.14em] text-subtle uppercase"
+							>
+								Generated
+							</span>{/if}
 					</button>
 				{/each}
 			</div>
 
 			{#if !current}
-				<div class="generated">
+				<div class="grid justify-items-start gap-4 text-muted-foreground">
 					<p>
 						This side is generated from the {other} side, so it changes when that side does. Design it
 						yourself to choose its colours.
@@ -258,7 +272,7 @@
 					<Button type="button" onclick={designSide} size="sm">Design This Side</Button>
 				</div>
 			{:else}
-				<div class="seeds">
+				<div class="grid gap-3">
 					{#each seedFields as field (field.key)}
 						<ColorField
 							id="seed-{side}-{field.key}"
@@ -279,16 +293,18 @@
 				{/if}
 			{/if}
 
-			<ul class="checks">
+			<ul
+				class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-[0.4rem] border-t p-0 pt-[0.9rem] text-[0.8rem] text-muted-foreground"
+			>
 				{#each checks as check (check.label)}
-					<li class:low={check.ratio < check.min}>
+					<li class={['flex items-center gap-[0.4rem]', check.ratio < check.min && 'text-warning']}>
 						{#if check.ratio < check.min}
 							<TriangleAlert size={13} strokeWidth={1.5} />
 						{:else}
 							<Check size={13} strokeWidth={1.5} />
 						{/if}
 						{check.label}
-						<span>{check.ratio.toFixed(1)}:1</span>
+						<span class="ml-auto text-subtle tabular-nums">{check.ratio.toFixed(1)}:1</span>
 					</li>
 				{/each}
 			</ul>
@@ -298,19 +314,26 @@
 			<Card.Root tag="section">
 				<button
 					type="button"
-					class="advanced-toggle"
+					class="flex w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent p-0 text-left"
 					aria-expanded={advanced}
 					onclick={() => (advanced = !advanced)}
 				>
-					<span>
-						<span class="setting-title">Advanced</span>
+					<span class="grid gap-[0.2rem]">
+						<span class="text-[0.95rem]">Advanced</span>
 						<span class="hint">
 							{handSetCount
 								? `${handSetCount} of the ${side} colours set by hand; they don’t follow the seeds.`
 								: 'Set any single colour by hand.'}
 						</span>
 					</span>
-					<span class="chevron" class:open={advanced}>›</span>
+					<span
+						class={[
+							'text-[1.4rem] text-subtle transition-transform duration-300 ease-editorial',
+							advanced && 'rotate-90'
+						]}
+					>
+						›
+					</span>
 				</button>
 				{#if advanced}
 					{#if handSetCount}
@@ -319,7 +342,7 @@
 						</Button>
 					{/if}
 					{#each TOKEN_GROUPS as group (group.label)}
-						<div class="group">
+						<div class="grid gap-[0.6rem] border-t pt-4">
 							<span class="label">{group.label}</span>
 							{#each group.tokens as token (token.key)}
 								<ColorField
@@ -342,7 +365,7 @@
 		{/if}
 	</div>
 
-	<aside class="preview-column">
+	<aside class="grid gap-[0.6rem] min-[1100px]:sticky min-[1100px]:top-6">
 		<span class="label">Preview · {side === 'light' ? 'Light' : 'Dark'}</span>
 		<Preview
 			colors={colors[side]}
@@ -352,168 +375,3 @@
 		/>
 	</aside>
 </div>
-
-<style>
-	.editor {
-		display: grid;
-		gap: 2rem;
-		align-items: start;
-	}
-
-	@media (min-width: 1100px) {
-		.editor {
-			grid-template-columns: minmax(0, 1.1fr) minmax(340px, 1fr);
-		}
-
-		.preview-column {
-			position: sticky;
-			top: 1.5rem;
-		}
-	}
-
-	.form {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.optional {
-		text-transform: none;
-		letter-spacing: 0;
-		color: var(--text-subtle);
-		margin-left: 0.3rem;
-	}
-
-	.sides {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-	}
-
-	.sides button {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 0.55rem;
-		padding: 0.7rem;
-		border: 0;
-		background: transparent;
-		font-size: 0.86rem;
-		color: var(--text-muted);
-		cursor: pointer;
-	}
-
-	.sides button + button {
-		border-left: 1px solid var(--border);
-	}
-
-	.sides button.active {
-		background: var(--surface);
-		color: var(--text);
-	}
-
-	.dot {
-		position: relative;
-		width: 18px;
-		height: 18px;
-		border: 1px solid;
-		border-radius: 50%;
-	}
-
-	.dot span {
-		position: absolute;
-		inset: 4px;
-		border-radius: 50%;
-	}
-
-	.tag {
-		font-size: 0.6875rem;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-subtle);
-	}
-
-	.generated {
-		display: grid;
-		gap: 1rem;
-		justify-items: start;
-		color: var(--text-muted);
-	}
-
-	.seeds {
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	.checks {
-		list-style: none;
-		margin: 0;
-		padding: 0.9rem 0 0;
-		border-top: 1px solid var(--border);
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-		gap: 0.4rem 1rem;
-		font-size: 0.8rem;
-		color: var(--text-muted);
-	}
-
-	.checks li {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-
-	.checks li span {
-		margin-left: auto;
-		font-variant-numeric: tabular-nums;
-		color: var(--text-subtle);
-	}
-
-	.checks li.low {
-		color: var(--warning);
-	}
-
-	.advanced-toggle {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		width: 100%;
-		padding: 0;
-		border: 0;
-		background: none;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.advanced-toggle > span:first-child {
-		display: grid;
-		gap: 0.2rem;
-	}
-
-	.setting-title {
-		font-size: 0.95rem;
-	}
-
-	.chevron {
-		font-size: 1.4rem;
-		color: var(--text-subtle);
-		transition: transform 0.3s var(--ease);
-	}
-
-	.chevron.open {
-		transform: rotate(90deg);
-	}
-
-	.group {
-		display: grid;
-		gap: 0.6rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--border);
-	}
-
-	.preview-column {
-		display: grid;
-		gap: 0.6rem;
-	}
-</style>

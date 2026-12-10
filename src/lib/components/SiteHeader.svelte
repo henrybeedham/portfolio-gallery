@@ -21,24 +21,44 @@
 		{ href: '/#work', label: 'Work' },
 		{ href: '/#about', label: 'About' }
 	];
+
+	const linkClass =
+		'relative text-[0.7rem] font-medium tracking-[0.22em] text-foreground uppercase no-underline';
+	// With a rule that draws in from the left on hover.
+	const underlined = `${linkClass} after:absolute after:inset-x-0 after:-bottom-1.5 after:h-px after:origin-right after:scale-x-0 after:bg-current after:transition-transform after:duration-350 after:ease-editorial after:content-[''] hover:after:origin-left hover:after:scale-x-100`;
 </script>
 
 <svelte:window bind:scrollY />
 
-<header class="header {mode}" class:solid>
-	<div class="inner container">
-		<a class="title" href="/" onclick={() => (open = false)}>{title}</a>
+<header
+	class={[
+		'top-0 right-0 left-0 z-50 border-b [transition:background-color_0.45s_var(--ease),border-color_0.45s_var(--ease),backdrop-filter_0.45s_var(--ease)]',
+		mode === 'overlay' ? 'fixed' : 'sticky',
+		// Liquid Glass once the page scrolls under it.
+		solid ? 'border-(--glass-edge) glass-surface' : 'border-transparent'
+	]}
+>
+	<div class="container flex h-(--header-height) items-center justify-between gap-6">
+		<a
+			class="truncate font-serif text-[clamp(1.05rem,2vw,1.3rem)] tracking-[0.01em] no-underline"
+			href="/"
+			onclick={() => (open = false)}
+		>
+			{title}
+		</a>
 		<nav aria-label="Main">
-			<ul class="links">
+			<ul
+				class="m-0 flex list-none items-center gap-[clamp(1.25rem,3vw,2.75rem)] p-0 max-sm:hidden"
+			>
 				{#each links as link (link.href)}
-					<li><a href={link.href}>{link.label}</a></li>
+					<li><a class={underlined} href={link.href}>{link.label}</a></li>
 				{/each}
 				{#if isAdmin}
-					<li><a href="/admin">Dashboard</a></li>
+					<li><a class={underlined} href="/admin">Dashboard</a></li>
 				{/if}
 			</ul>
 			<button
-				class="toggle"
+				class="hidden size-10 cursor-pointer place-items-center border-0 bg-transparent max-sm:grid"
 				onclick={() => (open = !open)}
 				aria-expanded={open}
 				aria-label={open ? 'Close menu' : 'Open menu'}
@@ -48,140 +68,20 @@
 		</nav>
 	</div>
 	{#if open}
-		<ul class="mobile-links" transition:fade={{ duration: 180 }}>
+		<ul
+			class="m-0 hidden list-none px-(--gutter) pt-2 pb-6 max-sm:block [&>li]:border-t"
+			transition:fade={{ duration: 180 }}
+		>
 			{#each links as link (link.href)}
-				<li><a href={link.href} onclick={() => (open = false)}>{link.label}</a></li>
+				<li>
+					<a class="{linkClass} block py-4" href={link.href} onclick={() => (open = false)}>
+						{link.label}
+					</a>
+				</li>
 			{/each}
 			{#if isAdmin}
-				<li><a href="/admin">Dashboard</a></li>
+				<li><a class="{linkClass} block py-4" href="/admin">Dashboard</a></li>
 			{/if}
 		</ul>
 	{/if}
 </header>
-
-<style>
-	.header {
-		top: 0;
-		left: 0;
-		right: 0;
-		z-index: 50;
-		border-bottom: 1px solid transparent;
-		transition:
-			background-color 0.45s var(--ease),
-			border-color 0.45s var(--ease),
-			backdrop-filter 0.45s var(--ease);
-	}
-
-	.header.overlay {
-		position: fixed;
-	}
-
-	.header.sticky {
-		position: sticky;
-	}
-
-	/* Liquid Glass once the page scrolls under it. */
-	.header.solid {
-		background: var(--glass-fill);
-		border-bottom-color: var(--glass-edge);
-		-webkit-backdrop-filter: var(--glass-blur);
-		backdrop-filter: var(--glass-blur);
-		box-shadow: var(--glass-shine);
-	}
-
-	.inner {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1.5rem;
-		height: var(--header-height);
-	}
-
-	.title {
-		font-family: var(--font-serif);
-		font-size: clamp(1.05rem, 2vw, 1.3rem);
-		text-decoration: none;
-		letter-spacing: 0.01em;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.links {
-		display: flex;
-		align-items: center;
-		gap: clamp(1.25rem, 3vw, 2.75rem);
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	.links a,
-	.mobile-links a {
-		position: relative;
-		font-size: 0.7rem;
-		font-weight: 500;
-		letter-spacing: 0.22em;
-		text-transform: uppercase;
-		text-decoration: none;
-		color: var(--text);
-	}
-
-	.links a::after {
-		content: '';
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: -6px;
-		height: 1px;
-		background: currentColor;
-		transform: scaleX(0);
-		transform-origin: right;
-		transition: transform 0.35s var(--ease);
-	}
-
-	.links a:hover::after {
-		transform: scaleX(1);
-		transform-origin: left;
-	}
-
-	.toggle {
-		display: none;
-		width: 40px;
-		height: 40px;
-		place-items: center;
-		border: 0;
-		background: none;
-		cursor: pointer;
-	}
-
-	.mobile-links {
-		display: none;
-		list-style: none;
-		margin: 0;
-		padding: 0.5rem var(--gutter) 1.5rem;
-	}
-
-	.mobile-links li {
-		border-top: 1px solid var(--border);
-	}
-
-	.mobile-links a {
-		display: block;
-		padding: 1rem 0;
-	}
-
-	@media (max-width: 640px) {
-		.links {
-			display: none;
-		}
-
-		.toggle {
-			display: grid;
-		}
-
-		.mobile-links {
-			display: block;
-		}
-	}
-</style>

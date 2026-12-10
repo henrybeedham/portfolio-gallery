@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { cn } from '#lib/cn.js';
 	import type { HTMLImgAttributes } from 'svelte/elements';
 
 	type Props = Pick<
@@ -49,6 +50,7 @@
 	}
 </script>
 
+<!-- Fades in once loaded; data-loaded lets a parent style it then (group-hover:data-loaded:…). -->
 <img
 	{src}
 	{srcset}
@@ -57,22 +59,13 @@
 	{width}
 	{height}
 	{fetchpriority}
-	class={['img', className, { loaded }]}
+	class={cn(
+		'opacity-0 [transition:opacity_0.7s_var(--ease),transform_0.9s_var(--ease),scale_0.9s_var(--ease),filter_0.5s_var(--ease)]',
+		loaded && 'opacity-100',
+		className
+	)}
+	data-loaded={loaded || undefined}
 	loading={eager ? 'eager' : 'lazy'}
 	decoding={eager ? undefined : 'async'}
 	{@attach fadeIn}
 />
-
-<style>
-	.img {
-		opacity: 0;
-		transition:
-			opacity 0.7s var(--ease),
-			transform 0.9s var(--ease),
-			filter 0.5s var(--ease);
-	}
-
-	.img.loaded {
-		opacity: 1;
-	}
-</style>

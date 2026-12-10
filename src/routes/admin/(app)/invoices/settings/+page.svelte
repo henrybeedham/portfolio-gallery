@@ -11,6 +11,7 @@
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import MoneyInput from '#lib/components/admin/MoneyInput.svelte';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 
 	let { data }: PageProps = $props();
@@ -74,23 +75,23 @@
 
 <BackLink list="invoices" label="Invoices" />
 
-<header class="head">
+<header class="mt-6 mb-8 max-w-[760px]">
 	<p class="eyebrow">Invoices</p>
-	<h1>Invoice settings</h1>
+	<h1 class="mt-2 mb-3 text-page-title">Invoice settings</h1>
 	<p class="muted">
 		Defaults for new invoices. Each invoice keeps its own copy, so changes here never alter invoices
 		you’ve already made.
 	</p>
 </header>
 
-<div class="page">
-	<form method="POST" action="?/save" class="stack" use:enhance={submit}>
+<div class="grid max-w-[860px] gap-6">
+	<form method="POST" action="?/save" class="grid gap-6" use:enhance={submit}>
 		<Card.Root id="details" tag="section">
 			<Card.Header>
 				<h2>Your details</h2>
 				<p class="hint">Printed at the top of every invoice.</p>
 			</Card.Header>
-			<div class="ui-grid-2">
+			<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 				<Field.Field>
 					<Field.Label for="senderName">Name</Field.Label>
 					<Input id="senderName" name="senderName" value={initial.sender.name} />
@@ -100,7 +101,7 @@
 					<Input id="senderEmail" type="email" name="senderEmail" value={initial.sender.email} />
 				</Field.Field>
 			</div>
-			<div class="ui-grid-2">
+			<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 				<Field.Field>
 					<Field.Label for="senderAddress">Address</Field.Label>
 					<Textarea
@@ -133,16 +134,14 @@
 			<Card.Header>
 				<h2>Defaults</h2>
 			</Card.Header>
-			<div class="ui-grid-2">
+			<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 				<Field.Field>
 					<Field.Label for="itemDescription">Line item</Field.Label>
 					<Input id="itemDescription" name="itemDescription" value={initial.itemDescription} />
 				</Field.Field>
 				<Field.Field>
 					<Field.Label for="hourlyRate">Hourly rate</Field.Label>
-					<div class="ui-money-input">
-						<Input id="hourlyRate" name="hourlyRate" value={data.rate} inputmode="decimal" />
-					</div>
+					<MoneyInput id="hourlyRate" name="hourlyRate" value={data.rate} inputmode="decimal" />
 					<Field.Description>Also the starting rate for new jobs.</Field.Description>
 				</Field.Field>
 			</div>
@@ -150,10 +149,10 @@
 				<Field.Label for="notes">Notes</Field.Label>
 				<Textarea id="notes" name="notes" rows={2} value={initial.notes} class="min-h-[84px]" />
 			</Field.Field>
-			<div class="ui-grid-2 terms">
+			<div class="grid items-end gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 				<Field.Field>
 					<Field.Label for="paymentTermsDays">Payment terms</Field.Label>
-					<div class="ui-inline">
+					<div class="flex flex-wrap items-center gap-2">
 						<Input
 							id="paymentTermsDays"
 							name="paymentTermsDays"
@@ -183,7 +182,9 @@
 			</Field.Field>
 		</Card.Root>
 
-		<div class="submit">
+		<div
+			class="sticky bottom-0 flex justify-end bg-linear-to-t from-background from-70% to-transparent py-4"
+		>
 			<Button type="submit" disabled={saving} variant="default">
 				{#if saving}<span class="spinner"></span>{/if} Save Settings
 			</Button>
@@ -200,9 +201,14 @@
 		</Card.Header>
 
 		{#each data.addresses as address (address.id)}
-			<form method="POST" action="?/updateAddress" class="address" use:enhance={addressSubmit}>
+			<form
+				method="POST"
+				action="?/updateAddress"
+				class="grid gap-4 border-b pb-[1.4rem]"
+				use:enhance={addressSubmit}
+			>
 				<input type="hidden" name="id" value={address.id} />
-				<div class="address-grid">
+				<div class="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
 					<Field.Field>
 						<Field.Label for="label-{address.id}">Short name</Field.Label>
 						<Input id="label-{address.id}" name="label" value={address.label} required />
@@ -227,7 +233,7 @@
 						class="min-h-[84px]"
 					/>
 				</Field.Field>
-				<div class="address-actions">
+				<div class="flex justify-end gap-2">
 					<Button
 						type="submit"
 						formaction="?/deleteAddress"
@@ -243,8 +249,13 @@
 		{/each}
 
 		{#if adding}
-			<form method="POST" action="?/addAddress" class="address" use:enhance={submit}>
-				<div class="address-grid">
+			<form
+				method="POST"
+				action="?/addAddress"
+				class="grid gap-4 border-b pb-[1.4rem]"
+				use:enhance={submit}
+			>
+				<div class="grid gap-4 sm:grid-cols-[160px_minmax(0,1fr)]">
 					<Field.Field>
 						<Field.Label for="label-new">Short name</Field.Label>
 						<Input id="label-new" name="label" placeholder="Acme" required />
@@ -258,7 +269,7 @@
 					<Field.Label for="addr-new">Address</Field.Label>
 					<Textarea id="addr-new" name="address" rows={4} class="min-h-[84px]" />
 				</Field.Field>
-				<div class="address-actions">
+				<div class="flex justify-end gap-2">
 					<Button type="button" onclick={() => (adding = false)} variant="secondary" size="sm">
 						Cancel
 					</Button>
@@ -274,63 +285,3 @@
 		{/if}
 	</Card.Root>
 </div>
-
-<style>
-	.head {
-		margin: 1.5rem 0 2rem;
-		max-width: 760px;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin: 0.5rem 0 0.75rem;
-	}
-
-	.page {
-		display: grid;
-		gap: 1.5rem;
-		max-width: 860px;
-	}
-
-	.stack {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.terms {
-		align-items: end;
-	}
-
-	.submit {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		justify-content: flex-end;
-		padding-block: 1rem;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-
-	.address {
-		display: grid;
-		gap: 1rem;
-		padding-bottom: 1.4rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.address-grid {
-		display: grid;
-		gap: 1rem;
-	}
-
-	@media (min-width: 640px) {
-		.address-grid {
-			grid-template-columns: 160px minmax(0, 1fr);
-		}
-	}
-
-	.address-actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
-	}
-</style>

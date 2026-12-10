@@ -24,17 +24,28 @@
 	const tiles = $derived(Array.from({ length: 6 }, (_, i) => photos[i] ?? null));
 </script>
 
-<div class="preview" {style}>
-	<div class="bar">
-		<span class="logo">{siteTitle}</span>
-		<span class="nav"><span>Galleries</span><span>About</span><span>Contact</span></span>
+<div
+	class="grid gap-5 rounded-sm border bg-background px-[1.2rem] pt-[1.1rem] pb-[1.3rem] text-foreground transition-colors duration-300 ease-editorial"
+	{style}
+>
+	<div class="flex items-center justify-between gap-4 border-b pb-[0.8rem]">
+		<span class="font-serif text-[1.05rem]">{siteTitle}</span>
+		<span
+			class="flex gap-[0.9rem] text-[0.58rem] font-medium tracking-[0.16em] text-muted-foreground uppercase"
+		>
+			<span>Galleries</span><span>About</span><span>Contact</span>
+		</span>
 	</div>
 
-	<div class="hero">
+	<div class="grid gap-[0.6rem]">
 		<p class="eyebrow">Wedding · June</p>
-		<p class="title">Light, stillness and <em>the moments in between</em></p>
-		<p class="text">A private gallery of 248 photographs, ready to download in full resolution.</p>
-		<div class="actions">
+		<p class="font-serif text-[1.75rem] leading-[1.08] tracking-[-0.01em]">
+			Light, stillness and <em>the moments in between</em>
+		</p>
+		<p class="text-[0.86rem] text-muted-foreground">
+			A private gallery of 248 photographs, ready to download in full resolution.
+		</p>
+		<div class="mt-[0.3rem] flex flex-wrap gap-2">
 			<span class={cn(buttonVariants({ variant: 'default', size: 'sm' }), 'cursor-default')}>
 				View Gallery
 			</span>
@@ -42,170 +53,60 @@
 		</div>
 	</div>
 
-	<div class="tiles">
+	<div class="grid grid-cols-[repeat(3,1fr)] gap-1">
 		{#each tiles as tile, i (i)}
-			<span class="tile">
-				{#if tile}<img src={mediaUrl(tile, 'thumb')} alt="" loading="lazy" />{/if}
+			<span class="aspect-square overflow-hidden bg-placeholder">
+				{#if tile}<img
+						class="size-full object-cover"
+						src={mediaUrl(tile, 'thumb')}
+						alt=""
+						loading="lazy"
+					/>{/if}
 			</span>
 		{/each}
 	</div>
 
-	<div class="panel">
+	<div class="grid gap-[0.6rem] rounded-md border bg-card p-4">
 		<span class="label">Password</span>
 		<span
 			class="flex min-h-11 w-full items-center rounded-md border bg-elevated px-[0.85rem] text-[0.95rem] text-subtle"
 		>
 			••••••••
 		</span>
-		<div class="chips">
-			<span class="chip on">Ceremony</span>
-			<span class="chip">Portraits</span>
-			<span class="chip">Reception</span>
+		<div class="flex flex-wrap gap-[0.4rem]">
+			<span
+				class="rounded-sm border border-selected bg-selected px-[0.65rem] py-[0.3rem] text-[0.72rem] text-selected-foreground"
+			>
+				Ceremony
+			</span>
+			<span
+				class="rounded-sm border border-border-strong px-[0.65rem] py-[0.3rem] text-[0.72rem] text-muted-foreground"
+			>
+				Portraits
+			</span>
+			<span
+				class="rounded-sm border border-border-strong px-[0.65rem] py-[0.3rem] text-[0.72rem] text-muted-foreground"
+			>
+				Reception
+			</span>
 		</div>
-		<div class="states">
-			<span class="state danger">Overdue</span>
-			<span class="state warning">Expires soon</span>
-			<span class="state success">Paid</span>
+		<div class="flex flex-wrap gap-[0.4rem]">
+			<span
+				class="rounded-sm bg-destructive-soft px-[0.55rem] py-[0.2rem] text-[0.62rem] font-medium tracking-[0.12em] text-destructive uppercase"
+			>
+				Overdue
+			</span>
+			<span
+				class="rounded-sm bg-warning-soft px-[0.55rem] py-[0.2rem] text-[0.62rem] font-medium tracking-[0.12em] text-warning uppercase"
+			>
+				Expires soon
+			</span>
+			<span
+				class="rounded-sm bg-success-soft px-[0.55rem] py-[0.2rem] text-[0.62rem] font-medium tracking-[0.12em] text-success uppercase"
+			>
+				Paid
+			</span>
 		</div>
-		<p class="subtle small">Delivered 3 June · 1,204 views</p>
+		<p class="subtle text-[0.75rem]">Delivered 3 June · 1,204 views</p>
 	</div>
 </div>
-
-<style>
-	.preview {
-		display: grid;
-		gap: 1.25rem;
-		padding: 1.1rem 1.2rem 1.3rem;
-		background: var(--bg);
-		color: var(--text);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		transition:
-			background 0.3s var(--ease),
-			color 0.3s var(--ease);
-	}
-
-	.bar {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding-bottom: 0.8rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.logo {
-		font-family: var(--font-serif);
-		font-size: 1.05rem;
-	}
-
-	.nav {
-		display: flex;
-		gap: 0.9rem;
-		font-size: 0.58rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.hero {
-		display: grid;
-		gap: 0.6rem;
-	}
-
-	.title {
-		font-family: var(--font-serif);
-		font-size: 1.75rem;
-		line-height: 1.08;
-		letter-spacing: -0.01em;
-	}
-
-	.text {
-		font-size: 0.86rem;
-		color: var(--text-muted);
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		margin-top: 0.3rem;
-	}
-
-	.tiles {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 4px;
-	}
-
-	.tile {
-		aspect-ratio: 1;
-		background: var(--placeholder);
-		overflow: hidden;
-	}
-
-	.tile img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.panel {
-		display: grid;
-		gap: 0.6rem;
-		padding: 1rem;
-		background: var(--bg-elevated);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.chips,
-	.states {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-
-	.chip {
-		padding: 0.3rem 0.65rem;
-		font-size: 0.72rem;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		color: var(--text-muted);
-	}
-
-	.chip.on {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--accent-text);
-	}
-
-	.state {
-		padding: 0.2rem 0.55rem;
-		font-size: 0.62rem;
-		font-weight: 500;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		border-radius: var(--radius-sm);
-	}
-
-	.state.danger {
-		color: var(--danger);
-		background: var(--danger-soft);
-	}
-
-	.state.warning {
-		color: var(--warning);
-		background: var(--warning-soft);
-	}
-
-	.state.success {
-		color: var(--success);
-		background: var(--success-soft);
-	}
-
-	.small {
-		font-size: 0.75rem;
-	}
-</style>

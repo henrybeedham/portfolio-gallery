@@ -66,7 +66,7 @@ test('create an album, upload photos and see them as a visitor', async ({
 	const visitor = await visitorContext(browser);
 	const visitorPage = await visitor.newPage();
 	await visitorPage.goto(`/${slug}`);
-	await expect(visitorPage.locator('a.tile')).toHaveCount(2);
+	await expect(visitorPage.locator('a[href*="/photo/"]')).toHaveCount(2);
 	await visitor.close();
 	errors.check();
 });

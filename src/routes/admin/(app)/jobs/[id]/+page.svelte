@@ -11,6 +11,7 @@
 	import BookingForm from '#lib/components/admin/BookingForm.svelte';
 	import StateBadge from '#lib/components/admin/StateBadge.svelte';
 	import SearchSelect from '#lib/components/admin/SearchSelect.svelte';
+	import MoneyInput from '#lib/components/admin/MoneyInput.svelte';
 	import { api, feedback } from '#lib/components/admin/feedback.svelte.js';
 	import { formatMoney, moneyInput, parseMoney } from '#lib/money.js';
 	import { formatJobDate, formatShortDay, invoiceLabel, todayIso } from '#lib/utils.js';
@@ -129,13 +130,13 @@
 {#key booking.id}
 	<BackLink list="jobs" label="Jobs" />
 
-	<header class="ui-head head">
+	<header class="mt-6 mb-9 flex flex-wrap items-end justify-between gap-4">
 		<div>
 			<p class="eyebrow">
 				{[when.day, when.time].filter(Boolean).join(' · ') || 'Date TBC'}
 			</p>
-			<h1>{booking.title}</h1>
-			<div class="ui-badges badges">
+			<h1 class="mt-2 text-page-title">{booking.title}</h1>
+			<div class="mt-[0.85rem] flex flex-wrap items-center gap-[0.35rem]">
 				{#if booking.status !== 'confirmed'}<StateBadge state={booking.status} />{/if}
 				<StateBadge state={booking.payment} />
 				{#if booking.delivered}<Badge variant="success">Delivered</Badge>{/if}
@@ -144,7 +145,7 @@
 				{/if}
 			</div>
 		</div>
-		<div class="ui-actions">
+		<div class="flex flex-wrap gap-2">
 			<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
 				<FilePlus size={13} /> New invoice
 			</Button>
@@ -154,8 +155,8 @@
 		</div>
 	</header>
 
-	<div class="layout">
-		<div class="main">
+	<div class="grid items-start gap-6 min-[1200px]:grid-cols-[minmax(0,760px)_minmax(300px,1fr)]">
+		<div>
 			<BookingForm
 				action="?/save"
 				initial={data.initial}
@@ -168,7 +169,9 @@
 			/>
 		</div>
 
-		<aside class="aside">
+		<aside
+			class="grid gap-6 min-[1200px]:sticky min-[1200px]:top-6 [&_[data-slot=card]+[data-slot=card]]:mt-0"
+		>
 			<Card.Root tag="section" variant="panel">
 				<Card.Header>
 					<h2>Invoices</h2>
@@ -177,14 +180,19 @@
 					</Button>
 				</Card.Header>
 				{#if booking.invoices.length}
-					<ul class="list">
+					<ul class="m-0 list-none p-0">
 						{#each booking.invoices as invoice (invoice.id)}
-							<li>
+							<li
+								class="flex items-center justify-between gap-4 border-b px-6 py-[0.85rem] last:border-b-0"
+							>
 								<div>
-									<a class="ui-title" href="/admin/invoices/{invoice.id}">
+									<a
+										class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+										href="/admin/invoices/{invoice.id}"
+									>
 										{invoiceLabel(invoice.number)}
 									</a>
-									<span class="ui-sub">
+									<span class="block text-[0.78rem] leading-normal text-subtle">
 										{formatMoney(invoice.total)}
 										{#if invoice.state === 'draft'}
 											· not sent yet
@@ -196,10 +204,10 @@
 										{#if invoice.imported}· imported{/if}
 									</span>
 									{#if invoice.sharedWith.length}
-										<span class="ui-sub">
+										<span class="block text-[0.78rem] leading-normal text-subtle">
 											{formatMoney(invoice.share)} counts here · shared with
 											{#each invoice.sharedWith as other, i (other.id)}{i ? ', ' : ''}<a
-													class="shared"
+													class="text-inherit underline-offset-3"
 													href="/admin/jobs/{other.id}"
 												>
 													{other.title}
@@ -207,7 +215,7 @@
 										</span>
 									{/if}
 								</div>
-								<div class="ui-row-actions">
+								<div class="flex items-center justify-end gap-1">
 									<StateBadge state={invoice.state} />
 									{#if invoice.state !== 'draft' && !invoice.imported}
 										<Button
@@ -236,13 +244,15 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="empty muted">
+					<p class="muted flex items-center gap-2 px-6 py-5 text-[0.88rem]">
 						No invoices yet. The fee lives on an invoice: start one and save it as a draft until you
 						send it.
 					</p>
 				{/if}
 				{#if unlinkedInvoices.length}
-					<div class="link-row">
+					<div
+						class="flex gap-2 border-t px-6 pt-4 pb-5 [&_input]:min-h-9 [&_input]:py-[0.4rem] [&_input]:text-[0.88rem]"
+					>
 						<SearchSelect
 							label="Link an existing invoice"
 							placeholder="Link an existing invoice…"
@@ -256,16 +266,18 @@
 						/>
 					</div>
 				{/if}
-				<div class="elsewhere">
+				<div class="border-t px-6 pt-4 pb-5">
 					{#if external}
-						<form onsubmit={recordExternal}>
+						<form class="grid gap-4" onsubmit={recordExternal}>
 							<p class="hint">
 								For an invoice you sent from another platform.
 								{#if draft}This replaces draft {invoiceLabel(draft.number)}.{/if}
 							</p>
 							<Field.Field>
 								<Field.Label for="external-number">
-									Invoice number <span class="ui-optional">optional</span>
+									Invoice number <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+										optional
+									</span>
 								</Field.Label>
 								<Input id="external-number" maxlength={40} bind:value={external.number} />
 							</Field.Field>
@@ -275,20 +287,22 @@
 							</Field.Field>
 							<Field.Field>
 								<Field.Label for="external-amount">
-									Amount <span class="ui-optional">optional</span>
+									Amount <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+										optional
+									</span>
 								</Field.Label>
-								<div class="ui-money-input">
-									<Input id="external-amount" inputmode="decimal" bind:value={external.amount} />
-								</div>
+								<MoneyInput id="external-amount" inputmode="decimal" bind:value={external.amount} />
 							</Field.Field>
 							<Field.Field>
 								<Field.Label for="external-paid">
-									Paid on <span class="ui-optional">optional</span>
+									Paid on <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+										optional
+									</span>
 								</Field.Label>
 								<Input id="external-paid" type="date" bind:value={external.paidAt} />
 								<Field.Description>Leave this blank if it’s still unpaid.</Field.Description>
 							</Field.Field>
-							<div class="ui-inline">
+							<div class="flex flex-wrap items-center gap-2">
 								<Button type="submit" disabled={recording} variant="default" size="sm">
 									{#if recording}<span class="spinner"></span>{/if} Record Invoice
 								</Button>
@@ -311,12 +325,21 @@
 					</Button>
 				</Card.Header>
 				{#if booking.albums.length}
-					<ul class="list">
+					<ul class="m-0 list-none p-0">
 						{#each booking.albums as linked (linked.id)}
-							<li>
+							<li
+								class="flex items-center justify-between gap-4 border-b px-6 py-[0.85rem] last:border-b-0"
+							>
 								<div>
-									<a class="ui-title" href="/admin/albums/{linked.id}">{linked.title}</a>
-									<span class="ui-sub">/{linked.slug}</span>
+									<a
+										class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+										href="/admin/albums/{linked.id}"
+									>
+										{linked.title}
+									</a>
+									<span class="block text-[0.78rem] leading-normal text-subtle">
+										/{linked.slug}
+									</span>
 								</div>
 								<Button
 									onclick={() => album('unlink-album', linked.id)}
@@ -332,12 +355,14 @@
 						{/each}
 					</ul>
 				{:else}
-					<p class="empty muted">
+					<p class="muted flex items-center gap-2 px-6 py-5 text-[0.88rem]">
 						<Images size={16} strokeWidth={1.25} /> No album linked. Delivering without one is fine.
 					</p>
 				{/if}
 				{#if unlinked.length}
-					<div class="link-row">
+					<div
+						class="flex gap-2 border-t px-6 pt-4 pb-5 [&_input]:min-h-9 [&_input]:py-[0.4rem] [&_input]:text-[0.88rem]"
+					>
 						<SearchSelect
 							label="Link an existing album"
 							placeholder="Link an existing album…"
@@ -355,99 +380,3 @@
 		</aside>
 	</div>
 {/key}
-
-<style>
-	.head {
-		margin-top: 1.5rem;
-	}
-
-	.badges {
-		align-items: center;
-		margin-top: 0.85rem;
-	}
-
-	.layout {
-		display: grid;
-		gap: 1.5rem;
-		align-items: start;
-	}
-
-	@media (min-width: 1200px) {
-		.layout {
-			grid-template-columns: minmax(0, 760px) minmax(300px, 1fr);
-		}
-
-		.aside {
-			position: sticky;
-			top: 1.5rem;
-		}
-	}
-
-	.aside {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.aside :global([data-slot='card'] + [data-slot='card']) {
-		margin-top: 0;
-	}
-
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	.list li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.85rem 1.5rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.list li:last-child {
-		border-bottom: 0;
-	}
-
-	.list .ui-row-actions {
-		align-items: center;
-	}
-
-	.empty {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 1.25rem 1.5rem;
-		font-size: 0.88rem;
-	}
-
-	.elsewhere {
-		padding: 1rem 1.5rem 1.25rem;
-		border-top: 1px solid var(--border);
-	}
-
-	.elsewhere form {
-		display: grid;
-		gap: 1rem;
-	}
-
-	.shared {
-		color: inherit;
-		text-underline-offset: 3px;
-	}
-
-	.link-row {
-		display: flex;
-		gap: 0.5rem;
-		padding: 1rem 1.5rem 1.25rem;
-		border-top: 1px solid var(--border);
-	}
-
-	.link-row :global(input) {
-		min-height: 36px;
-		padding-block: 0.4rem;
-		font-size: 0.88rem;
-	}
-</style>

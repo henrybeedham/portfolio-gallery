@@ -74,47 +74,49 @@
 	<title>Enquiries — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">From the homepage</p>
-		<h1>Enquiries</h1>
+		<h1 class="mt-2 text-page-title">Enquiries</h1>
 	</div>
 </header>
 
 {#if !data.formOn}
-	<p class="intro muted">
+	<p class="muted mb-6 max-w-[62ch] leading-[1.6]">
 		The enquiry form is turned off. Turn it on under
 		<Button href="/admin/settings#contact" variant="link">Settings → Contact</Button> to show it in the
 		homepage’s About section.
 	</p>
 {/if}
 
-<nav class="ui-chips" aria-label="Filter enquiries">
+<nav class="mb-6 flex flex-wrap gap-[0.4rem]" aria-label="Filter enquiries">
 	<Chip href="/admin/enquiries" data-sveltekit-noscroll active={!archived}>
-		Inbox <span class="count">{inboxCount}</span>
+		Inbox <span class="ml-[0.35rem] text-subtle">{inboxCount}</span>
 	</Chip>
 	<Chip href="/admin/enquiries?show=archived" data-sveltekit-noscroll active={archived}>
-		Archived <span class="count">{archivedCount}</span>
+		Archived <span class="ml-[0.35rem] text-subtle">{archivedCount}</span>
 	</Chip>
 </nav>
 
 {#if shown.length}
-	<ol class="list">
+	<ol class="m-0 grid list-none gap-4 p-0">
 		{#each shown as enquiry (enquiry.id)}
 			<li
-				class="enquiry rounded-md border bg-card text-card-foreground not-first:mt-6"
-				class:unread={!enquiry.read}
+				class={[
+					'grid scroll-mt-6 gap-[1.1rem] rounded-md border bg-card p-[clamp(1rem,3vw,1.5rem)] text-card-foreground not-first:mt-6',
+					!enquiry.read && 'border-l-2 border-l-highlight'
+				]}
 				id="enquiry-{enquiry.id}"
 			>
-				<div class="top">
-					<div class="who">
-						<h2>{enquiry.name}</h2>
-						<p class="ui-sub">
+				<div class="flex items-start justify-between gap-4">
+					<div class="grid min-w-0 gap-[0.3rem]">
+						<h2 class="text-[1.5rem] wrap-anywhere">{enquiry.name}</h2>
+						<p class="block text-[0.78rem] leading-normal text-subtle">
 							{formatDateTime(enquiry.createdAt)}
 							{#if !enquiry.read}<Badge class="ml-2">New</Badge>{/if}
 						</p>
 					</div>
-					<div class="ui-row-actions">
+					<div class="flex justify-end gap-1">
 						<Button
 							onclick={() => send(enquiry, 'set-read', !enquiry.read)}
 							disabled={!!busy}
@@ -154,7 +156,9 @@
 					</div>
 				</div>
 
-				<dl class="details">
+				<dl
+					class="m-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-x-6 gap-y-[0.9rem] [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dt]:mb-[0.2rem] [&_dt]:label-caps [&_dt]:text-muted-foreground"
+				>
 					<div>
 						<dt>Email</dt>
 						<dd><Button href="mailto:{enquiry.email}" variant="link">{enquiry.email}</Button></dd>
@@ -183,9 +187,11 @@
 					{/if}
 				</dl>
 
-				<p class="message">{enquiry.message}</p>
+				<p class="max-w-[70ch] border-t pt-4 leading-[1.65] wrap-anywhere whitespace-pre-line">
+					{enquiry.message}
+				</p>
 
-				<div class="actions">
+				<div class="flex flex-wrap gap-[0.6rem]">
 					<Button
 						href={replyHref(enquiry)}
 						onclick={() => {
@@ -212,98 +218,10 @@
 		{/each}
 	</ol>
 {:else}
-	<div class="ui-empty">
+	<div
+		class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+	>
 		<Inbox size={28} strokeWidth={1} />
 		<p>{archived ? 'No archived enquiries.' : 'No enquiries yet.'}</p>
 	</div>
 {/if}
-
-<style>
-	.intro {
-		max-width: 62ch;
-		margin-bottom: 1.5rem;
-		line-height: 1.6;
-	}
-
-	.ui-chips {
-		margin-bottom: 1.5rem;
-	}
-
-	.count {
-		color: var(--text-subtle);
-		margin-left: 0.35rem;
-	}
-
-	.list {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		gap: 1rem;
-	}
-
-	.enquiry {
-		display: grid;
-		gap: 1.1rem;
-		padding: clamp(1rem, 3vw, 1.5rem);
-		scroll-margin-top: 1.5rem;
-	}
-
-	.enquiry.unread {
-		border-left: 2px solid var(--highlight, var(--text));
-	}
-
-	.top {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: 1rem;
-	}
-
-	.who {
-		display: grid;
-		gap: 0.3rem;
-		min-width: 0;
-	}
-
-	h2 {
-		font-size: 1.5rem;
-		overflow-wrap: anywhere;
-	}
-
-	.details {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-		gap: 0.9rem 1.5rem;
-		margin: 0;
-	}
-
-	dt {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-		margin-bottom: 0.2rem;
-	}
-
-	dd {
-		margin: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.message {
-		white-space: pre-line;
-		line-height: 1.65;
-		max-width: 70ch;
-		padding-top: 1rem;
-		border-top: 1px solid var(--border);
-		overflow-wrap: anywhere;
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-	}
-</style>

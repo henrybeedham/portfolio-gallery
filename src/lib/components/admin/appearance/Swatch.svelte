@@ -14,7 +14,12 @@
 
 {#snippet page(s: ThemeSwatch)}
 	<span
-		class="page"
+		class={[
+			'absolute inset-0 grid bg-(--w-bg)',
+			small
+				? 'grid-rows-[auto_1fr] gap-[9%] px-[12%] py-[11%]'
+				: 'grid-rows-[auto_auto_1fr_auto] gap-[7%] px-[10%] py-[9%]'
+		]}
 		style:--w-bg={s.bg}
 		style:--w-surface={s.surface}
 		style:--w-text={s.text}
@@ -22,118 +27,36 @@
 		style:--w-border={s.border}
 		style:--w-accent={s.accent}
 	>
-		<span class="w-head"><span class="w-title"></span><span class="w-dot"></span></span>
-		<span class="w-line"></span>
-		<span class="w-tiles"><span></span><span></span><span></span></span>
-		<span class="w-panel"><span class="w-line short"></span><span class="w-button"></span></span>
+		<span class="flex items-center justify-between">
+			<span class="h-[0.55em] w-[46%] bg-(--w-text)"></span>
+			<span class="size-[0.55em] rounded-full bg-(--w-accent)"></span>
+		</span>
+		{#if !small}<span class="h-[0.3em] w-[70%] bg-(--w-muted) opacity-70"></span>{/if}
+		<span
+			class="grid grid-cols-[repeat(3,1fr)] gap-[6%] [&>span]:border [&>span]:border-(--w-border) [&>span]:bg-(--w-surface)"
+		>
+			<span></span><span></span><span></span>
+		</span>
+		{#if !small}
+			<span
+				class="flex items-center justify-between border border-(--w-border) bg-(--w-surface) px-[5%] py-[4%]"
+			>
+				<span class="h-[0.3em] w-[45%] bg-(--w-muted) opacity-70"></span>
+				<span class="h-[0.55em] w-[22%] bg-(--w-accent)"></span>
+			</span>
+		{/if}
 	</span>
 {/snippet}
 
-<span class="swatch" class:small aria-hidden="true">
+<span
+	class={[
+		'relative block aspect-[16/10] overflow-hidden rounded-sm border',
+		small ? 'text-[8px]' : 'text-[12px]'
+	]}
+	aria-hidden="true"
+>
 	{@render page(swatch)}
 	{#if dark}
-		<span class="half">{@render page(dark)}</span>
+		<span class="absolute inset-0 [clip-path:inset(0_0_0_50%)]">{@render page(dark)}</span>
 	{/if}
 </span>
-
-<style>
-	.swatch {
-		position: relative;
-		display: block;
-		aspect-ratio: 16 / 10;
-		overflow: hidden;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-sm);
-		font-size: 12px;
-	}
-
-	.swatch.small {
-		font-size: 8px;
-	}
-
-	.half {
-		position: absolute;
-		inset: 0;
-		clip-path: inset(0 0 0 50%);
-	}
-
-	.page {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		grid-template-rows: auto auto 1fr auto;
-		gap: 7%;
-		padding: 9% 10%;
-		background: var(--w-bg);
-	}
-
-	.small .page {
-		gap: 9%;
-		padding: 11% 12%;
-	}
-
-	.w-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-	}
-
-	.w-title {
-		width: 46%;
-		height: 0.55em;
-		background: var(--w-text);
-	}
-
-	.w-dot {
-		width: 0.55em;
-		height: 0.55em;
-		border-radius: 50%;
-		background: var(--w-accent);
-	}
-
-	.w-line {
-		width: 70%;
-		height: 0.3em;
-		background: var(--w-muted);
-		opacity: 0.7;
-	}
-
-	.w-line.short {
-		width: 45%;
-	}
-
-	.w-tiles {
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: 6%;
-	}
-
-	.w-tiles span {
-		background: var(--w-surface);
-		border: 1px solid var(--w-border);
-	}
-
-	.w-panel {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 4% 5%;
-		background: var(--w-surface);
-		border: 1px solid var(--w-border);
-	}
-
-	.w-button {
-		width: 22%;
-		height: 0.55em;
-		background: var(--w-accent);
-	}
-
-	.small .w-line,
-	.small .w-panel {
-		display: none;
-	}
-
-	.small .page {
-		grid-template-rows: auto 1fr;
-	}
-</style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { chipHref, rememberList } from '#lib/components/admin/list-memory.js';
 	import SearchBox from '#lib/components/admin/SearchBox.svelte';
 	import { invalidate } from '$app/navigation';
@@ -133,12 +134,12 @@
 	<title>Jobs — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Work</p>
-		<h1>Jobs</h1>
+		<h1 class="mt-2 text-page-title">Jobs</h1>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/admin/jobs/calendar" variant="secondary">
 			<CalendarPlus size={14} /> Calendar
 		</Button>
@@ -146,11 +147,15 @@
 	</div>
 </header>
 
-<section class="ui-stats">
+<section class="{statClass.strip} mb-8">
 	{#each stats as stat (stat.label)}
-		<svelte:element this={stat.href ? 'a' : 'div'} href={stat.href} class="ui-stat">
+		<svelte:element
+			this={stat.href ? 'a' : 'div'}
+			href={stat.href}
+			class={[statClass.stat, stat.href && 'hover:bg-surface']}
+		>
 			<span class="eyebrow">{stat.label}</span>
-			<strong>{stat.value}</strong>
+			<strong class={statClass.value}>{stat.value}</strong>
 		</svelte:element>
 	{/each}
 </section>
@@ -162,7 +167,7 @@
 			label="Search jobs"
 			placeholder="Search jobs, clients, invoices"
 		/>
-		<nav class="ui-chips" aria-label="Filter jobs">
+		<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Filter jobs">
 			{#each filters as item (item.id)}
 				<Chip
 					href={chipHref('/admin/jobs', item.id === 'active' ? null : item.id, query)}
@@ -178,10 +183,15 @@
 
 	{#if shown.length}
 		{#if shownStages.length > 1}
-			<ul class="key" aria-label="Stages">
+			<ul
+				class="m-0 flex list-none flex-wrap gap-x-5 gap-y-[0.4rem] border-b px-6 py-3 text-[0.6875rem] font-medium tracking-[0.14em] text-muted-foreground uppercase"
+				aria-label="Stages"
+			>
 				{#each shownStages as stage (stage)}
-					<li class="stage-{stage}">
-						<span class="stage-icon"><StageIcon {stage} /></span>{stageLabels[stage]}
+					<li class="stage-{stage} inline-flex items-center gap-2">
+						<span class="inline-flex flex-none text-(--stage)">
+							<StageIcon {stage} />
+						</span>{stageLabels[stage]}
 					</li>
 				{/each}
 			</ul>
@@ -205,24 +215,31 @@
 					{@const when = formatJobDate(booking.startsAt, booking.endsAt)}
 					{@const stage = stageOf(booking)}
 					<Table.Row
-						class={[
-							`job-row stage-${stage ?? 'none'}`,
-							booking.status === 'cancelled' && 'ui-faded'
-						]}
+						class={[stage && `stage-${stage}`, booking.status === 'cancelled' && 'opacity-55']}
 					>
 						<Table.Cell
 							title={stage ? stageLabels[stage] : undefined}
-							class="job-date w-[1%] whitespace-nowrap"
+							class={[
+								'w-[1%] whitespace-nowrap',
+								// The stage stripe down the date cell, dashed for tentative jobs: not settled yet.
+								stage === 'tentative'
+									? 'bg-[repeating-linear-gradient(to_bottom,var(--stage)_0_5px,transparent_5px_9px)] bg-size-[4px_100%] bg-left bg-no-repeat'
+									: stage && 'shadow-[inset_4px_0_0_var(--stage)]'
+							]}
 						>
-							<div class="when">
+							<div class="flex items-start gap-[0.6rem]">
 								{#if stage}
-									<span class="stage-icon" aria-hidden="true"><StageIcon {stage} /></span>
+									<span class="mt-[0.1rem] inline-flex flex-none text-(--stage)" aria-hidden="true">
+										<StageIcon {stage} />
+									</span>
 									<span class="visually-hidden">{stageLabels[stage]}:</span>
 								{/if}
 								<div>
 									{#if when.day}
-										<span class="day">{when.day}</span>
-										{#if when.time}<span class="ui-sub">{when.time}</span>{/if}
+										<span class="block tabular-nums">{when.day}</span>
+										{#if when.time}<span class="block text-[0.78rem] leading-normal text-subtle">
+												{when.time}
+											</span>{/if}
 										{#if clashing.has(booking.id)}
 											<Badge
 												title="Overlaps {clashing.get(booking.id)}"
@@ -233,35 +250,46 @@
 											</Badge>
 										{/if}
 									{:else}
-										<span class="ui-sub">Date TBC</span>
+										<span class="block text-[0.78rem] leading-normal text-subtle">Date TBC</span>
 									{/if}
 								</div>
 							</div>
 						</Table.Cell>
 						<Table.Cell class="min-w-[220px]">
-							<a class="ui-title" href="/admin/jobs/{booking.id}">{booking.title}</a>
-							<span class="ui-sub">
+							<a
+								class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+								href="/admin/jobs/{booking.id}"
+							>
+								{booking.title}
+							</a>
+							<span class="block text-[0.78rem] leading-normal text-subtle">
 								{[booking.client, booking.billingLabel, booking.location]
 									.filter(Boolean)
 									.join(' · ')}
 							</span>
 							{#if booking.status !== 'confirmed'}
-								<div class="status"><StateBadge state={booking.status} /></div>
+								<div class="mt-[0.35rem]"><StateBadge state={booking.status} /></div>
 							{/if}
 						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 							{#if booking.invoices.length}
 								{formatMoney(booking.total)}
-								{#if booking.payment === 'draft'}<span class="ui-sub">Draft</span>{/if}
+								{#if booking.payment === 'draft'}<span
+										class="block text-[0.78rem] leading-normal text-subtle"
+									>
+										Draft
+									</span>{/if}
 								{#if booking.invoices.some((invoice) => invoice.sharedWith.length)}
-									<span class="ui-sub">Shared invoice</span>
+									<span class="block text-[0.78rem] leading-normal text-subtle">
+										Shared invoice
+									</span>
 								{/if}
 							{:else}
-								<span class="none">—</span>
+								<span class="text-subtle">—</span>
 							{/if}
 						</Table.Cell>
 						<Table.Cell>
-							<div class="ui-badges">
+							<div class="flex flex-wrap gap-[0.35rem]">
 								{#each booking.invoices as invoice (invoice.id)}
 									<Badge
 										title={invoice.state === 'draft'
@@ -281,19 +309,24 @@
 									</Badge>
 								{/each}
 								{#if !booking.invoices.length && booking.status !== 'cancelled'}
-									<a class="create" href="/admin/invoices/new?job={booking.id}">Create</a>
+									<a
+										class="border-b border-border-strong text-[0.6875rem] font-medium tracking-[0.14em] text-muted-foreground uppercase no-underline hover:border-foreground hover:text-foreground"
+										href="/admin/invoices/new?job={booking.id}"
+									>
+										Create
+									</a>
 								{/if}
 							</div>
 						</Table.Cell>
 						<Table.Cell>
 							{#if booking.payment === 'not-invoiced' || booking.payment === 'draft'}
-								<span class="none">—</span>
+								<span class="text-subtle">—</span>
 							{:else}
 								<StateBadge state={booking.payment} />
 							{/if}
 						</Table.Cell>
 						<Table.Cell>
-							<div class="delivered">
+							<div class="flex min-w-[120px] flex-wrap items-center gap-2">
 								<FlagCheck
 									on={booking.delivered}
 									label={booking.delivered ? 'Mark as not delivered' : 'Mark as delivered'}
@@ -301,15 +334,19 @@
 									onclick={() => setFlag(booking, 'delivered', !booking.delivered)}
 								/>
 								{#each booking.albums as album (album.id)}
-									<a class="album" href="/admin/albums/{album.id}" title="Open album">
+									<a
+										class="inline-flex max-w-[180px] items-center gap-[0.35rem] text-[0.8rem] text-muted-foreground no-underline hover:text-foreground hover:underline hover:underline-offset-3"
+										href="/admin/albums/{album.id}"
+										title="Open album"
+									>
 										<Images size={13} strokeWidth={1.5} />
-										<span>{album.title}</span>
+										<span class="truncate">{album.title}</span>
 									</a>
 								{/each}
 							</div>
 						</Table.Cell>
 						<Table.Cell class="w-px whitespace-nowrap">
-							<div class="ui-row-actions">
+							<div class="flex justify-end gap-1">
 								<Button
 									href="/admin/invoices/new?job={booking.id}"
 									title="New invoice"
@@ -335,8 +372,10 @@
 			</Table.Body>
 		</Table.Root>
 	{:else if data.bookings.length}
-		<div class="ui-empty">
-			<h3>Nothing here</h3>
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
+			<h3 class="text-[1.6rem] text-foreground">Nothing here</h3>
 			{#if query.trim()}
 				<p>No {filter.id === 'all' ? '' : `“${filter.label}” `}jobs match “{query.trim()}”.</p>
 			{:else}
@@ -344,122 +383,23 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="ui-empty">
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
 			<Briefcase size={28} strokeWidth={1} />
-			<h3>No jobs yet</h3>
+			<h3 class="text-[1.6rem] text-foreground">No jobs yet</h3>
 			<p>Add your first job to start tracking your work.</p>
-			<div class="ui-inline">
+			<div class="flex flex-wrap items-center gap-2">
 				<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
 			</div>
 		</div>
 	{/if}
 	{#if elsewhere > 0}
-		<p class="ui-elsewhere">
+		<p
+			class="m-0 border-t px-6 py-[0.85rem] text-[0.85rem] text-muted-foreground [&_a]:text-foreground [&_a]:underline-offset-3"
+		>
 			{plural(elsewhere, 'more match', 'more matches')} in other filters.
 			<a href={chipHref('/admin/jobs', 'all', query)} data-sveltekit-noscroll>Search all jobs</a>
 		</p>
 	{/if}
 </Card.Root>
-
-<style>
-	/* The stage stripe down each row's date cell. */
-	:global(tr.job-row:not(.stage-none) > td.job-date) {
-		box-shadow: inset 4px 0 0 var(--stage);
-	}
-
-	/* Tentative jobs get a dashed stripe: not settled yet. */
-	:global(tr.job-row.stage-tentative > td.job-date) {
-		box-shadow: none;
-		background: repeating-linear-gradient(to bottom, var(--stage) 0 5px, transparent 5px 9px) left /
-			4px 100% no-repeat;
-	}
-
-	.when {
-		display: flex;
-		align-items: flex-start;
-		gap: 0.6rem;
-	}
-
-	.key {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem 1.25rem;
-		margin: 0;
-		padding: 0.75rem 1.5rem;
-		list-style: none;
-		border-bottom: 1px solid var(--border);
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-	}
-
-	.key li {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.key .stage-icon {
-		margin-top: 0;
-	}
-
-	.day {
-		display: block;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.status {
-		margin-top: 0.35rem;
-	}
-
-	.none {
-		color: var(--text-subtle);
-	}
-
-	.create {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
-		color: var(--text-muted);
-		text-decoration: none;
-		border-bottom: 1px solid var(--border-strong);
-	}
-
-	.create:hover {
-		color: var(--text);
-		border-color: var(--text);
-	}
-
-	.delivered {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		min-width: 120px;
-	}
-
-	.album {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		max-width: 180px;
-		font-size: 0.8rem;
-		color: var(--text-muted);
-		text-decoration: none;
-	}
-
-	.album span {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.album:hover {
-		color: var(--text);
-		text-decoration: underline;
-		text-underline-offset: 3px;
-	}
-</style>

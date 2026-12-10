@@ -89,13 +89,15 @@
 
 <BackLink list="invoices" label="Invoices" />
 
-<header class="ui-head head">
+<header class="mt-6 mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">
 			{invoice.imported ? 'Imported record' : invoice.draft ? 'Draft invoice' : 'Invoice'}
 		</p>
-		<h1>{invoice.number ? `No. ${invoice.number}` : label}</h1>
-		<div class="ui-badges badges">
+		<h1 class="mt-2 text-page-title">{invoice.number ? `No. ${invoice.number}` : label}</h1>
+		<div
+			class="mt-[0.85rem] flex flex-wrap items-center gap-[0.35rem] [&_a]:text-inherit [&_a]:underline-offset-3"
+		>
 			<StateBadge state={data.state} />
 			<span class="subtle">
 				{formatMoney(invoice.total)}
@@ -107,7 +109,7 @@
 			</span>
 		</div>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		{#if invoice.draft}
 			<Button onclick={issue} disabled={issuing} variant="default" size="sm">
 				{#if issuing}<span class="spinner"></span>{:else}<Send size={13} />{/if} Issue Invoice
@@ -153,19 +155,3 @@
 		onsaved={() => invalidate('admin:invoice')}
 	/>
 {/key}
-
-<style>
-	.head {
-		margin-top: 1.5rem;
-	}
-
-	.badges {
-		align-items: center;
-		margin-top: 0.85rem;
-	}
-
-	.badges a {
-		color: inherit;
-		text-underline-offset: 3px;
-	}
-</style>

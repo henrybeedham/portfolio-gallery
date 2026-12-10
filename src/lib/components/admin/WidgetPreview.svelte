@@ -105,62 +105,112 @@
 			...t.tasks.slice(0, 2).map((task) => `${task.label} — ${task.detail}`)
 		];
 	});
+
+	// Sizes are iPhone points times --u, which shrinks on narrow screens so a large widget fits.
+	const base =
+		'flex-none overflow-hidden font-[family-name:-apple-system,system-ui,sans-serif] [--u:1px] max-[420px]:[--u:0.84px]';
+	const serif = "font-[family-name:Georgia,'Times_New_Roman',serif] leading-[1.1] font-normal";
+	const small = 'truncate text-[calc(11*var(--u))] leading-[1.3]';
+	const strong = 'truncate leading-[1.3] font-medium text-(--w-text)';
+	const w = {
+		/* The system rounds widgets; a hairline marks a background that matches the page. */
+		widget: `${base} flex flex-col gap-[calc(3*var(--u))] rounded-[calc(22*var(--u))] bg-(--w-bg) px-[calc(15*var(--u))] pt-[calc(14*var(--u))] pb-[calc(12*var(--u))] text-(--w-text) shadow-[inset_0_0_0_1px_var(--w-border)]`,
+		size: {
+			small: 'size-[calc(158*var(--u))]',
+			medium: 'h-[calc(158*var(--u))] w-[calc(338*var(--u))]',
+			large: 'h-[calc(354*var(--u))] w-[calc(338*var(--u))]'
+		} as Record<string, string>,
+		label: 'truncate text-[calc(9*var(--u))] font-medium tracking-[0.06em] uppercase',
+		serif: `truncate ${serif}`,
+		title: `overflow-hidden text-ellipsis ${serif} text-[calc(16*var(--u))]`,
+		small: `${small} text-(--w-muted)`,
+		smallSubtle: `${small} text-(--w-subtle)`,
+		strong: `${strong} text-[calc(12*var(--u))]`,
+		note: 'truncate text-[calc(10*var(--u))] leading-[1.3] text-(--w-subtle)',
+		row: 'flex min-w-0 gap-[calc(14*var(--u))]',
+		spread:
+			'my-[calc(4*var(--u))] flex min-w-0 items-start justify-between gap-[calc(14*var(--u))]',
+		col: 'flex min-w-0 flex-1 flex-col gap-[calc(3*var(--u))]',
+		side: 'flex max-w-[45%] min-w-0 flex-none flex-col gap-[calc(8*var(--u))]',
+		stat: 'flex min-w-0 flex-col gap-[calc(2*var(--u))]',
+		list: 'mt-[calc(5*var(--u))] flex min-w-0 flex-col gap-[calc(8*var(--u))]',
+		listTight: 'mt-[calc(5*var(--u))] flex min-w-0 flex-col gap-[calc(6*var(--u))]',
+		task: 'flex min-w-0 items-center gap-[calc(8*var(--u))]',
+		/* Lock Screen widgets: the system tints them, here white on a photo-dark background. */
+		lock: `${base} flex flex-col justify-center bg-[linear-gradient(135deg,#3a4a5c,#1f2a36)] text-[calc(12*var(--u))] leading-[1.25] text-white [&_span]:truncate`,
+		lockSize: {
+			rectangular:
+				'h-[calc(76*var(--u))] w-[calc(172*var(--u))] rounded-[calc(14*var(--u))] px-[calc(12*var(--u))] py-[calc(8*var(--u))]',
+			circular: 'size-[calc(76*var(--u))] items-center rounded-full p-0',
+			inline:
+				'h-auto w-[calc(240*var(--u))] rounded-[calc(8*var(--u))] px-[calc(12*var(--u))] py-[calc(6*var(--u))]'
+		} as Record<string, string>
+	};
 </script>
 
 {#snippet label(text: string, tone = 'muted')}
-	<span class="w-label" style="color: var(--w-{tone})">{text}</span>
+	<span class={w.label} style="color: var(--w-{tone})">{text}</span>
 {/snippet}
 
 {#snippet stat(name: string, value: string, size = 20, note = '', tone = 'text')}
-	<div class="w-stat">
+	<div class={w.stat}>
 		{@render label(name)}
-		<span class="w-serif" style="font-size: calc({size} * var(--u)); color: var(--w-{tone})">
+		<span class={w.serif} style="font-size: calc({size} * var(--u)); color: var(--w-{tone})">
 			{value}
 		</span>
-		{#if note}<span class="w-note">{note}</span>{/if}
+		{#if note}<span class={w.note}>{note}</span>{/if}
 	</div>
 {/snippet}
 
 {#snippet jobRow(j: WidgetJob)}
 	{@const detail = [j.time || j.when, j.location || j.client].filter(Boolean).join(' · ')}
-	<div class="w-job">
-		<div class="w-date">
-			<span class="w-serif" style:color={j.daysUntil === 0 ? 'var(--w-highlight)' : undefined}>
+	<div class="flex min-w-0 items-center gap-[calc(10*var(--u))]">
+		<div class="flex w-[calc(34*var(--u))] flex-none flex-col items-center">
+			<span
+				class="{w.serif} text-[calc(18*var(--u))]"
+				style:color={j.daysUntil === 0 ? 'var(--w-highlight)' : undefined}
+			>
 				{j.date}
 			</span>
-			<span class="w-weekday">{j.weekday}</span>
+			<span class="text-[calc(8*var(--u))] font-medium text-(--w-muted) uppercase">
+				{j.weekday}
+			</span>
 		</div>
-		<div class="w-job-info">
-			<span class="w-strong">{j.title}</span>
-			<span class="w-small">{j.tentative ? `Tentative · ${detail}` : detail}</span>
+		<div class="flex min-w-0 flex-col">
+			<span class="{strong} text-[calc(13*var(--u))]">{j.title}</span>
+			<span class={w.small}>{j.tentative ? `Tentative · ${detail}` : detail}</span>
 		</div>
 	</div>
 {/snippet}
 
 {#snippet taskRow(task: WidgetTask)}
-	<div class="w-task">
+	<div class={w.task}>
 		<span
-			class="w-dot"
+			class="size-[calc(6*var(--u))] flex-none rounded-full"
 			style="background: var(--w-{task.kind === 'overdue'
 				? 'danger'
 				: task.kind === 'deliver'
 					? 'warning'
 					: 'highlight'})"
 		></span>
-		<span class="w-strong">{task.label}</span>
-		<span class="w-small w-right">{task.detail}</span>
+		<span class={w.strong}>{task.label}</span>
+		<span class="{w.small} ml-auto flex-none">{task.detail}</span>
 	</div>
 {/snippet}
 
 {#snippet hairline()}
-	<div class="w-hairline"></div>
+	<div class="my-[calc(8*var(--u))] h-px flex-none bg-(--w-border)"></div>
 {/snippet}
 
 {#snippet chart(height: number)}
-	<div class="w-chart" style="height: calc({height} * var(--u))" aria-hidden="true">
+	<div
+		class="mt-[calc(8*var(--u))] mb-[calc(4*var(--u))] flex flex-none items-stretch gap-[calc(3*var(--u))]"
+		style="height: calc({height} * var(--u))"
+		aria-hidden="true"
+	>
 		{#each a.daily as d, i (d.day)}
 			{@const recent = i >= a.daily.length - 7}
-			<div class="w-bar">
+			<div class="flex flex-1 flex-col justify-end">
 				<span
 					style="height: {Math.max(1, (d.views / chartMax) * 100)}%; background: var(--w-{recent
 						? 'text'
@@ -179,44 +229,64 @@
 {/snippet}
 
 {#if lock}
-	<div class="lock {family}" aria-label="Lock Screen preview">
+	<div class={[w.lock, w.lockSize[family]]} aria-label="Lock Screen preview">
 		{#if family === 'circular'}
-			<span class="w-serif" class:long={circular[0].length > 3}>{circular[0]}</span>
-			{#if circular[1]}<span class="caption">{circular[1]}</span>{/if}
+			<span
+				class={[
+					w.serif,
+					circular[0].length > 3 ? 'text-[calc(13*var(--u))]' : 'text-[calc(20*var(--u))]'
+				]}
+			>
+				{circular[0]}
+			</span>
+			{#if circular[1]}<span
+					class="text-[calc(7*var(--u))] font-medium tracking-[0.06em] uppercase"
+				>
+					{circular[1]}
+				</span>{/if}
 		{:else if family === 'inline'}
 			<span>{inline}</span>
 		{:else}
 			{#each rectangular as line, i (i)}
-				<span class:first={i === 0} class:big={kind === 'money' && i === 1}>{line}</span>
+				<span
+					class={[
+						i === 0 && 'font-bold',
+						kind === 'money' &&
+							i === 1 &&
+							'font-[family-name:Georgia,serif] text-[calc(18*var(--u))]'
+					]}
+				>
+					{line}
+				</span>
 			{/each}
 		{/if}
 	</div>
 {:else}
-	<div class="widget {family}" {style} aria-label="Widget preview">
+	<div class={[w.widget, w.size[family]]} {style} aria-label="Widget preview">
 		{#if kind === 'overview'}
 			{#if family === 'small'}
 				{@render label(job ? job.when : 'Next job', 'highlight')}
 				{#if job}
-					<span class="w-serif w-title clamp-2">{job.title}</span>
-					<span class="w-small">{job.time || job.day}</span>
+					<span class="{w.title} line-clamp-2">{job.title}</span>
+					<span class={w.small}>{job.time || job.day}</span>
 				{:else}
-					<span class="w-serif w-title w-muted">Nothing booked</span>
+					<span class="{w.title} text-(--w-muted)">Nothing booked</span>
 				{/if}
-				<div class="w-fill"></div>
+				<div class="flex-1"></div>
 				{@render stat('Outstanding', m.outstanding, 18)}
 			{:else if family === 'medium'}
-				<div class="w-row">
-					<div class="w-col grow">
+				<div class={w.row}>
+					<div class={w.col}>
 						{@render label(job ? job.when : 'Next job', 'highlight')}
 						{#if job}
-							<span class="w-serif w-title clamp-2">{job.title}</span>
-							<span class="w-small">{jobWhen(job)}</span>
-							{#if job.location}<span class="w-small w-subtle">{job.location}</span>{/if}
+							<span class="{w.title} line-clamp-2">{job.title}</span>
+							<span class={w.small}>{jobWhen(job)}</span>
+							{#if job.location}<span class={w.smallSubtle}>{job.location}</span>{/if}
 						{:else}
-							<span class="w-serif w-title w-muted">Nothing booked</span>
+							<span class="{w.title} text-(--w-muted)">Nothing booked</span>
 						{/if}
 					</div>
-					<div class="w-col gap">
+					<div class={w.side}>
 						{@render stat(
 							'Outstanding',
 							m.outstanding,
@@ -228,21 +298,21 @@
 				</div>
 			{:else}
 				{@render label(data.site.title)}
-				<div class="w-gap"></div>
+				<div class="h-[calc(6*var(--u))]"></div>
 				{@render label('Coming up', 'highlight')}
-				<div class="w-list">
+				<div class={w.list}>
 					{#each data.jobs.slice(0, 3) as j (j.url)}{@render jobRow(j)}{:else}
-						<span class="w-serif w-title w-muted">Nothing booked</span>
+						<span class="{w.title} text-(--w-muted)">Nothing booked</span>
 					{/each}
 				</div>
 				{@render hairline()}
-				<div class="w-row spread">
+				<div class={w.spread}>
 					{@render stat('Outstanding', m.outstanding, 18)}
 					{@render stat('Overdue', m.overdue, 18, '', m.overdueCount ? 'danger' : 'text')}
 					{@render stat('This month', m.paidThisMonth, 18)}
 				</div>
 				{@render hairline()}
-				<div class="w-row spread">
+				<div class={w.spread}>
 					{@render stat('Views this week', String(a.views), 18, change(a.views, a.previousViews))}
 					{@render stat('Downloads', String(a.downloads), 18)}
 					{@render stat('To do', String(t.count), 18, '', t.count ? 'highlight' : 'text')}
@@ -252,37 +322,37 @@
 			{#if family === 'small'}
 				{@render label(job ? job.when : 'Coming up', 'highlight')}
 				{#if job}
-					<span class="w-serif w-title clamp-3">{job.title}</span>
-					<span class="w-small">{jobWhen(job)}</span>
-					{#if job.location}<span class="w-small w-subtle">{job.location}</span>{/if}
-					<div class="w-fill"></div>
-					{#if data.jobs[1]}<span class="w-note">Then {data.jobs[1].day}</span>{/if}
+					<span class="{w.title} line-clamp-3">{job.title}</span>
+					<span class={w.small}>{jobWhen(job)}</span>
+					{#if job.location}<span class={w.smallSubtle}>{job.location}</span>{/if}
+					<div class="flex-1"></div>
+					{#if data.jobs[1]}<span class={w.note}>Then {data.jobs[1].day}</span>{/if}
 				{:else}
-					<span class="w-serif w-title w-muted">Nothing booked</span>
+					<span class="{w.title} text-(--w-muted)">Nothing booked</span>
 				{/if}
 			{:else}
 				{@render label('Coming up', 'highlight')}
-				<div class="w-list">
+				<div class={w.list}>
 					{#each data.jobs.slice(0, family === 'medium' ? 3 : 7) as j (j.url)}{@render jobRow(
 							j
 						)}{:else}
-						<span class="w-serif w-title w-muted">Nothing booked</span>
+						<span class="{w.title} text-(--w-muted)">Nothing booked</span>
 					{/each}
 				</div>
 			{/if}
 		{:else if kind === 'money'}
 			{#if family === 'small'}
 				{@render label('Outstanding')}
-				<span class="w-serif" style="font-size: calc(26 * var(--u))">{m.outstanding}</span>
-				<span class="w-small">{plural(m.unpaidCount, 'unpaid invoice')}</span>
-				<div class="w-fill"></div>
+				<span class={w.serif} style="font-size: calc(26 * var(--u))">{m.outstanding}</span>
+				<span class={w.small}>{plural(m.unpaidCount, 'unpaid invoice')}</span>
+				<div class="flex-1"></div>
 				{#if m.overdueCount}
 					{@render stat('Overdue', m.overdue, 16, '', 'danger')}
 				{:else}
 					{@render stat('This month', m.paidThisMonth, 16)}
 				{/if}
 			{:else}
-				<div class="w-row spread">
+				<div class={w.spread}>
 					{@render stat('Outstanding', m.outstanding, 22, plural(m.unpaidCount, 'invoice'))}
 					{@render stat(
 						'Overdue',
@@ -292,7 +362,7 @@
 						m.overdueCount ? 'danger' : 'text'
 					)}
 				</div>
-				<div class="w-row spread">
+				<div class={w.spread}>
 					{@render stat('Paid this month', m.paidThisMonth, 16)}
 					{@render stat(`Paid ${m.taxYear}`, m.paidThisTaxYear, 16)}
 				</div>
@@ -302,7 +372,7 @@
 						overdueTasks.length ? 'Overdue invoices' : 'Nothing overdue',
 						overdueTasks.length ? 'danger' : 'muted'
 					)}
-					<div class="w-list">
+					<div class={w.list}>
 						{#each overdueTasks.slice(0, 6) as task (task.url)}{@render taskRow(task)}{/each}
 					</div>
 				{/if}
@@ -310,13 +380,13 @@
 		{:else if kind === 'activity'}
 			{#if family === 'small'}
 				{@render label('This week')}
-				<span class="w-serif" style="font-size: calc(30 * var(--u))">{a.views}</span>
-				<span class="w-small">{a.views === 1 ? 'view' : 'views'}</span>
-				<div class="w-fill"></div>
-				<span class="w-strong">{plural(a.downloads, 'download')}</span>
-				<span class="w-note">{change(a.views, a.previousViews)}</span>
+				<span class={w.serif} style="font-size: calc(30 * var(--u))">{a.views}</span>
+				<span class={w.small}>{a.views === 1 ? 'view' : 'views'}</span>
+				<div class="flex-1"></div>
+				<span class={w.strong}>{plural(a.downloads, 'download')}</span>
+				<span class={w.note}>{change(a.views, a.previousViews)}</span>
 			{:else}
-				<div class="w-row">
+				<div class={w.row}>
 					{@render stat('Views this week', String(a.views), 24, change(a.views, a.previousViews))}
 					{@render stat(
 						'Downloads',
@@ -330,35 +400,37 @@
 					{@render label('Last 14 days · downloads highlighted', 'subtle')}
 					{@render hairline()}
 					{@render label('Most visited this week')}
-					<div class="w-list tight">
+					<div class={w.listTight}>
 						{#each a.top.slice(0, 5) as album (album.title)}
-							<div class="w-task">
-								<span class="w-strong">{album.title}</span>
-								<span class="w-small w-right">{album.views} views · {album.downloads} dl</span>
+							<div class={w.task}>
+								<span class={w.strong}>{album.title}</span>
+								<span class="{w.small} ml-auto flex-none">
+									{album.views} views · {album.downloads} dl
+								</span>
 							</div>
 						{:else}
-							<span class="w-small">No visits yet</span>
+							<span class={w.small}>No visits yet</span>
 						{/each}
 					</div>
 				{/if}
 			{/if}
 		{:else if family === 'small'}
 			{@render label('To do', t.count ? 'highlight' : 'muted')}
-			<span class="w-serif" style="font-size: calc({t.count ? 30 : 16} * var(--u))">
+			<span class={w.serif} style="font-size: calc({t.count ? 30 : 16} * var(--u))">
 				{t.count || 'All caught up'}
 			</span>
-			<div class="w-fill"></div>
+			<div class="flex-1"></div>
 			{#each t.tasks.slice(0, 2) as task (task.url)}
-				<span class="w-strong">{task.label}</span>
-				<span class="w-note">{task.detail}</span>
+				<span class={w.strong}>{task.label}</span>
+				<span class={w.note}>{task.detail}</span>
 			{/each}
 		{:else}
-			<div class="w-row spread">
+			<div class={w.spread}>
 				{@render label('To do', t.count ? 'highlight' : 'muted')}
 				{#if t.count}{@render label(plural(t.count, 'thing'))}{/if}
 			</div>
-			{#if !t.count}<span class="w-serif w-title w-muted">All caught up</span>{/if}
-			<div class="w-list">
+			{#if !t.count}<span class="{w.title} text-(--w-muted)">All caught up</span>{/if}
+			<div class={w.list}>
 				{#each t.tasks.slice(0, family === 'medium' ? 4 : 10) as task (task.url)}{@render taskRow(
 						task
 					)}{/each}
@@ -366,316 +438,3 @@
 		{/if}
 	</div>
 {/if}
-
-<style>
-	/* Sizes are iPhone points times --u, which shrinks on narrow screens so a large widget fits. */
-	.widget,
-	.lock {
-		--u: 1px;
-		flex: none;
-		overflow: hidden;
-		font-family: -apple-system, system-ui, sans-serif;
-	}
-
-	@media (max-width: 420px) {
-		.widget,
-		.lock {
-			--u: 0.84px;
-		}
-	}
-
-	.widget {
-		display: flex;
-		flex-direction: column;
-		gap: calc(3 * var(--u));
-		padding: calc(14 * var(--u)) calc(15 * var(--u)) calc(12 * var(--u));
-		background: var(--w-bg);
-		color: var(--w-text);
-		/* The system rounds widgets; a hairline marks a background that matches the page. */
-		border-radius: calc(22 * var(--u));
-		box-shadow: inset 0 0 0 1px var(--w-border);
-	}
-
-	.small {
-		width: calc(158 * var(--u));
-		height: calc(158 * var(--u));
-	}
-
-	.medium {
-		width: calc(338 * var(--u));
-		height: calc(158 * var(--u));
-	}
-
-	.large {
-		width: calc(338 * var(--u));
-		height: calc(354 * var(--u));
-	}
-
-	.w-label {
-		font-size: calc(9 * var(--u));
-		font-weight: 500;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.w-serif {
-		font-family: Georgia, 'Times New Roman', serif;
-		font-weight: 400;
-		line-height: 1.1;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.w-title {
-		font-size: calc(16 * var(--u));
-		white-space: normal;
-	}
-
-	.clamp-2,
-	.clamp-3 {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-	}
-
-	.clamp-3 {
-		-webkit-line-clamp: 3;
-		line-clamp: 3;
-	}
-
-	.w-small,
-	.w-strong,
-	.w-note {
-		font-size: calc(11 * var(--u));
-		color: var(--w-muted);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		line-height: 1.3;
-	}
-
-	.w-strong {
-		font-size: calc(12 * var(--u));
-		font-weight: 500;
-		color: var(--w-text);
-	}
-
-	.w-note {
-		font-size: calc(10 * var(--u));
-		color: var(--w-subtle);
-	}
-
-	.w-subtle,
-	.w-muted {
-		color: var(--w-subtle);
-	}
-
-	.w-muted {
-		color: var(--w-muted);
-	}
-
-	.w-fill {
-		flex: 1;
-	}
-
-	.w-gap {
-		height: calc(6 * var(--u));
-	}
-
-	.w-row {
-		display: flex;
-		gap: calc(14 * var(--u));
-		min-width: 0;
-	}
-
-	.w-row.spread {
-		justify-content: space-between;
-		align-items: flex-start;
-		margin-block: calc(4 * var(--u));
-	}
-
-	.w-col {
-		display: flex;
-		flex-direction: column;
-		gap: calc(3 * var(--u));
-		min-width: 0;
-	}
-
-	.w-col.grow {
-		flex: 1;
-	}
-
-	.w-col.gap {
-		gap: calc(8 * var(--u));
-		flex: none;
-		max-width: 45%;
-	}
-
-	.w-stat {
-		display: flex;
-		flex-direction: column;
-		gap: calc(2 * var(--u));
-		min-width: 0;
-	}
-
-	.w-stat .w-note {
-		font-size: calc(10 * var(--u));
-	}
-
-	.w-list {
-		display: flex;
-		flex-direction: column;
-		gap: calc(8 * var(--u));
-		margin-top: calc(5 * var(--u));
-		min-width: 0;
-	}
-
-	.w-list.tight {
-		gap: calc(6 * var(--u));
-	}
-
-	.w-job {
-		display: flex;
-		align-items: center;
-		gap: calc(10 * var(--u));
-		min-width: 0;
-	}
-
-	.w-date {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: calc(34 * var(--u));
-		flex: none;
-	}
-
-	.w-date .w-serif {
-		font-size: calc(18 * var(--u));
-	}
-
-	.w-weekday {
-		font-size: calc(8 * var(--u));
-		font-weight: 500;
-		text-transform: uppercase;
-		color: var(--w-muted);
-	}
-
-	.w-job-info {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-	}
-
-	.w-job-info .w-strong {
-		font-size: calc(13 * var(--u));
-	}
-
-	.w-task {
-		display: flex;
-		align-items: center;
-		gap: calc(8 * var(--u));
-		min-width: 0;
-	}
-
-	.w-dot {
-		width: calc(6 * var(--u));
-		height: calc(6 * var(--u));
-		border-radius: 50%;
-		flex: none;
-	}
-
-	.w-right {
-		margin-left: auto;
-		flex: none;
-	}
-
-	.w-hairline {
-		height: 1px;
-		background: var(--w-border);
-		margin-block: calc(8 * var(--u));
-		flex: none;
-	}
-
-	.w-chart {
-		display: flex;
-		align-items: stretch;
-		gap: calc(3 * var(--u));
-		margin-block: calc(8 * var(--u)) calc(4 * var(--u));
-		flex: none;
-	}
-
-	.w-bar {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		justify-content: flex-end;
-	}
-
-	/* Lock Screen widgets: the system tints them, here white on a photo-dark background. */
-	.lock {
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		color: #fff;
-		background: linear-gradient(135deg, #3a4a5c, #1f2a36);
-		padding: calc(8 * var(--u)) calc(12 * var(--u));
-		border-radius: calc(14 * var(--u));
-		font-size: calc(12 * var(--u));
-		line-height: 1.25;
-	}
-
-	.lock span {
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.lock.rectangular {
-		width: calc(172 * var(--u));
-		height: calc(76 * var(--u));
-	}
-
-	.lock .first {
-		font-weight: 700;
-	}
-
-	.lock .big {
-		font-family: Georgia, serif;
-		font-size: calc(18 * var(--u));
-	}
-
-	.lock.circular {
-		width: calc(76 * var(--u));
-		height: calc(76 * var(--u));
-		align-items: center;
-		border-radius: 50%;
-		padding: 0;
-	}
-
-	.lock.circular .w-serif {
-		font-size: calc(20 * var(--u));
-	}
-
-	.lock.circular .w-serif.long {
-		font-size: calc(13 * var(--u));
-	}
-
-	.lock .caption {
-		font-size: calc(7 * var(--u));
-		font-weight: 500;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-	}
-
-	.lock.inline {
-		width: calc(240 * var(--u));
-		height: auto;
-		padding: calc(6 * var(--u)) calc(12 * var(--u));
-		border-radius: calc(8 * var(--u));
-	}
-</style>
