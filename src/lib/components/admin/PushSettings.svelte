@@ -115,11 +115,13 @@
 	}
 </script>
 
-<div class="push">
+<div class="grid gap-4">
 	{#if support === 'needs-install'}
-		<div class="install">
+		<div
+			class="grid gap-[0.6rem] rounded-md border bg-surface px-5 py-4 text-[0.88rem] [&_svg]:align-[-2px]"
+		>
 			<p>On an iPhone or iPad, notifications only work from the Home Screen app.</p>
-			<ol>
+			<ol class="m-0 grid gap-[0.35rem] pl-[1.2rem] text-muted-foreground">
 				<li>
 					Tap <Share size={14} strokeWidth={1.5} aria-label="Share" /> Share in Safari, then
 					<strong>Add to Home Screen</strong>.
@@ -131,7 +133,7 @@
 	{:else if support === 'unsupported'}
 		<p class="hint">This browser can’t receive push notifications.</p>
 	{:else if support === 'supported'}
-		<div class="actions">
+		<div class="flex flex-wrap gap-2">
 			{#if thisDevice}
 				<Button type="button" onclick={disable} disabled={busy} variant="secondary" size="sm">
 					<BellOff size={14} strokeWidth={1.5} /> Turn Off on This Device
@@ -150,7 +152,7 @@
 	{/if}
 
 	{#if devices.length}
-		<div class="devices">
+		<div class="rounded-md border">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -166,7 +168,11 @@
 						<Table.Row>
 							<Table.Cell>
 								{device.name}
-								{#if device.endpoint === endpoint}<span class="this">This device</span>{/if}
+								{#if device.endpoint === endpoint}<span
+										class="ml-2 text-[0.6875rem] tracking-[0.15em] text-highlight uppercase"
+									>
+										This device
+									</span>{/if}
 							</Table.Cell>
 							<Table.Cell class="text-[0.82rem] whitespace-nowrap text-muted-foreground">
 								{formatDateTime(device.createdAt)}
@@ -190,55 +196,3 @@
 		</div>
 	{/if}
 </div>
-
-<style>
-	.push {
-		display: grid;
-		gap: 1rem;
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-
-	.install {
-		display: grid;
-		gap: 0.6rem;
-		padding: 1rem 1.25rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--surface);
-		font-size: 0.88rem;
-	}
-
-	.install p {
-		margin: 0;
-	}
-
-	.install ol {
-		margin: 0;
-		padding-left: 1.2rem;
-		display: grid;
-		gap: 0.35rem;
-		color: var(--text-muted);
-	}
-
-	.install :global(svg) {
-		vertical-align: -2px;
-	}
-
-	.devices {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.this {
-		margin-left: 0.5rem;
-		font-size: 0.6875rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		color: var(--highlight, var(--text));
-	}
-</style>

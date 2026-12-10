@@ -9,29 +9,13 @@
 	}: { copyright: string; title: string; isAdmin?: boolean } = $props();
 </script>
 
-<footer class="footer">
-	<div class="inner container">
+<footer class="mt-[clamp(4rem,10vw,8rem)] border-t">
+	<div
+		class="container flex flex-wrap items-center justify-between gap-4 py-9 text-[0.8rem] text-muted-foreground"
+	>
 		<p>{copyrightText(copyright, title)}</p>
 		<Button href={isAdmin ? '/admin' : '/admin/login'} variant="link" class="text-[0.6875rem]">
 			{isAdmin ? 'Dashboard' : 'Admin'}
 		</Button>
 	</div>
 </footer>
-
-<style>
-	.footer {
-		border-top: 1px solid var(--border);
-		margin-top: clamp(4rem, 10vw, 8rem);
-	}
-
-	.inner {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding-block: 2.25rem;
-		font-size: 0.8rem;
-		color: var(--text-muted);
-	}
-</style>

@@ -101,7 +101,7 @@
 <form
 	method="POST"
 	{action}
-	class="album-form"
+	class="grid gap-10"
 	use:enhance={() => {
 		saving = true;
 		return async ({ result, update }) => {
@@ -119,8 +119,8 @@
 		};
 	}}
 >
-	<section class="group">
-		<h3>Album information</h3>
+	<section class="grid gap-[1.4rem]">
+		<h3 class="border-b pb-3 text-[1.35rem]">Album information</h3>
 		<Field.Field>
 			<Field.Label for="title">Title</Field.Label>
 			<Input
@@ -153,7 +153,9 @@
 				/>
 			</InputGroup.Root>
 			<Field.Description>
-				Album URL: <span class="url">{origin}/{effectiveSlug || '…'}</span>
+				Album URL: <span class="break-all text-muted-foreground">
+					{origin}/{effectiveSlug || '…'}
+				</span>
 			</Field.Description>
 		</Field.Field>
 
@@ -177,9 +179,9 @@
 		{/if}
 	</section>
 
-	<section class="group">
-		<h3>Visibility</h3>
-		<div class="toggles">
+	<section class="grid gap-[1.4rem]">
+		<h3 class="border-b pb-3 text-[1.35rem]">Visibility</h3>
+		<div class="grid gap-[1.1rem]">
 			<Toggle
 				name="is_public"
 				label="Public"
@@ -195,9 +197,9 @@
 		</div>
 	</section>
 
-	<section class="group">
-		<h3>Access</h3>
-		<div class="toggles">
+	<section class="grid gap-[1.4rem]">
+		<h3 class="border-b pb-3 text-[1.35rem]">Access</h3>
+		<div class="grid gap-[1.1rem]">
 			<Toggle
 				name="password_enabled"
 				label="Password protection"
@@ -225,7 +227,7 @@
 		{#if mode === 'edit'}
 			<Field.Field class="max-w-[420px]">
 				<Field.Label for="expires">Expires</Field.Label>
-				<div class="inline">
+				<div class="flex items-center gap-4">
 					<Input id="expires" type="datetime-local" bind:value={expiresLocal} />
 					{#if expiresLocal}
 						<Button type="button" onclick={() => (expiresLocal = '')} variant="link">Clear</Button>
@@ -239,8 +241,8 @@
 		{/if}
 	</section>
 
-	<section class="group">
-		<h3>Appearance</h3>
+	<section class="grid gap-[1.4rem]">
+		<h3 class="border-b pb-3 text-[1.35rem]">Appearance</h3>
 		<Field.Field>
 			<span class="label">Theme</span>
 			<ThemePicker
@@ -268,14 +270,25 @@
 
 		<Field.Field>
 			<span class="label">Gallery layout</span>
-			<div class="options two">
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
 				{#each layouts as option (option.value)}
-					<label class="option" class:checked={layout === option.value}>
-						<input type="radio" name="layout" value={option.value} bind:group={layout} />
+					<label
+						class={[
+							'flex cursor-pointer items-center gap-[0.85rem] rounded-md border bg-card px-4 py-[0.9rem] transition-[border-color] duration-200',
+							layout === option.value ? 'border-foreground' : 'hover:border-border-strong'
+						]}
+					>
+						<input
+							class="pointer-events-none absolute opacity-0"
+							type="radio"
+							name="layout"
+							value={option.value}
+							bind:group={layout}
+						/>
 						<option.icon size={18} strokeWidth={1.4} />
-						<span>
-							<strong>{option.label}</strong>
-							<small>{option.hint}</small>
+						<span class="grid">
+							<strong class="text-[0.92rem] font-medium">{option.label}</strong>
+							<small class="text-[0.78rem] text-subtle">{option.hint}</small>
 						</span>
 					</label>
 				{/each}
@@ -292,7 +305,7 @@
 			/>
 		</Field.Field>
 
-		<div class="toggles">
+		<div class="grid gap-[1.1rem]">
 			<Toggle
 				name="sections_collapsed"
 				label="Start sections collapsed"
@@ -306,102 +319,12 @@
 		<Alert.Root role="alert" variant="destructive">{error}</Alert.Root>
 	{/if}
 
-	<div class="submit">
+	<div
+		class="sticky bottom-0 flex justify-end bg-linear-to-t from-background from-70% to-transparent py-4"
+	>
 		<Button type="submit" disabled={saving} variant="default">
 			{#if saving}<span class="spinner"></span>{/if}
 			{mode === 'create' ? 'Create Album' : 'Save Changes'}
 		</Button>
 	</div>
 </form>
-
-<style>
-	.album-form {
-		display: grid;
-		gap: 2.5rem;
-	}
-
-	.group {
-		display: grid;
-		gap: 1.4rem;
-	}
-
-	.group h3 {
-		font-size: 1.35rem;
-		padding-bottom: 0.75rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.url {
-		color: var(--text-muted);
-		word-break: break-all;
-	}
-
-	.toggles {
-		display: grid;
-		gap: 1.1rem;
-	}
-
-	.inline {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-	}
-
-	.options {
-		display: grid;
-		gap: 0.75rem;
-	}
-
-	.options.two {
-		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-	}
-
-	.option {
-		display: flex;
-		align-items: center;
-		gap: 0.85rem;
-		padding: 0.9rem 1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-		cursor: pointer;
-		transition: border-color 0.2s;
-	}
-
-	.option:hover {
-		border-color: var(--border-strong);
-	}
-
-	.option.checked {
-		border-color: var(--text);
-	}
-
-	.option input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
-	}
-
-	.option span {
-		display: grid;
-	}
-
-	.option strong {
-		font-weight: 500;
-		font-size: 0.92rem;
-	}
-
-	.option small {
-		font-size: 0.78rem;
-		color: var(--text-subtle);
-	}
-
-	.submit {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		justify-content: flex-end;
-		padding-block: 1rem;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-</style>

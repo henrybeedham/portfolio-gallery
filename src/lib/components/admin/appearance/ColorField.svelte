@@ -30,16 +30,23 @@
 	}
 </script>
 
-<div class="color-field">
+<div
+	class="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,11.5rem)_auto] items-center gap-3 max-[480px]:grid-cols-[auto_minmax(0,1fr)_auto]"
+>
 	<label
-		class="swatch"
+		class="relative size-[30px] cursor-pointer overflow-hidden rounded-sm border border-border-strong [background:linear-gradient(var(--c),var(--c)),repeating-conic-gradient(var(--surface-strong)_0%_25%,var(--bg-elevated)_0%_50%)_50%/10px_10px]"
 		style:--c={valid ? shown : 'transparent'}
 		title="Pick {label.toLowerCase()}"
 	>
-		<input type="color" value={toHex(shown)} oninput={(e) => picked(e.currentTarget.value)} />
+		<input
+			class="absolute inset-0 size-full cursor-pointer opacity-0"
+			type="color"
+			value={toHex(shown)}
+			oninput={(e) => picked(e.currentTarget.value)}
+		/>
 		<span class="visually-hidden">Pick {label}</span>
 	</label>
-	<label class="name" for={id}>{label}</label>
+	<label class="text-[0.86rem] text-muted-foreground" for={id}>{label}</label>
 	<Input
 		{id}
 		{value}
@@ -64,47 +71,3 @@
 		</Button>
 	{/if}
 </div>
-
-<style>
-	.color-field {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) minmax(0, 11.5rem) auto;
-		align-items: center;
-		gap: 0.75rem;
-	}
-
-	.swatch {
-		position: relative;
-		width: 30px;
-		height: 30px;
-		border: 1px solid var(--border-strong);
-		border-radius: var(--radius-sm);
-		/* A checkerboard under the colour, so transparency shows. */
-		background:
-			linear-gradient(var(--c), var(--c)),
-			repeating-conic-gradient(var(--surface-strong) 0% 25%, var(--bg-elevated) 0% 50%) 50% / 10px
-				10px;
-		cursor: pointer;
-		overflow: hidden;
-	}
-
-	.swatch input {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		opacity: 0;
-		cursor: pointer;
-	}
-
-	.name {
-		font-size: 0.86rem;
-		color: var(--text-muted);
-	}
-
-	@media (max-width: 480px) {
-		.color-field {
-			grid-template-columns: auto minmax(0, 1fr) auto;
-		}
-	}
-</style>

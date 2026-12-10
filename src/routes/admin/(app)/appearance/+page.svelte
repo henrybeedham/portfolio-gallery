@@ -283,16 +283,16 @@
 	<title>Appearance — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Configuration</p>
-		<h1>Appearance</h1>
+		<h1 class="mt-2 text-page-title">Appearance</h1>
 	</div>
 </header>
 
-<div class="sections">
-	<section class="section">
-		<div class="section-head">
+<div class="grid max-w-[980px] grid-cols-1 gap-12">
+	<section class="grid grid-cols-1 gap-5">
+		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Colour scheme</h2>
 			<p class="hint">
 				How visitors see the site. System follows each visitor’s device, switching with its light or
@@ -307,8 +307,10 @@
 		/>
 	</section>
 
-	<section class="section">
-		<div class="section-head row">
+	<section class="grid grid-cols-1 gap-5">
+		<div
+			class="flex flex-wrap items-end justify-between gap-4 [&_h2]:text-[1.6rem] [&>div:first-child]:grid [&>div:first-child]:gap-[0.35rem]"
+		>
 			<div>
 				<h2>Themes</h2>
 				<p class="hint">
@@ -316,7 +318,7 @@
 					Appearance.
 				</p>
 			</div>
-			<div class="head-actions">
+			<div class="flex flex-wrap gap-2">
 				<Button href="/admin/appearance/themes/new" variant="secondary" size="sm">
 					<Plus size={13} /> Create Theme
 				</Button>
@@ -344,7 +346,7 @@
 		</div>
 
 		{#if notes.length}
-			<ul class="alert alert-error notes">
+			<ul class="m-0 grid gap-1 pl-8">
 				{#each notes as note, i (i)}<li>{note}</li>{/each}
 			</ul>
 		{/if}
@@ -372,18 +374,22 @@
 		</p>
 	</section>
 
-	<section class="section">
-		<div class="section-head">
+	<section class="grid grid-cols-1 gap-5">
+		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Interface</h2>
 			<p class="hint">These apply to every theme, on the public site and here.</p>
 		</div>
-		<div class="rows">
-			<div class="setting">
-				<div class="setting-text">
-					<span class="setting-title">Contrast</span>
+		<div class="rounded-md border bg-card">
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<span class="text-[0.95rem] text-foreground">Contrast</span>
 					<span class="hint">How far muted text and lines stand out from the background.</span>
 				</div>
-				<div class="setting-control slider">
+				<div
+					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
+				>
 					<output>{contrast ?? a.contrast}%</output>
 					<RangeSlider
 						min={50}
@@ -396,12 +402,16 @@
 					/>
 				</div>
 			</div>
-			<div class="setting">
-				<div class="setting-text">
-					<span class="setting-title">Corner rounding</span>
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<span class="text-[0.95rem] text-foreground">Corner rounding</span>
 					<span class="hint"> For buttons, fields, panels, the admin sidebar and photos. </span>
 				</div>
-				<div class="setting-control slider">
+				<div
+					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
+				>
 					<output>{radius ?? a.radius} px</output>
 					<RangeSlider
 						min={0}
@@ -414,15 +424,19 @@
 					/>
 				</div>
 			</div>
-			<div class="setting">
-				<div class="setting-text">
-					<span class="setting-title">Glass opacity</span>
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<span class="text-[0.95rem] text-foreground">Glass opacity</span>
 					<span class="hint">
 						Higher values make the header, toolbars, menus and dialogs more solid. Devices set to
 						reduce transparency always get solid ones.
 					</span>
 				</div>
-				<div class="setting-control slider">
+				<div
+					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
+				>
 					<output>{glass ?? a.glass}%</output>
 					<RangeSlider
 						min={0}
@@ -435,12 +449,14 @@
 					/>
 				</div>
 			</div>
-			<div class="setting">
-				<div class="setting-text">
-					<label class="setting-title" for="textSize">Text size</label>
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<label class="text-[0.95rem] text-foreground" for="textSize">Text size</label>
 					<span class="hint">Everything sized with the text scales with it.</span>
 				</div>
-				<div class="setting-control">
+				<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 					<NativeSelect
 						id="textSize"
 						value={String(a.textSize)}
@@ -452,12 +468,14 @@
 					</NativeSelect>
 				</div>
 			</div>
-			<div class="setting">
-				<div class="setting-text">
-					<label class="setting-title" for="density">Page spacing</label>
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<label class="text-[0.95rem] text-foreground" for="density">Page spacing</label>
 					<span class="hint">The margins around pages.</span>
 				</div>
-				<div class="setting-control">
+				<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 					<NativeSelect
 						id="density"
 						value={a.density}
@@ -469,16 +487,25 @@
 					</NativeSelect>
 				</div>
 			</div>
-			<div class="setting">
-				<div class="setting-text">
-					<span class="setting-title">Space between photos</span>
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<span class="text-[0.95rem] text-foreground">Space between photos</span>
 					<span class="hint">The gap between photos in every gallery and on the homepage.</span>
 					<!-- A strip of photo-shaped tiles, to see the spacing as it changes. -->
-					<span class="gap-preview" aria-hidden="true">
-						{#each [0, 1, 2, 3, 4, 5] as i (i)}<span></span>{/each}
+					<span
+						class="mt-[0.6rem] grid max-w-[300px] grid-cols-6 gap-(--photo-gap)"
+						aria-hidden="true"
+					>
+						{#each [0, 1, 2, 3, 4, 5] as i (i)}<span
+								class="aspect-[3/2] rounded-(--photo-radius) border bg-placeholder"
+							></span>{/each}
 					</span>
 				</div>
-				<div class="setting-control slider">
+				<div
+					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
+				>
 					<output>{photoGap ?? a.photoGap} px</output>
 					<RangeSlider
 						min={0}
@@ -494,13 +521,15 @@
 		</div>
 	</section>
 
-	<section class="section">
-		<div class="section-head row">
+	<section class="grid grid-cols-1 gap-5">
+		<div
+			class="flex flex-wrap items-end justify-between gap-4 [&_h2]:text-[1.6rem] [&>div:first-child]:grid [&>div:first-child]:gap-[0.35rem]"
+		>
 			<div>
 				<h2>Typography</h2>
 				<p class="hint">Self-hosted, so visitors’ browsers never contact a font service.</p>
 			</div>
-			<div class="head-actions">
+			<div class="flex flex-wrap gap-2">
 				<input
 					bind:this={fontInput}
 					type="file"
@@ -523,15 +552,17 @@
 				</Button>
 			</div>
 		</div>
-		<div class="rows">
+		<div class="rounded-md border bg-card">
 			{#each [{ key: 'headingFont', label: 'Headings', hint: 'Titles, the hero and big numbers.' }, { key: 'bodyFont', label: 'Text', hint: 'Everything else: paragraphs, labels and buttons.' }] as role (role.key)}
 				{@const value = a[role.key as 'headingFont' | 'bodyFont']}
-				<div class="setting">
-					<div class="setting-text">
-						<label class="setting-title" for={role.key}>{role.label}</label>
+				<div
+					class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+				>
+					<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+						<label class="text-[0.95rem] text-foreground" for={role.key}>{role.label}</label>
 						<span class="hint">{role.hint}</span>
 					</div>
-					<div class="setting-control">
+					<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 						<NativeSelect
 							id={role.key}
 							{value}
@@ -558,9 +589,11 @@
 					</div>
 				</div>
 			{/each}
-			<div class="specimen">
-				<p class="specimen-heading">Light, stillness and <em>the moments in between</em></p>
-				<p class="specimen-text">
+			<div class="grid gap-[0.6rem] p-[1.4rem]">
+				<p class="font-serif text-[clamp(1.6rem,3.4vw,2.3rem)] leading-[1.1] text-foreground">
+					Light, stillness and <em>the moments in between</em>
+				</p>
+				<p class="max-w-[62ch] text-muted-foreground">
 					Documentary and portrait photography for people, places and the quiet stories worth
 					keeping. <strong>Every gallery is delivered privately.</strong>
 				</p>
@@ -568,12 +601,12 @@
 		</div>
 
 		{#if uploadedFonts.length}
-			<ul class="fonts">
+			<ul class="m-0 list-none rounded-md border p-0">
 				{#each uploadedFonts as font (font.id)}
-					<li>
-						<div class="font-info">
-							<span class="font-name">{font.name}</span>
-							<span class="ui-sub">
+					<li class="flex items-center gap-[0.9rem] border-b px-3 py-[0.6rem] last:border-b-0">
+						<div class="grid min-w-0 flex-1">
+							<span class="text-[0.9rem]">{font.name}</span>
+							<span class="block text-[0.78rem] leading-normal text-subtle">
 								{font.files
 									.map((f) => `${f.weight}${f.style === 'italic' ? ' italic' : ''} ${f.format}`)
 									.join(' · ')}
@@ -609,20 +642,22 @@
 		</p>
 	</section>
 
-	<section class="section">
-		<div class="section-head">
+	<section class="grid grid-cols-1 gap-5">
+		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Admin</h2>
 			<p class="hint">
 				This dashboard can look different from the public site. Fonts and the interface settings
 				above are shared.
 			</p>
 		</div>
-		<div class="rows">
-			<div class="setting">
-				<div class="setting-text">
-					<label class="setting-title" for="adminTheme">Theme</label>
+		<div class="rounded-md border bg-card">
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<label class="text-[0.95rem] text-foreground" for="adminTheme">Theme</label>
 				</div>
-				<div class="setting-control">
+				<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 					<NativeSelect
 						id="adminTheme"
 						value={a.adminTheme}
@@ -635,11 +670,13 @@
 					</NativeSelect>
 				</div>
 			</div>
-			<div class="setting">
-				<div class="setting-text">
-					<span class="setting-title">Colour scheme</span>
+			<div
+				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
+			>
+				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
+					<span class="text-[0.95rem] text-foreground">Colour scheme</span>
 				</div>
-				<div class="setting-control">
+				<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 					<SchemePicker
 						name="adminScheme"
 						value={a.adminScheme}
@@ -653,174 +690,3 @@
 		</div>
 	</section>
 </div>
-
-<style>
-	.sections {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 3rem;
-		max-width: 980px;
-	}
-
-	.section {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.25rem;
-	}
-
-	.section-head {
-		display: grid;
-		gap: 0.35rem;
-	}
-
-	.section-head.row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		justify-content: space-between;
-		gap: 1rem;
-	}
-
-	.section-head.row > div:first-child {
-		display: grid;
-		gap: 0.35rem;
-	}
-
-	.section-head h2 {
-		font-size: 1.6rem;
-	}
-
-	.head-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-
-	.notes {
-		margin: 0;
-		padding-left: 2rem;
-		display: grid;
-		gap: 0.25rem;
-	}
-
-	.rows {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	.setting {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem 2rem;
-		padding: 1.1rem 1.4rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.setting:last-child {
-		border-bottom: 0;
-	}
-
-	.setting-text {
-		display: grid;
-		gap: 0.2rem;
-		flex: 1 1 260px;
-	}
-
-	.setting-title {
-		font-size: 0.95rem;
-		color: var(--text);
-	}
-
-	.setting-control {
-		flex: 0 1 300px;
-		display: flex;
-		justify-content: flex-end;
-	}
-
-	.slider {
-		align-items: center;
-		gap: 0.9rem;
-	}
-
-	.slider output {
-		min-width: 3.6rem;
-		padding: 0.3rem 0.5rem;
-		text-align: center;
-		font-size: 0.82rem;
-		font-variant-numeric: tabular-nums;
-		background: var(--surface);
-		border-radius: var(--radius-sm);
-	}
-
-	.gap-preview {
-		display: grid;
-		grid-template-columns: repeat(6, 1fr);
-		gap: var(--photo-gap);
-		max-width: 300px;
-		margin-top: 0.6rem;
-	}
-
-	.gap-preview span {
-		aspect-ratio: 3 / 2;
-		background: var(--placeholder);
-		border: 1px solid var(--border);
-		border-radius: var(--photo-radius);
-	}
-
-	.specimen {
-		display: grid;
-		gap: 0.6rem;
-		padding: 1.4rem;
-	}
-
-	.specimen-heading {
-		font-family: var(--font-serif);
-		font-size: clamp(1.6rem, 3.4vw, 2.3rem);
-		line-height: 1.1;
-		color: var(--text);
-	}
-
-	.specimen-text {
-		max-width: 62ch;
-		color: var(--text-muted);
-	}
-
-	.fonts {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-
-	.fonts li {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-		padding: 0.6rem 0.75rem;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.fonts li:last-child {
-		border-bottom: 0;
-	}
-
-	.font-info {
-		display: grid;
-		flex: 1;
-		min-width: 0;
-	}
-
-	.font-name {
-		font-size: 0.9rem;
-	}
-
-	@media (max-width: 520px) {
-		.setting-control {
-			flex-basis: 100%;
-		}
-	}
-</style>

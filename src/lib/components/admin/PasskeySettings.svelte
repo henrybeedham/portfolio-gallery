@@ -76,16 +76,20 @@
 	}
 </script>
 
-<div class="passkeys">
+<div class="grid gap-4">
 	{#if supported === false}
 		<p class="hint">
 			This browser can’t add passkeys here. Passkeys need a secure (https) address and a recent
 			browser.
 		</p>
 	{:else if supported}
-		<div class="add">
+		<div
+			class="flex flex-wrap items-end gap-3 [&_[data-slot=button]]:min-h-11 [&_[data-slot=field]]:flex-[1_1_14rem]"
+		>
 			<Field.Field>
-				<Field.Label for="passkey-name">Name <span class="ui-optional">optional</span></Field.Label>
+				<Field.Label for="passkey-name">
+					Name <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">optional</span>
+				</Field.Label>
 				<Input
 					id="passkey-name"
 					bind:value={name}
@@ -107,7 +111,7 @@
 	{/if}
 
 	{#if passkeys.length}
-		<div class="list">
+		<div class="rounded-md border">
 			<Table.Root>
 				<Table.Header>
 					<Table.Row>
@@ -148,30 +152,3 @@
 		</div>
 	{/if}
 </div>
-
-<style>
-	.passkeys {
-		display: grid;
-		gap: 1rem;
-	}
-
-	.add {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 0.75rem;
-	}
-
-	.add :global([data-slot='field']) {
-		flex: 1 1 14rem;
-	}
-
-	.add :global([data-slot='button']) {
-		min-height: 44px;
-	}
-
-	.list {
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-	}
-</style>

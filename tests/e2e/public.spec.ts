@@ -51,7 +51,7 @@ test('an album opens in the viewer, steps through photos and closes', async ({
 	await expect(page.getByRole('heading', { name: title })).toBeVisible();
 	await expectNoHorizontalScroll(page);
 
-	const tiles = page.locator('a.tile');
+	const tiles = page.locator('a[href*="/photo/"]');
 	await expect(tiles).toHaveCount(3);
 	// Thumbnails really load.
 	await expect
