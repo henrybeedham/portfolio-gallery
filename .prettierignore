@@ -11,3 +11,10 @@ bun.lockb
 # Gallery data
 data
 import
+
+# Test output
+/test-results
+/playwright-report
+
+# Not Prettier-formatted (see AGENTS.md)
+DESIGN.md
