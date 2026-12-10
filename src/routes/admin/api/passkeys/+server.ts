@@ -15,16 +15,16 @@ export const POST: RequestHandler = async (event) => {
 	const name = typeof body?.name === 'string' ? body.name : '';
 	switch (body?.action) {
 		case 'options':
-			return Response.json(registrationOptions(event));
+			return Response.json(await registrationOptions(event));
 		case 'register':
 			try {
-				return Response.json(registerPasskey(event, body.response ?? {}, name));
+				return Response.json(await registerPasskey(event, body.response ?? {}, name));
 			} catch (problem) {
 				if (problem instanceof PasskeyError) error(400, problem.message);
 				throw problem;
 			}
 		case 'delete':
-			if (!deletePasskey(id)) error(404, 'That passkey no longer exists.');
+			if (!(await deletePasskey(id))) error(404, 'That passkey no longer exists.');
 			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');

@@ -201,7 +201,7 @@ type TokenResult =
 	{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; description: string };
 
 /** Exchanges an authorisation code for an access token (an 'mcp' API token). */
-export function exchangeCode(params: URLSearchParams): TokenResult {
+export async function exchangeCode(params: URLSearchParams): Promise<TokenResult> {
 	const fail = (error: string, description: string): TokenResult => ({
 		ok: false,
 		error,
@@ -237,7 +237,7 @@ export function exchangeCode(params: URLSearchParams): TokenResult {
 		month: 'short',
 		year: 'numeric'
 	});
-	const token = createApiToken(`${code.n} (connected ${date})`, 'mcp');
+	const token = await createApiToken(`${code.n} (connected ${date})`, 'mcp');
 	return {
 		ok: true,
 		body: { access_token: token, token_type: 'Bearer', scope: SCOPE }

@@ -1,4 +1,4 @@
-import { all, get, run, transaction } from './db.js';
+import { all, get, run, transaction, insert } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import { getSettings } from './settings.js';
 import type { AlbumCardData, ImageRef, Layout, Scheme, SortOrder } from '#lib/types.js';
@@ -105,23 +105,23 @@ const RESERVED_SLUGS = new Set([
 	'sitemap.xml'
 ]);
 
-export function validateSlug(slug: string, exceptId?: number): string | null {
+export async function validateSlug(slug: string, exceptId?: number): Promise<string | null> {
 	if (!slug) return 'A URL slug is required.';
 	if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))
 		return 'Use lowercase letters, numbers and single hyphens only.';
 	if (RESERVED_SLUGS.has(slug)) return `“${slug}” is reserved. Please choose another slug.`;
-	const existing = get<{ id: number }>('SELECT id FROM albums WHERE slug = ?', slug);
+	const existing = await get<{ id: number }>('SELECT id FROM albums WHERE slug = ?', slug);
 	if (existing && existing.id !== exceptId) return 'Another album already uses this slug.';
 	return null;
 }
 
-export function getAlbumById(id: number): Album | undefined {
-	const row = get<AlbumRow>('SELECT * FROM albums WHERE id = ?', id);
+export async function getAlbumById(id: number): Promise<Album | undefined> {
+	const row = await get<AlbumRow>('SELECT * FROM albums WHERE id = ?', id);
 	return row && mapAlbum(row);
 }
 
-export function getAlbumBySlug(slug: string): Album | undefined {
-	const row = get<AlbumRow>('SELECT * FROM albums WHERE slug = ?', slug);
+export async function getAlbumBySlug(slug: string): Promise<Album | undefined> {
+	const row = await get<AlbumRow>('SELECT * FROM albums WHERE slug = ?', slug);
 	return row && mapAlbum(row);
 }
 
@@ -145,9 +145,9 @@ export type AlbumInput = Pick<
 	| 'sectionsCollapsed'
 > & { passwordHash: string | null };
 
-export function createAlbum(input: AlbumInput): number {
-	return transaction(() => {
-		const result = run(
+export async function createAlbum(input: AlbumInput): Promise<number> {
+	return transaction(async () => {
+		const newId = await insert(
 			`INSERT INTO albums (title, slug, description, album_date, is_public, show_on_home,
 				password_hash, expires_at, theme, scheme, layout, sort_order, sections_collapsed)
 			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -165,16 +165,16 @@ export function createAlbum(input: AlbumInput): number {
 			input.sortOrder,
 			input.sectionsCollapsed
 		);
-		return result.lastInsertRowid;
+		return newId;
 	});
 }
 
-export function updateAlbum(id: number, input: AlbumInput) {
-	transaction(() => {
-		run(
+export async function updateAlbum(id: number, input: AlbumInput) {
+	await transaction(async () => {
+		await run(
 			`UPDATE albums SET title = ?, slug = ?, description = ?, album_date = ?, is_public = ?, show_on_home = ?,
 				password_hash = ?, expires_at = ?, theme = ?, scheme = ?, layout = ?,
-				sort_order = ?, sections_collapsed = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+				sort_order = ?, sections_collapsed = ?, updated_at = iso_now()
 			 WHERE id = ?`,
 			input.title,
 			input.slug,
@@ -191,42 +191,38 @@ export function updateAlbum(id: number, input: AlbumInput) {
 			input.sectionsCollapsed,
 			id
 		);
-		deliverJobsForAlbum(id);
+		await deliverJobsForAlbum(id);
 	});
 }
 
 /** Makes an album public or private on its own, as from the album page's status notes. */
-export function setAlbumPublic(id: number, isPublic: boolean) {
-	transaction(() => {
-		run(
-			`UPDATE albums SET is_public = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
-			isPublic,
-			id
-		);
-		deliverJobsForAlbum(id);
+export async function setAlbumPublic(id: number, isPublic: boolean) {
+	await transaction(async () => {
+		await run(`UPDATE albums SET is_public = ?, updated_at = iso_now() WHERE id = ?`, isPublic, id);
+		await deliverJobsForAlbum(id);
 	});
 }
 
 /** Changes just the title, as when a collection is renamed in Lightroom. The address stays. */
-export function renameAlbum(id: number, title: string) {
-	run(
-		`UPDATE albums SET title = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
-		title,
-		id
-	);
+export async function renameAlbum(id: number, title: string) {
+	await run(`UPDATE albums SET title = ?, updated_at = iso_now() WHERE id = ?`, title, id);
 }
 
 /** How many albums have chosen each theme (albums following the site's theme aren't counted). */
-export function albumThemeCounts(): Map<string, number> {
-	const rows = all<{ theme: string; n: number }>(
+export async function albumThemeCounts(): Promise<Map<string, number>> {
+	const rows = await all<{ theme: string; n: number }>(
 		'SELECT theme, COUNT(*) AS n FROM albums WHERE theme IS NOT NULL GROUP BY theme'
 	);
 	return new Map(rows.map((row) => [row.theme, row.n]));
 }
 
-export function setAlbumImage(id: number, field: 'cover' | 'background', photoId: number | null) {
+export async function setAlbumImage(
+	id: number,
+	field: 'cover' | 'background',
+	photoId: number | null
+) {
 	const column = field === 'cover' ? 'cover_photo_id' : 'background_photo_id';
-	run(`UPDATE albums SET ${column} = ? WHERE id = ?`, photoId, id);
+	await run(`UPDATE albums SET ${column} = ? WHERE id = ?`, photoId, id);
 }
 
 /** The explicit cover, or the earliest photo when none has been chosen. */
@@ -235,8 +231,8 @@ const EFFECTIVE_COVER = `COALESCE(
 	(SELECT p.id FROM photos p WHERE p.album_id = a.id ORDER BY COALESCE(p.taken_at, p.created_at), p.id LIMIT 1)
 )`;
 
-export function effectiveCoverId(albumId: number): number | null {
-	const row = get<{ cover: number | null }>(
+export async function effectiveCoverId(albumId: number): Promise<number | null> {
+	const row = await get<{ cover: number | null }>(
 		`SELECT ${EFFECTIVE_COVER} AS cover FROM albums a WHERE a.id = ?`,
 		albumId
 	);
@@ -297,9 +293,9 @@ function sortByDate(a: ListingRow, b: ListingRow) {
 }
 
 /** The albums listed on the homepage, newest first, leaving out the featured one shown above them. */
-export function listHomeAlbums(): AlbumCardData[] {
+export async function listHomeAlbums(): Promise<AlbumCardData[]> {
 	const featuredId = getSettings().featuredAlbumId;
-	const rows = all<ListingRow>(`${LISTING_SQL} WHERE a.is_public = 1 AND a.show_on_home = 1`);
+	const rows = await all<ListingRow>(`${LISTING_SQL} WHERE a.is_public = 1 AND a.show_on_home = 1`);
 	return (
 		rows
 			.filter((row) => !isExpired(row.expires_at) && row.id !== featuredId)
@@ -311,10 +307,10 @@ export function listHomeAlbums(): AlbumCardData[] {
 }
 
 /** The album chosen under Settings → Homepage, if it's public and hasn't expired. */
-export function getFeaturedAlbum(): Album | undefined {
+export async function getFeaturedAlbum(): Promise<Album | undefined> {
 	const id = getSettings().featuredAlbumId;
 	if (id === null) return undefined;
-	const row = get<AlbumRow>('SELECT * FROM albums WHERE id = ? AND is_public = 1', id);
+	const row = await get<AlbumRow>('SELECT * FROM albums WHERE id = ? AND is_public = 1', id);
 	if (!row || isExpired(row.expires_at)) return undefined;
 	return mapAlbum(row);
 }
@@ -332,13 +328,15 @@ export function isIndexable(
 }
 
 /** The albums search engines may index (`isIndexable`), for the sitemap. */
-export function listIndexableAlbums(): {
-	slug: string;
-	updatedAt: string;
-	coverKey: string | null;
-}[] {
+export async function listIndexableAlbums(): Promise<
+	{
+		slug: string;
+		updatedAt: string;
+		coverKey: string | null;
+	}[]
+> {
 	const featuredId = getSettings().featuredAlbumId ?? -1;
-	const rows = all<{
+	const rows = await all<{
 		slug: string;
 		updated_at: string;
 		expires_at: string | null;
@@ -356,19 +354,23 @@ export function listIndexableAlbums(): {
 }
 
 /** Albums that can be featured on the homepage (public ones), for the settings picker. */
-export function listFeaturableAlbums(): {
-	id: number;
-	title: string;
-	expired: boolean;
-	locked: boolean;
-}[] {
-	return all<{
+export async function listFeaturableAlbums(): Promise<
+	{
 		id: number;
 		title: string;
-		expires_at: string | null;
-		password_hash: string | null;
-	}>(
-		'SELECT id, title, expires_at, password_hash FROM albums WHERE is_public = 1 ORDER BY created_at DESC'
+		expired: boolean;
+		locked: boolean;
+	}[]
+> {
+	return (
+		await all<{
+			id: number;
+			title: string;
+			expires_at: string | null;
+			password_hash: string | null;
+		}>(
+			'SELECT id, title, expires_at, password_hash FROM albums WHERE is_public = 1 ORDER BY created_at DESC'
+		)
 	).map((row) => ({
 		id: row.id,
 		title: row.title,
@@ -390,9 +392,9 @@ interface AdminAlbumRow extends AlbumCardData {
 	albumDownloads: number;
 }
 
-export function listAdminAlbums(): AdminAlbumRow[] {
+export async function listAdminAlbums(): Promise<AdminAlbumRow[]> {
 	const featuredId = getSettings().featuredAlbumId;
-	const rows = all<ListingRow>(`${LISTING_SQL} ORDER BY a.created_at DESC`);
+	const rows = await all<ListingRow>(`${LISTING_SQL} ORDER BY a.created_at DESC`);
 	return rows.map((row) => ({
 		...toCard(row),
 		count: row.count,
@@ -408,14 +410,14 @@ export function listAdminAlbums(): AdminAlbumRow[] {
 	}));
 }
 
-export function getStats() {
-	const albums = get<{ n: number; views: number; pd: number; ad: number }>(
+export async function getStats() {
+	const albums = (await get<{ n: number; views: number; pd: number; ad: number }>(
 		`SELECT COUNT(*) AS n, COALESCE(SUM(views), 0) AS views, COALESCE(SUM(photo_downloads), 0) AS pd,
 			COALESCE(SUM(album_downloads), 0) AS ad FROM albums`
-	)!;
-	const photos = get<{ n: number; bytes: number }>(
+	))!;
+	const photos = (await get<{ n: number; bytes: number }>(
 		'SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM photos'
-	)!;
+	))!;
 	return {
 		albums: albums.n,
 		photos: photos.n,
@@ -426,13 +428,14 @@ export function getStats() {
 	};
 }
 
-export function albumPhotoCount(albumId: number) {
-	return get<{ n: number }>('SELECT COUNT(*) AS n FROM photos WHERE album_id = ?', albumId)!.n;
+export async function albumPhotoCount(albumId: number) {
+	return (await get<{ n: number }>('SELECT COUNT(*) AS n FROM photos WHERE album_id = ?', albumId))!
+		.n;
 }
 
-export function albumPhotoStats(albumId: number) {
-	return get<{ count: number; bytes: number }>(
+export async function albumPhotoStats(albumId: number) {
+	return (await get<{ count: number; bytes: number }>(
 		'SELECT COUNT(*) AS count, COALESCE(SUM(size), 0) AS bytes FROM photos WHERE album_id = ?',
 		albumId
-	)!;
+	))!;
 }

@@ -134,11 +134,11 @@ describe('tool definitions', () => {
 describe('every read-only tool runs', () => {
 	const ids: Record<string, unknown> = {};
 
-	beforeAll(() => {
-		const album = makeAlbum({ slug: 'mcp-read', title: 'MCP Read' });
-		insertPhotoRow(album.id);
-		const job = makeBooking({ title: 'MCP Job' });
-		const invoice = makeInvoice({ bookingIds: [job.id] });
+	beforeAll(async () => {
+		const album = await makeAlbum({ slug: 'mcp-read', title: 'MCP Read' });
+		await insertPhotoRow(album.id);
+		const job = await makeBooking({ title: 'MCP Job' });
+		const invoice = await makeInvoice({ bookingIds: [job.id] });
 		ids.album = album.slug;
 		ids.job = job.id;
 		ids.invoice = invoice.id;
@@ -161,17 +161,17 @@ describe('every read-only tool runs', () => {
 describe('writing through MCP', () => {
 	test('albums: create, update, sections, tags and cover', async () => {
 		const created = await callOk('create_album', { title: 'Made By MCP', isPublic: true });
-		const album = getAlbumBySlug('made-by-mcp')!;
+		const album = (await getAlbumBySlug('made-by-mcp'))!;
 		expect(album).toBeDefined();
 		expect(JSON.stringify(created)).toContain('made-by-mcp');
 
 		await callOk('update_album', { album: 'made-by-mcp', title: 'Renamed By MCP' });
-		expect(getAlbumBySlug('made-by-mcp')!.title).toBe('Renamed By MCP');
+		expect((await getAlbumBySlug('made-by-mcp'))!.title).toBe('Renamed By MCP');
 
 		const reserved = await call('create_album', { title: 'Admin' });
 		expect(reserved.isError).toBe(true);
 
-		const photo = insertPhotoRow(album.id);
+		const photo = await insertPhotoRow(album.id);
 		const section = await callOk('create_section', { album: album.id, title: 'Ceremony' });
 		const sectionId = section.id ?? section.section?.id;
 		expect(sectionId).toBeTruthy();
@@ -181,8 +181,8 @@ describe('writing through MCP', () => {
 		await callOk('tag_photos', { album: album.id, tag: 'Favourites', photos: [photo] });
 		await callOk('set_album_cover', { album: album.id, photo });
 
-		const other = makeAlbum();
-		const foreign = insertPhotoRow(other.id);
+		const other = await makeAlbum();
+		const foreign = await insertPhotoRow(other.id);
 		expect((await call('set_album_cover', { album: album.id, photo: foreign })).isError).toBe(true);
 	});
 
@@ -198,20 +198,20 @@ describe('writing through MCP', () => {
 			time: '13:00'
 		});
 		const jobId = job.id ?? job.job?.id;
-		expect(getBooking(jobId)?.startsAt).toBe('2026-08-01T13:00');
+		expect((await getBooking(jobId))?.startsAt).toBe('2026-08-01T13:00');
 
 		const invoice = await callOk('create_invoice', {
 			jobs: [jobId],
 			items: [{ description: 'Coverage', quantity: 2, rate: 45.5 }]
 		});
-		const stored = getInvoice(invoice.id)!;
+		const stored = (await getInvoice(invoice.id))!;
 		expect(stored).toMatchObject({ draft: true, total: 9100 });
 
 		expect((await call('mark_invoice_paid', { invoice: invoice.id })).isError).toBe(true);
 		await callOk('issue_invoice', { invoice: invoice.id });
 		expect((await call('issue_invoice', { invoice: invoice.id })).isError).toBe(true);
 		await callOk('mark_invoice_paid', { invoice: invoice.id, date: '2026-08-10' });
-		expect(getInvoice(invoice.id)!.paidAt).toBe('2026-08-10');
+		expect((await getInvoice(invoice.id))!.paidAt).toBe('2026-08-10');
 		expect((await call('update_invoice_notes', { invoice: invoice.id, notes: 'x' })).isError).toBe(
 			true
 		);
@@ -224,7 +224,7 @@ describe('writing through MCP', () => {
 	});
 
 	test('enquiries become tentative jobs once', async () => {
-		const id = createEnquiry(
+		const id = await createEnquiry(
 			{
 				name: 'Grace',
 				email: 'grace@example.com',
@@ -236,20 +236,20 @@ describe('writing through MCP', () => {
 			context.origin
 		);
 		await callOk('update_enquiry', { enquiry: id, read: true });
-		expect(getEnquiry(id)?.read).toBe(true);
+		expect((await getEnquiry(id))?.read).toBe(true);
 		const job = await callOk('make_job_from_enquiry', { enquiry: id });
 		const again = await callOk('make_job_from_enquiry', { enquiry: id });
 		const jobId = job.id ?? job.job?.id;
 		expect(again.id ?? again.job?.id).toBe(jobId);
-		expect(getBooking(jobId)).toMatchObject({
+		expect(await getBooking(jobId)).toMatchObject({
 			status: 'tentative',
 			client: 'Grace',
 			startsAt: '2026-09-09'
 		});
 	});
 
-	test('creating a section on an album by slug works', () => {
-		const album = makeAlbum({ slug: 'section-by-slug' });
-		expect(createSection(album.id, { title: 'Direct' })).toBeTruthy();
+	test('creating a section on an album by slug works', async () => {
+		const album = await makeAlbum({ slug: 'section-by-slug' });
+		expect(await createSection(album.id, { title: 'Direct' })).toBeTruthy();
 	});
 });

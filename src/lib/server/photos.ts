@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { paths } from './config.js';
-import { all, get, placeholders, run, transaction } from './db.js';
+import { all, get, placeholders, run, transaction, insert } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import {
 	cleanCaption,
@@ -77,14 +77,14 @@ type View = { sort: SortOrder; tag: number | null; seed: number | null };
  * The photos in an album view (filter + sort), in order, with their sections. Photos without a
  * section come first, then each section in turn, and the sort applies within each.
  */
-export function orderedPhotos(
+export async function orderedPhotos(
 	albumId: number,
 	view: View
-): { id: number; section: number | null }[] {
+): Promise<{ id: number; section: number | null }[]> {
 	const direction = view.sort === 'newest' ? 'DESC' : 'ASC';
 	const join = view.tag ? 'JOIN photo_tags pt ON pt.photo_id = p.id AND pt.tag_id = ?' : '';
 	const params = view.tag ? [view.tag, albumId] : [albumId];
-	const rows = all<{ id: number; section: number | null }>(
+	const rows = await all<{ id: number; section: number | null }>(
 		`SELECT p.id, s.id AS section FROM photos p ${join}
 		 LEFT JOIN sections s ON s.id = p.section_id
 		 WHERE p.album_id = ?
@@ -106,8 +106,8 @@ export function orderedPhotos(
 }
 
 /** The ordered photo ids for an album view (filter + sort), used for pagination and prev/next. */
-export function orderedPhotoIds(albumId: number, view: View): number[] {
-	return orderedPhotos(albumId, view).map((row) => row.id);
+export async function orderedPhotoIds(albumId: number, view: View): Promise<number[]> {
+	return (await orderedPhotos(albumId, view)).map((row) => row.id);
 }
 
 export type MediaType = { mime: string; ext: string; kind: 'photo' | 'video' };
@@ -115,7 +115,7 @@ export type MediaType = { mime: string; ext: string; kind: 'photo' | 'video' };
 /** What a file really is, whatever its name says: a supported photo or video, or null. */
 export async function detectMedia(file: string): Promise<MediaType | null> {
 	const image = await detectType(file);
-	return image ? { ...image, kind: 'photo' } : detectVideo(file);
+	return image ? { ...image, kind: 'photo' } : await detectVideo(file);
 }
 
 function toItem(row: PhotoRow & { album_title?: string }): PhotoItem {
@@ -144,9 +144,9 @@ function photoItem(row: PhotoRow & { album_title?: string }): PhotoItem {
 }
 
 /** Loads photos by id, preserving the order of `ids`. */
-export function photoItems(ids: number[]): PhotoItem[] {
+export async function photoItems(ids: number[]): Promise<PhotoItem[]> {
 	if (!ids.length) return [];
-	const rows = all<PhotoRow & { album_title: string }>(
+	const rows = await all<PhotoRow & { album_title: string }>(
 		`SELECT p.*, a.title AS album_title FROM photos p JOIN albums a ON a.id = p.album_id
 		 WHERE p.id IN (${placeholders(ids.length)})`,
 		...ids
@@ -158,12 +158,12 @@ export function photoItems(ids: number[]): PhotoItem[] {
 		.map(toItem);
 }
 
-export function adminPhotos(albumId: number): AdminPhoto[] {
-	const rows = all<PhotoRow>(
+export async function adminPhotos(albumId: number): Promise<AdminPhoto[]> {
+	const rows = await all<PhotoRow>(
 		`SELECT * FROM photos p WHERE p.album_id = ? ORDER BY ${CHRONO} ASC, p.id ASC`,
 		albumId
 	);
-	const tagRows = all<{ photo_id: number; tag_id: number }>(
+	const tagRows = await all<{ photo_id: number; tag_id: number }>(
 		`SELECT pt.photo_id, pt.tag_id FROM photo_tags pt JOIN photos p ON p.id = pt.photo_id WHERE p.album_id = ?`,
 		albumId
 	);
@@ -184,7 +184,7 @@ export function adminPhotos(albumId: number): AdminPhoto[] {
 	}));
 }
 
-export function photosForAlbum(albumId: number, ids?: number[]): PhotoRow[] {
+export async function photosForAlbum(albumId: number, ids?: number[]): Promise<PhotoRow[]> {
 	if (ids) {
 		if (!ids.length) return [];
 		return all<PhotoRow>(
@@ -243,8 +243,8 @@ export async function addPhoto(
 			fsp.stat(destination)
 		]);
 
-		const photoId = transaction(() => {
-			const result = run(
+		const photoId = await transaction(async () => {
+			const newId = await insert(
 				`INSERT INTO photos (album_id, key, ext, original_name, mime, size, width, height, taken_at,
 					kind, duration, section_id, caption)
 				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -262,18 +262,18 @@ export async function addPhoto(
 				options.sectionId ?? null,
 				details.caption
 			);
-			tagWithKeywords(albumId, result.lastInsertRowid, details.keywords);
-			deliverJobsForAlbum(albumId);
-			return result.lastInsertRowid;
+			await tagWithKeywords(albumId, newId, details.keywords);
+			await deliverJobsForAlbum(albumId);
+			return newId;
 		});
-		const row = getPhoto(photoId)!;
+		const row = (await getPhoto(photoId))!;
 		if (row.kind === 'video') queuePreview(row.id);
 		queuePlaceholder(row.id);
 		return {
 			...toItem(row),
-			tags: all<{ tag_id: number }>('SELECT tag_id FROM photo_tags WHERE photo_id = ?', row.id).map(
-				(tag) => tag.tag_id
-			),
+			tags: (
+				await all<{ tag_id: number }>('SELECT tag_id FROM photo_tags WHERE photo_id = ?', row.id)
+			).map((tag) => tag.tag_id),
 			size: row.size,
 			downloads: 0,
 			opens: 0,
@@ -305,8 +305,8 @@ export async function replacePhoto(
 			type.kind === 'video' ? videoDetails(destination, key) : photoDetails(destination, key),
 			fsp.stat(destination)
 		]);
-		transaction(() => {
-			run(
+		await transaction(async () => {
+			await run(
 				`UPDATE photos SET key = ?, ext = ?, original_name = ?, mime = ?, size = ?, width = ?,
 					height = ?, taken_at = ?, kind = ?, duration = ?, caption = ?, preview = NULL,
 					placeholder = NULL, render_fingerprint = NULL, version = version + 1
@@ -324,7 +324,7 @@ export async function replacePhoto(
 				details.caption,
 				row.id
 			);
-			tagWithKeywords(row.album_id, row.id, details.keywords);
+			await tagWithKeywords(row.album_id, row.id, details.keywords);
 		});
 	} catch (error) {
 		await removePhotoFiles(key, type.ext);
@@ -333,7 +333,7 @@ export async function replacePhoto(
 	await removePhotoFiles(row.key, row.ext);
 	if (type.kind === 'video') queuePreview(row.id);
 	queuePlaceholder(row.id);
-	return getPhoto(row.id)!;
+	return (await getPhoto(row.id))!;
 }
 
 /**
@@ -360,8 +360,8 @@ export async function updateEmbeddedMetadata(
 	await moveFile(tmpFile, file);
 	await refreshMetadata(row);
 	// The original's bytes changed, so its cached copies (immutable, by version) must not be used.
-	run('UPDATE photos SET version = version + 1 WHERE id = ?', row.id);
-	return getPhoto(row.id)!;
+	await run('UPDATE photos SET version = version + 1 WHERE id = ?', row.id);
+	return (await getPhoto(row.id))!;
 }
 
 /** A Lightroom render fingerprint: 32 hex digits. */
@@ -370,8 +370,8 @@ export function isFingerprint(value: unknown): value is string {
 }
 
 /** Records what Lightroom rendered this photo's file from, or forgets it. */
-export function setRenderFingerprint(photoId: number, fingerprint: string | null) {
-	run(
+export async function setRenderFingerprint(photoId: number, fingerprint: string | null) {
+	await run(
 		'UPDATE photos SET render_fingerprint = ? WHERE id = ?',
 		fingerprint?.toLowerCase() ?? null,
 		photoId
@@ -393,52 +393,52 @@ export function matchesRender(row: PhotoRow, fingerprint: string) {
  * file; `takenAt` is only changed when given. The file keeps its old embedded metadata until it's
  * next replaced.
  */
-export function applyCatalogMetadata(
+export async function applyCatalogMetadata(
 	row: PhotoRow,
 	metadata: { caption: string | null; keywords: string[]; takenAt: string | null }
 ) {
-	transaction(() => {
-		run(
+	await transaction(async () => {
+		await run(
 			'UPDATE photos SET caption = ?, taken_at = COALESCE(?, taken_at) WHERE id = ?',
 			cleanCaption(metadata.caption),
 			metadata.takenAt,
 			row.id
 		);
-		tagWithKeywords(row.album_id, row.id, cleanKeywords(metadata.keywords));
+		await tagWithKeywords(row.album_id, row.id, cleanKeywords(metadata.keywords));
 	});
 }
 
 export async function deletePhotos(albumId: number, ids: number[]) {
-	const rows = photosForAlbum(albumId, ids);
+	const rows = await photosForAlbum(albumId, ids);
 	if (!rows.length) return 0;
-	transaction(() => {
+	await transaction(async () => {
 		const list = rows.map((row) => row.id);
-		run(
+		await run(
 			`UPDATE albums SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id IN (${placeholders(list.length)})`,
 			albumId,
 			...list
 		);
-		run(
+		await run(
 			`UPDATE albums SET background_photo_id = NULL WHERE id = ? AND background_photo_id IN (${placeholders(list.length)})`,
 			albumId,
 			...list
 		);
-		run(`DELETE FROM photos WHERE id IN (${placeholders(list.length)})`, ...list);
+		await run(`DELETE FROM photos WHERE id IN (${placeholders(list.length)})`, ...list);
 	});
 	await Promise.all(rows.map((row) => removePhotoFiles(row.key, row.ext)));
 	return rows.length;
 }
 
 export async function deleteAlbum(albumId: number) {
-	const rows = photosForAlbum(albumId);
-	run('DELETE FROM albums WHERE id = ?', albumId);
+	const rows = await photosForAlbum(albumId);
+	await run('DELETE FROM albums WHERE id = ?', albumId);
 	// Traffic rows aren't a foreign key (album 0 is the homepage).
-	run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
+	await run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
 	for (const row of rows) await removePhotoFiles(row.key, row.ext);
 }
 
-export function bumpVersion(photoId: number, fields: { width: number; height: number }) {
-	run(
+export async function bumpVersion(photoId: number, fields: { width: number; height: number }) {
+	await run(
 		'UPDATE photos SET version = version + 1, width = ?, height = ?, placeholder = NULL WHERE id = ?',
 		fields.width,
 		fields.height,
@@ -463,7 +463,7 @@ export function regenerateVariants(row: PhotoRow): Promise<{ width: number; heig
  * one at a time, so visitors' requests (which make any still missing on demand) come first.
  */
 export async function backfillSmallThumbnails() {
-	const rows = all<{ key: string; width: number; height: number }>(
+	const rows = await all<{ key: string; width: number; height: number }>(
 		'SELECT key, width, height FROM photos ORDER BY id DESC'
 	);
 	for (const row of rows) await ensureSmallThumbnails(row.key, row.width, row.height);
@@ -473,7 +473,7 @@ export async function refreshMetadata(row: PhotoRow) {
 	const file = originalPath(row.key, row.ext);
 	if (row.kind === 'video') {
 		const [info, stat] = await Promise.all([probeVideo(file), fsp.stat(file)]);
-		run(
+		await run(
 			'UPDATE photos SET size = ?, width = ?, height = ?, taken_at = ?, duration = ? WHERE id = ?',
 			stat.size,
 			info?.width || row.width,
@@ -489,8 +489,8 @@ export async function refreshMetadata(row: PhotoRow) {
 		fsp.stat(file),
 		orientedSize(file)
 	]);
-	transaction(() => {
-		run(
+	await transaction(async () => {
+		await run(
 			'UPDATE photos SET size = ?, width = ?, height = ?, taken_at = ?, caption = ? WHERE id = ?',
 			stat.size,
 			size.width,
@@ -499,59 +499,67 @@ export async function refreshMetadata(row: PhotoRow) {
 			metadata.caption,
 			row.id
 		);
-		tagWithKeywords(row.album_id, row.id, metadata.keywords);
+		await tagWithKeywords(row.album_id, row.id, metadata.keywords);
 	});
 }
 
 /* --------------------------------------------------------------------- tags */
 
-export function albumTags(albumId: number): Tag[] {
+export async function albumTags(albumId: number): Promise<Tag[]> {
 	return all<Tag>(
-		'SELECT id, name FROM tags WHERE album_id = ? ORDER BY name COLLATE NOCASE',
+		'SELECT id, name FROM tags WHERE album_id = ? ORDER BY lower(name), name',
 		albumId
 	);
 }
 
-export function createTag(albumId: number, name: string): Tag {
-	const existing = get<Tag>(
-		'SELECT id, name FROM tags WHERE album_id = ? AND name = ? COLLATE NOCASE',
+export async function createTag(albumId: number, name: string): Promise<Tag> {
+	const existing = await get<Tag>(
+		'SELECT id, name FROM tags WHERE album_id = ? AND lower(name) = lower(?) ORDER BY id LIMIT 1',
 		albumId,
 		name
 	);
 	if (existing) return existing;
-	const result = run('INSERT INTO tags (album_id, name) VALUES (?, ?)', albumId, name);
-	return { id: result.lastInsertRowid, name };
+	const newId = await insert('INSERT INTO tags (album_id, name) VALUES (?, ?)', albumId, name);
+	return { id: newId, name };
 }
 
 /**
  * Applies a photo's embedded keywords as album tags, creating any the album doesn't have yet.
  * Only ever adds: tags applied by hand, or keywords since removed in Lightroom, are left alone.
  */
-function tagWithKeywords(albumId: number, photoId: number, keywords: string[]) {
+async function tagWithKeywords(albumId: number, photoId: number, keywords: string[]) {
 	for (const name of keywords) {
-		const tag = createTag(albumId, name);
-		run('INSERT OR IGNORE INTO photo_tags (photo_id, tag_id) VALUES (?, ?)', photoId, tag.id);
+		const tag = await createTag(albumId, name);
+		await run(
+			'INSERT INTO photo_tags (photo_id, tag_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+			photoId,
+			tag.id
+		);
 	}
 }
 
-export function deleteTag(albumId: number, tagId: number) {
-	run('DELETE FROM tags WHERE id = ? AND album_id = ?', tagId, albumId);
+export async function deleteTag(albumId: number, tagId: number) {
+	await run('DELETE FROM tags WHERE id = ? AND album_id = ?', tagId, albumId);
 }
 
-export function setTag(albumId: number, tagId: number, photoIds: number[], applied: boolean) {
-	const tag = get<{ id: number }>(
+export async function setTag(albumId: number, tagId: number, photoIds: number[], applied: boolean) {
+	const tag = await get<{ id: number }>(
 		'SELECT id FROM tags WHERE id = ? AND album_id = ?',
 		tagId,
 		albumId
 	);
 	if (!tag || !photoIds.length) return;
-	const valid = photosForAlbum(albumId, photoIds).map((row) => row.id);
-	transaction(() => {
+	const valid = (await photosForAlbum(albumId, photoIds)).map((row) => row.id);
+	await transaction(async () => {
 		for (const id of valid) {
 			if (applied) {
-				run('INSERT OR IGNORE INTO photo_tags (photo_id, tag_id) VALUES (?, ?)', id, tagId);
+				await run(
+					'INSERT INTO photo_tags (photo_id, tag_id) VALUES (?, ?) ON CONFLICT DO NOTHING',
+					id,
+					tagId
+				);
 			} else {
-				run('DELETE FROM photo_tags WHERE photo_id = ? AND tag_id = ?', id, tagId);
+				await run('DELETE FROM photo_tags WHERE photo_id = ? AND tag_id = ?', id, tagId);
 			}
 		}
 	});

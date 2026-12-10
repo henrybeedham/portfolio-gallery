@@ -26,8 +26,8 @@ const TAKEN_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
  * usual.
  */
 export const POST: RequestHandler = async (event) => {
-	requireToken(event);
-	const album = requireAlbumId(event.params.id);
+	await requireToken(event);
+	const album = await requireAlbumId(event.params.id);
 	const body = await event.request.json().catch(() => null);
 	if (!body || body.action !== 'update' || !Array.isArray(body.photos))
 		error(400, 'Missing photos');
@@ -36,16 +36,16 @@ export const POST: RequestHandler = async (event) => {
 	const updated: { id: number; url: string }[] = [];
 	for (const item of body.photos) {
 		if (!item || typeof item !== 'object' || !isFingerprint(item.fingerprint)) continue;
-		const row: PhotoRow | undefined = photoToReplace(album.id, String(item.id));
+		const row: PhotoRow | undefined = await photoToReplace(album.id, String(item.id));
 		if (!row || !matchesRender(row, item.fingerprint)) continue;
-		applyCatalogMetadata(row, {
+		await applyCatalogMetadata(row, {
 			caption: typeof item.caption === 'string' ? item.caption : null,
 			keywords: Array.isArray(item.keywords)
 				? item.keywords.filter((k: unknown): k is string => typeof k === 'string')
 				: [],
 			takenAt: typeof item.takenAt === 'string' && TAKEN_AT.test(item.takenAt) ? item.takenAt : null
 		});
-		updated.push(photoSummary(event.url.origin, row));
+		updated.push(await photoSummary(event.url.origin, row));
 	}
 	return Response.json({ updated });
 };

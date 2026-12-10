@@ -23,13 +23,13 @@ function endsAt(date: string, time: string, endTime: string): string | null {
 	return `${endTime < time ? addDays(date, 1) : date}T${endTime}`;
 }
 
-function cleanBookingInput(input: BookingInput): BookingInput {
+async function cleanBookingInput(input: BookingInput): Promise<BookingInput> {
 	return {
 		...input,
 		title: input.title.trim().slice(0, 200),
 		client: input.client.trim().slice(0, 200),
 		billingAddressId:
-			input.billingAddressId && getBillingAddress(input.billingAddressId)
+			input.billingAddressId && (await getBillingAddress(input.billingAddressId))
 				? input.billingAddressId
 				: null,
 		location: input.location.trim().slice(0, 200),
@@ -38,7 +38,7 @@ function cleanBookingInput(input: BookingInput): BookingInput {
 	};
 }
 
-export function parseBookingForm(data: FormData): BookingFormResult {
+export async function parseBookingForm(data: FormData): Promise<BookingFormResult> {
 	const str = (name: string) => String(data.get(name) ?? '').trim();
 
 	const title = str('title');
@@ -62,7 +62,7 @@ export function parseBookingForm(data: FormData): BookingFormResult {
 	const billing = Number(str('billing_address_id'));
 	return {
 		ok: true,
-		input: cleanBookingInput({
+		input: await cleanBookingInput({
 			title,
 			client: str('client'),
 			billingAddressId: Number.isInteger(billing) && billing > 0 ? billing : null,

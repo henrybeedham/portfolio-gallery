@@ -19,8 +19,8 @@ export function taxYearLabel(start: number) {
 }
 
 /** Every tax year with an invoice in it, newest first, always including the current one. */
-export function taxYears(): number[] {
-	const row = get<{ issued: string | null; paid: string | null }>(
+export async function taxYears(): Promise<number[]> {
+	const row = await get<{ issued: string | null; paid: string | null }>(
 		'SELECT MIN(issue_date) AS issued, MIN(paid_at) AS paid FROM invoices WHERE draft = 0'
 	);
 	const current = taxYearOf(todayIso());
@@ -41,27 +41,29 @@ interface TaxYearInvoice {
 	imported: boolean;
 }
 
-export function taxYearInvoices(start: number, basis: TaxBasis): TaxYearInvoice[] {
+export async function taxYearInvoices(start: number, basis: TaxBasis): Promise<TaxYearInvoice[]> {
 	const column = basis === 'paid' ? 'i.paid_at' : 'i.issue_date';
-	return all<{
-		id: number;
-		number: string;
-		bill_to_name: string;
-		jobs: string | null;
-		issue_date: string;
-		due_date: string | null;
-		paid_at: string | null;
-		total: number;
-		imported: number;
-	}>(
-		`SELECT i.id, i.number, i.bill_to_name, i.issue_date, i.due_date, i.paid_at, i.total, i.imported,
-			(SELECT group_concat(b.title, '; ') FROM invoice_bookings l JOIN bookings b ON b.id = l.booking_id
+	return (
+		await all<{
+			id: number;
+			number: string;
+			bill_to_name: string;
+			jobs: string | null;
+			issue_date: string;
+			due_date: string | null;
+			paid_at: string | null;
+			total: number;
+			imported: number;
+		}>(
+			`SELECT i.id, i.number, i.bill_to_name, i.issue_date, i.due_date, i.paid_at, i.total, i.imported,
+			(SELECT string_agg(b.title, '; ' ORDER BY b.starts_at NULLS FIRST, b.id) FROM invoice_bookings l JOIN bookings b ON b.id = l.booking_id
 			 WHERE l.invoice_id = i.id) AS jobs
 		 FROM invoices i
 		 WHERE i.draft = 0 AND ${column} BETWEEN ? AND ?
 		 ORDER BY ${column}, i.id`,
-		`${start}-04-06`,
-		`${start + 1}-04-05`
+			`${start}-04-06`,
+			`${start + 1}-04-05`
+		)
 	).map((row) => ({
 		id: row.id,
 		number: row.number,

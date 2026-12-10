@@ -1,41 +1,34 @@
 /** Saved billing addresses and the defaults used for new invoices. */
-import { all, get, run } from './db.js';
+import { all, get, insert, run } from './db.js';
+import { saveSetting, setting } from './snapshot.js';
 import { mergeInvoiceSettings } from './invoice-defaults.js';
 import type { BillingAddress, InvoiceSettings } from '#lib/types.js';
 
-let cache: InvoiceSettings | undefined;
+let cache: { from: string | undefined; settings: InvoiceSettings } | undefined;
 
 export function getInvoiceSettings(): InvoiceSettings {
-	if (!cache) {
-		const row = get<{ value: string }>(`SELECT value FROM settings WHERE key = 'invoicing'`);
-		cache = mergeInvoiceSettings(row?.value);
-	}
-	return cache;
+	const raw = setting('invoicing');
+	if (!cache || cache.from !== raw) cache = { from: raw, settings: mergeInvoiceSettings(raw) };
+	return cache.settings;
 }
 
-/** Forgets the cached settings, after the database is restored from a backup. */
-export function resetInvoiceSettings() {
-	cache = undefined;
-}
-
-export function updateInvoiceSettings(patch: Partial<InvoiceSettings>): InvoiceSettings {
+export async function updateInvoiceSettings(
+	patch: Partial<InvoiceSettings>
+): Promise<InvoiceSettings> {
 	const next = { ...getInvoiceSettings(), ...patch };
-	run(
-		`INSERT INTO settings (key, value) VALUES ('invoicing', ?)
-		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-		JSON.stringify(next)
-	);
-	cache = next;
-	return next;
+	await saveSetting('invoicing', JSON.stringify(next));
+	return getInvoiceSettings();
 }
 
-export function listBillingAddresses(): BillingAddress[] {
+export function listBillingAddresses(): Promise<BillingAddress[]> {
 	return all<BillingAddress>(
 		'SELECT id, label, organisation, address FROM billing_addresses ORDER BY position, id'
 	);
 }
 
-export function getBillingAddress(id: number | null | undefined): BillingAddress | undefined {
+export async function getBillingAddress(
+	id: number | null | undefined
+): Promise<BillingAddress | undefined> {
 	if (!id) return undefined;
 	return get<BillingAddress>(
 		'SELECT id, label, organisation, address FROM billing_addresses WHERE id = ?',
@@ -45,21 +38,21 @@ export function getBillingAddress(id: number | null | undefined): BillingAddress
 
 type BillingAddressInput = Omit<BillingAddress, 'id'>;
 
-export function createBillingAddress(input: BillingAddressInput): number {
-	const next = get<{ n: number }>(
+export async function createBillingAddress(input: BillingAddressInput): Promise<number> {
+	const next = (await get<{ n: number }>(
 		'SELECT COALESCE(MAX(position), 0) + 1 AS n FROM billing_addresses'
-	)!;
-	return run(
+	))!;
+	return insert(
 		'INSERT INTO billing_addresses (label, organisation, address, position) VALUES (?, ?, ?, ?)',
 		input.label,
 		input.organisation,
 		input.address,
 		next.n
-	).lastInsertRowid;
+	);
 }
 
-export function updateBillingAddress(id: number, input: BillingAddressInput) {
-	run(
+export async function updateBillingAddress(id: number, input: BillingAddressInput) {
+	await run(
 		'UPDATE billing_addresses SET label = ?, organisation = ?, address = ? WHERE id = ?',
 		input.label,
 		input.organisation,
@@ -69,8 +62,8 @@ export function updateBillingAddress(id: number, input: BillingAddressInput) {
 }
 
 /** Jobs and invoices keep their own copy of the address, so deleting one never changes them. */
-export function deleteBillingAddress(id: number) {
-	run('DELETE FROM billing_addresses WHERE id = ?', id);
+export async function deleteBillingAddress(id: number) {
+	await run('DELETE FROM billing_addresses WHERE id = ?', id);
 }
 
 /** The organisation and address lines, as printed under the client's name. */

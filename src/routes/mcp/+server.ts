@@ -20,7 +20,7 @@ export const POST: RequestHandler = async (event) => {
 	const { request, url } = event;
 	const header = request.headers.get('authorization') ?? '';
 	const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1] ?? '';
-	if (!token || !verifyApiToken(token, 'mcp')) {
+	if (!token || !(await verifyApiToken(token, 'mcp'))) {
 		if (token && !rateLimit(`api-token:${clientIp(event)}`, 20, 10 * 60 * 1000)) {
 			error(429, 'Too many failed attempts. Try again in a few minutes.');
 		}

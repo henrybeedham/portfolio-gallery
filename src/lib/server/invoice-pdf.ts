@@ -30,16 +30,21 @@ type FontName = keyof typeof FONT_ROLES;
 let fonts: { key: string; files: Record<FontName, Buffer> } | undefined;
 
 /** The site's fonts, or the defaults where an uploaded font has no file PDFKit can read. */
-function loadFonts() {
+async function loadFonts() {
 	const { headingFont, bodyFont } = getSettings();
 	const key = `${headingFont}|${bodyFont}|${fontsStamp()}`;
 	if (fonts?.key !== key) {
 		const files = Object.fromEntries(
-			Object.entries(FONT_ROLES).map(([name, { role, weight }]) => {
-				const id = role === 'heading' ? headingFont : bodyFont;
-				const fallback = role === 'heading' ? 'playfair-display' : 'inter';
-				return [name, fontForPdf(id, weight, fallback) ?? defaultFontForPdf(role, weight)];
-			})
+			await Promise.all(
+				Object.entries(FONT_ROLES).map(async ([name, { role, weight }]) => {
+					const id = role === 'heading' ? headingFont : bodyFont;
+					const fallback = role === 'heading' ? 'playfair-display' : 'inter';
+					return [
+						name,
+						(await fontForPdf(id, weight, fallback)) ?? (await defaultFontForPdf(role, weight))
+					];
+				})
+			)
 		) as Record<FontName, Buffer>;
 		fonts = { key, files };
 	}
@@ -127,8 +132,8 @@ function lines(value: string) {
 }
 
 /** Renders an invoice and resolves with the PDF bytes. */
-export function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer> {
-	const font = loadFonts();
+export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer> {
+	const font = await loadFonts();
 	const c = palette(invoice.style);
 	const subtotal = itemsTotal(invoice.items);
 	const discount = discountAmount(subtotal, invoice.discount);

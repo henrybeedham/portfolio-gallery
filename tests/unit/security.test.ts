@@ -32,43 +32,43 @@ afterEach(() => {
 });
 
 describe('API tokens', () => {
-	test('a token works only for its scope; full works for everything', () => {
-		const full = createApiToken('Lightroom', 'full');
-		const mcp = createApiToken('Claude', 'mcp');
-		const widget = createApiToken('Phone', 'widget');
+	test('a token works only for its scope; full works for everything', async () => {
+		const full = await createApiToken('Lightroom', 'full');
+		const mcp = await createApiToken('Claude', 'mcp');
+		const widget = await createApiToken('Phone', 'widget');
 		expect(full).toMatch(/^gal_/);
 
-		expect(verifyApiToken(full, 'full')).not.toBeNull();
-		expect(verifyApiToken(full, 'mcp')).not.toBeNull();
-		expect(verifyApiToken(full, 'widget')).not.toBeNull();
+		expect(await verifyApiToken(full, 'full')).not.toBeNull();
+		expect(await verifyApiToken(full, 'mcp')).not.toBeNull();
+		expect(await verifyApiToken(full, 'widget')).not.toBeNull();
 
-		expect(verifyApiToken(mcp, 'mcp')).not.toBeNull();
-		expect(verifyApiToken(mcp, 'full')).toBeNull();
+		expect(await verifyApiToken(mcp, 'mcp')).not.toBeNull();
+		expect(await verifyApiToken(mcp, 'full')).toBeNull();
 		// Reading the widget summary is the least any token may do.
-		expect(verifyApiToken(mcp, 'widget')).not.toBeNull();
+		expect(await verifyApiToken(mcp, 'widget')).not.toBeNull();
 
-		expect(verifyApiToken(widget, 'widget')).not.toBeNull();
-		expect(verifyApiToken(widget, 'full')).toBeNull();
-		expect(verifyApiToken(widget, 'mcp')).toBeNull();
+		expect(await verifyApiToken(widget, 'widget')).not.toBeNull();
+		expect(await verifyApiToken(widget, 'full')).toBeNull();
+		expect(await verifyApiToken(widget, 'mcp')).toBeNull();
 	});
 
-	test('unknown, malformed and revoked tokens fail', () => {
-		expect(verifyApiToken('gal_nope', 'full')).toBeNull();
-		expect(verifyApiToken('not-a-token', 'full')).toBeNull();
-		expect(verifyApiToken('gal_' + 'x'.repeat(300), 'full')).toBeNull();
-		const token = createApiToken('Temporary', 'full');
-		const [row] = listApiTokens('full').filter((t) => t.name === 'Temporary');
+	test('unknown, malformed and revoked tokens fail', async () => {
+		expect(await verifyApiToken('gal_nope', 'full')).toBeNull();
+		expect(await verifyApiToken('not-a-token', 'full')).toBeNull();
+		expect(await verifyApiToken('gal_' + 'x'.repeat(300), 'full')).toBeNull();
+		const token = await createApiToken('Temporary', 'full');
+		const [row] = (await listApiTokens('full')).filter((t) => t.name === 'Temporary');
 		// Revoking needs the right scope.
-		revokeApiToken(row.id, 'widget');
-		expect(verifyApiToken(token, 'full')).not.toBeNull();
-		revokeApiToken(row.id, 'full');
-		expect(verifyApiToken(token, 'full')).toBeNull();
+		await revokeApiToken(row.id, 'widget');
+		expect(await verifyApiToken(token, 'full')).not.toBeNull();
+		await revokeApiToken(row.id, 'full');
+		expect(await verifyApiToken(token, 'full')).toBeNull();
 	});
 
-	test('use is recorded', () => {
-		const token = createApiToken('Used', 'widget');
-		verifyApiToken(token, 'widget');
-		expect(listApiTokens('widget').find((t) => t.name === 'Used')?.lastUsedAt).toBeTruthy();
+	test('use is recorded', async () => {
+		const token = await createApiToken('Used', 'widget');
+		await verifyApiToken(token, 'widget');
+		expect((await listApiTokens('widget')).find((t) => t.name === 'Used')?.lastUsedAt).toBeTruthy();
 	});
 });
 
@@ -144,55 +144,60 @@ describe('OAuth for MCP apps', () => {
 		});
 	}
 
-	test('a code is exchanged once for an MCP token, with PKCE', () => {
+	test('a code is exchanged once for an MCP token, with PKCE', async () => {
 		const { clientId, client, redirect } = register();
 		const code = issueCode(clientId, client, redirect, challenge);
-		const result = exchangeCode(params(code, clientId, redirect));
+		const result = await exchangeCode(params(code, clientId, redirect));
 		expect(result.ok).toBe(true);
 		if (!result.ok) return;
 		const token = result.body.access_token as string;
-		expect(verifyApiToken(token, 'mcp')).not.toBeNull();
-		expect(verifyApiToken(token, 'full')).toBeNull();
-		expect(exchangeCode(params(code, clientId, redirect))).toMatchObject({
+		expect(await verifyApiToken(token, 'mcp')).not.toBeNull();
+		expect(await verifyApiToken(token, 'full')).toBeNull();
+		expect(await exchangeCode(params(code, clientId, redirect))).toMatchObject({
 			ok: false,
 			error: 'invalid_grant'
 		});
 	});
 
-	test('a wrong verifier, client, redirect or grant is refused', () => {
+	test('a wrong verifier, client, redirect or grant is refused', async () => {
 		const { clientId, client, redirect } = register();
 		const other = register('https://other.example/cb');
 		const code = () => issueCode(clientId, client, redirect, challenge);
-		expect(exchangeCode(params(code(), clientId, redirect, 'x'.repeat(43)))).toMatchObject({
+		expect(await exchangeCode(params(code(), clientId, redirect, 'x'.repeat(43)))).toMatchObject({
 			ok: false,
 			error: 'invalid_grant'
 		});
-		expect(exchangeCode(params(code(), clientId, redirect, 'short'))).toMatchObject({
+		expect(await exchangeCode(params(code(), clientId, redirect, 'short'))).toMatchObject({
 			ok: false,
 			error: 'invalid_request'
 		});
-		expect(exchangeCode(params(code(), other.clientId, redirect))).toMatchObject({
+		expect(await exchangeCode(params(code(), other.clientId, redirect))).toMatchObject({
 			ok: false,
 			error: 'invalid_grant'
 		});
-		expect(exchangeCode(params(code(), clientId, 'http://127.0.0.1:1/elsewhere'))).toMatchObject({
+		expect(
+			await exchangeCode(params(code(), clientId, 'http://127.0.0.1:1/elsewhere'))
+		).toMatchObject({
 			ok: false
 		});
 		const wrongGrant = params(code(), clientId, redirect);
 		wrongGrant.set('grant_type', 'client_credentials');
-		expect(exchangeCode(wrongGrant)).toMatchObject({ ok: false, error: 'unsupported_grant_type' });
-		expect(exchangeCode(params('forged.code', clientId, redirect))).toMatchObject({
+		expect(await exchangeCode(wrongGrant)).toMatchObject({
+			ok: false,
+			error: 'unsupported_grant_type'
+		});
+		expect(await exchangeCode(params('forged.code', clientId, redirect))).toMatchObject({
 			ok: false,
 			error: 'invalid_grant'
 		});
 	});
 
-	test('a code expires after five minutes', () => {
+	test('a code expires after five minutes', async () => {
 		const { clientId, client, redirect } = register();
 		const code = issueCode(clientId, client, redirect, challenge);
 		vi.useFakeTimers();
 		vi.setSystemTime(Date.now() + 6 * 60 * 1000);
-		expect(exchangeCode(params(code, clientId, redirect))).toMatchObject({
+		expect(await exchangeCode(params(code, clientId, redirect))).toMatchObject({
 			ok: false,
 			error: 'invalid_grant'
 		});
@@ -246,50 +251,58 @@ describe('passkeys', () => {
 		};
 	}
 
-	test('register, then sign in; challenges and counters can’t be replayed', () => {
+	test('register, then sign in; challenges and counters can’t be replayed', async () => {
 		const device = authenticator();
 		const { cookies } = fakeCookies();
 		const event = { cookies, url };
 
-		const { challenge: regChallenge } = registrationOptions(event);
-		registerPasskey(event, device.register(regChallenge), 'My Phone');
-		expect(hasPasskeys()).toBe(true);
+		const { challenge: regChallenge } = await registrationOptions(event);
+		await registerPasskey(event, device.register(regChallenge), 'My Phone');
+		expect(await hasPasskeys()).toBe(true);
 
 		const { challenge } = loginOptions(event);
 		const response = device.login(challenge);
-		expect(() => verifyLogin(event, response)).not.toThrow();
+		await expect(verifyLogin(event, response)).resolves.not.toThrow();
 		// The challenge cookie is used up.
-		expect(() => verifyLogin(event, response)).toThrow(PasskeyError);
+		await expect(verifyLogin(event, response)).rejects.toThrow(PasskeyError);
 
 		// A counter that goes backwards means a cloned key.
 		const again = loginOptions(event).challenge;
-		expect(() => verifyLogin(event, device.login(again, { count: 1 }))).toThrow(/copied/);
+		await expect(verifyLogin(event, device.login(again, { count: 1 }))).rejects.toThrow(/copied/);
 	});
 
-	test('a response for another site or challenge is refused', () => {
+	test('a response for another site or challenge is refused', async () => {
 		const device = authenticator();
 		const { cookies } = fakeCookies();
 		const event = { cookies, url };
-		registerPasskey(event, device.register(registrationOptions(event).challenge), 'Laptop');
+		await registerPasskey(
+			event,
+			device.register((await registrationOptions(event)).challenge),
+			'Laptop'
+		);
 
 		loginOptions(event);
-		expect(() => verifyLogin(event, device.login('not-the-challenge'))).toThrow(/expired/);
+		await expect(verifyLogin(event, device.login('not-the-challenge'))).rejects.toThrow(/expired/);
 
 		const challenge = loginOptions(event).challenge;
-		expect(() =>
+		await expect(
 			verifyLogin(event, device.login(challenge, { origin: 'https://evil.example' }))
-		).toThrow(/evil\.example/);
+		).rejects.toThrow(/evil\.example/);
 	});
 
-	test('a forged signature is refused', () => {
+	test('a forged signature is refused', async () => {
 		const device = authenticator();
 		const impostor = authenticator();
 		const { cookies } = fakeCookies();
 		const event = { cookies, url };
-		registerPasskey(event, device.register(registrationOptions(event).challenge), 'Key');
+		await registerPasskey(
+			event,
+			device.register((await registrationOptions(event)).challenge),
+			'Key'
+		);
 		const challenge = loginOptions(event).challenge;
 		const forged = { ...impostor.login(challenge), id: device.login('x').id };
-		expect(() => verifyLogin(event, forged)).toThrow(/signature/);
+		await expect(verifyLogin(event, forged)).rejects.toThrow(/signature/);
 	});
 });
 

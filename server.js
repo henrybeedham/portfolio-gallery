@@ -57,8 +57,9 @@ const host = process.env.HOST || '0.0.0.0';
 const trustProxy = (process.env.TRUST_PROXY || 'auto').toLowerCase();
 const XFF_DEPTH = Math.max(1, Number(process.env.XFF_DEPTH) || 1);
 
-/** Requests to these paths may carry large bodies (upload pieces of 8 MB, and the hero image). */
+/** Requests to these paths may carry large bodies (upload pieces of 8 MB, the hero image, backups). */
 const LARGE_BODY_PATHS = [
+	/^\/admin\/api\/backups\/upload\/?$/,
 	/^\/admin\/api\/albums\/\d+\/upload\/?$/,
 	/^\/api\/lightroom\/albums\/\d+\/photos\/?$/,
 	/^\/admin\/settings\/?$/,
@@ -185,7 +186,12 @@ function shutdown(signal) {
 	if (closing) return;
 	closing = true;
 	console.log(`[gallery] ${signal} received, shutting down…`);
-	server.close(() => process.exit(0));
+	// Lets the app close its database cleanly (db.ts sets this).
+	const closeApp = () =>
+		Promise.resolve(globalThis.__galleryShutdown?.())
+			.catch((error) => console.error('[gallery] Shutdown failed:', error))
+			.finally(() => process.exit(0));
+	server.close(closeApp);
 	server.closeIdleConnections?.();
 	setTimeout(() => process.exit(0), 10_000).unref();
 }

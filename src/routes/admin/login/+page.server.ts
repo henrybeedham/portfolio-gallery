@@ -8,10 +8,10 @@ function safeNext(value: string | null) {
 	return value && value.startsWith('/admin') && !value.startsWith('//') ? value : '/admin';
 }
 
-export const load: PageServerLoad = ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const next = safeNext(url.searchParams.get('next'));
 	if (locals.isAdmin) redirect(303, next);
-	return { passkeys: hasPasskeys(), next };
+	return { passkeys: await hasPasskeys(), next };
 };
 
 export const actions: Actions = {

@@ -58,11 +58,11 @@ const pending = new Map<
 	{ title: string; url: string; names: string[]; timer: ReturnType<typeof setTimeout> }
 >();
 
-export function notifyPhotoDownload(
+export async function notifyPhotoDownload(
 	album: { id: number; title: string; url: string },
 	name: string
 ) {
-	if (!getSettings().discordWebhook && !hasPushDevices()) return;
+	if (!getSettings().discordWebhook && !(await hasPushDevices())) return;
 	const entry = pending.get(album.id);
 	if (entry) {
 		entry.names.push(name);

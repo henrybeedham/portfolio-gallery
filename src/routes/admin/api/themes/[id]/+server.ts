@@ -4,9 +4,9 @@ import { themeFileJson } from '#lib/server/themes.js';
 import type { RequestHandler } from './$types';
 
 /** Exports a theme's JSON file, to keep, share or import elsewhere. */
-export const GET: RequestHandler = ({ params, locals }) => {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	requireAdmin(locals);
-	const json = themeFileJson(params.id);
+	const json = await themeFileJson(params.id);
 	if (json === null) error(404, 'Theme not found');
 	return new Response(json, {
 		headers: {

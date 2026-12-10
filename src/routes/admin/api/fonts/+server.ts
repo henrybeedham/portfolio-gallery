@@ -1,7 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/guard.js';
 import { addFontFile, type FontUploadResult } from '#lib/server/fonts.js';
-import { resetThemes } from '#lib/server/themes.js';
 import type { RequestHandler } from './$types';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -22,11 +21,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			continue;
 		}
 		try {
-			saved.push(addFontFile(file.name, Buffer.from(await file.arrayBuffer())));
+			saved.push(await addFontFile(file.name, Buffer.from(await file.arrayBuffer())));
 		} catch (problem) {
 			failed.push({ file: file.name, error: (problem as Error).message });
 		}
 	}
-	if (saved.length) resetThemes();
 	return Response.json({ saved, failed });
 };

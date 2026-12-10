@@ -7,15 +7,17 @@ import type { ThemeDraft } from '#lib/types.js';
 import type { PageServerLoad } from './$types';
 
 /** A few recent photos, so the preview shows real pictures in the theme. */
-function samplePhotos() {
-	return all<{ key: string; version: number; width: number; height: number }>(
-		`SELECT key, version, width, height FROM photos ORDER BY id DESC LIMIT 6`
+async function samplePhotos() {
+	return (
+		await all<{ key: string; version: number; width: number; height: number }>(
+			`SELECT key, version, width, height FROM photos ORDER BY id DESC LIMIT 6`
+		)
 	).map((p) => ({ key: p.key, v: p.version, w: p.width, h: p.height }));
 }
 
-export const load: PageServerLoad = ({ params, locals }) => {
+export const load: PageServerLoad = async ({ params, locals }) => {
 	requireAdmin(locals);
-	const photos = samplePhotos();
+	const photos = await samplePhotos();
 	if (params.id === 'new') {
 		const draft: ThemeDraft = {
 			name: '',

@@ -1,4 +1,4 @@
-import { get, run } from './db.js';
+import { saveSetting, setting } from './snapshot.js';
 import type { PublicSettings, SiteSettings } from '#lib/types.js';
 
 const defaultSettings: SiteSettings = {
@@ -41,40 +41,31 @@ const defaultSettings: SiteSettings = {
 	defaultExpiryDays: 0
 };
 
-let cache: SiteSettings | undefined;
+let cache: { from: string | undefined; settings: SiteSettings } | undefined;
 
+/** The site settings, from the configuration loaded at startup (snapshot.ts). */
 export function getSettings(): SiteSettings {
-	if (!cache) {
-		const row = get<{ value: string }>(`SELECT value FROM settings WHERE key = 'site'`);
+	const raw = setting('site');
+	if (!cache || cache.from !== raw) {
 		let stored: Partial<SiteSettings> = {};
-		if (row) {
+		if (raw) {
 			try {
-				stored = JSON.parse(row.value);
+				stored = JSON.parse(raw);
 			} catch {
 				stored = {};
 			}
 		}
 		// Only known keys, so settings that have since been removed (like the old accent colour) drop out.
 		const known = Object.entries(stored).filter(([key]) => key in defaultSettings);
-		cache = { ...defaultSettings, ...Object.fromEntries(known) };
+		cache = { from: raw, settings: { ...defaultSettings, ...Object.fromEntries(known) } };
 	}
-	return cache;
+	return cache.settings;
 }
 
-/** Forgets the cached settings, after the database is restored from a backup. */
-export function resetSettings() {
-	cache = undefined;
-}
-
-export function updateSettings(patch: Partial<SiteSettings>): SiteSettings {
+export async function updateSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {
 	const next = { ...getSettings(), ...patch };
-	run(
-		`INSERT INTO settings (key, value) VALUES ('site', ?)
-		 ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-		JSON.stringify(next)
-	);
-	cache = next;
-	return next;
+	await saveSetting('site', JSON.stringify(next));
+	return getSettings();
 }
 
 export function publicSettings(settings = getSettings()): PublicSettings {

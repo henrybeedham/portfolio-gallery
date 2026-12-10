@@ -90,8 +90,8 @@ describe('album passwords', () => {
 		expect(await verifyPassword('x', 'md5$abc$def')).toBe(false);
 	});
 
-	test('unlocking lasts until the password changes', () => {
-		const album = makeAlbum({ passwordHash: hashPassword('secret1') });
+	test('unlocking lasts until the password changes', async () => {
+		const album = await makeAlbum({ passwordHash: hashPassword('secret1') });
 		const { cookies } = fakeCookies();
 		expect(isAlbumUnlocked(cookies, album)).toBe(false);
 		unlockAlbum({ cookies, url: httpsUrl }, album);
@@ -101,10 +101,10 @@ describe('album passwords', () => {
 		);
 	});
 
-	test('an unlock for one album doesn’t open another', () => {
+	test('an unlock for one album doesn’t open another', async () => {
 		const hash = hashPassword('shared-pass');
-		const a = makeAlbum({ passwordHash: hash });
-		const b = makeAlbum({ passwordHash: hash });
+		const a = await makeAlbum({ passwordHash: hash });
+		const b = await makeAlbum({ passwordHash: hash });
 		const { cookies } = fakeCookies();
 		unlockAlbum({ cookies, url: httpsUrl }, a);
 		expect(isAlbumUnlocked(cookies, b)).toBe(false);
@@ -116,43 +116,48 @@ describe('albumAccess', () => {
 	const future = new Date(Date.now() + 864e5).toISOString();
 	const visitor = () => ({ cookies: fakeCookies().cookies, isAdmin: false });
 
-	test('public albums are open', () => {
-		expect(albumAccess(makeAlbum(), visitor())).toBe('ok');
-		expect(albumAccess(makeAlbum({ expiresAt: future }), visitor())).toBe('ok');
+	test('public albums are open', async () => {
+		expect(albumAccess(await makeAlbum(), visitor())).toBe('ok');
+		expect(albumAccess(await makeAlbum({ expiresAt: future }), visitor())).toBe('ok');
 	});
 
-	test('private albums are hidden from visitors', () => {
-		expect(albumAccess(makeAlbum({ isPublic: false }), visitor())).toBe('not_found');
+	test('private albums are hidden from visitors', async () => {
+		expect(albumAccess(await makeAlbum({ isPublic: false }), visitor())).toBe('not_found');
 	});
 
-	test('expired albums say so', () => {
-		expect(albumAccess(makeAlbum({ expiresAt: past }), visitor())).toBe('expired');
+	test('expired albums say so', async () => {
+		expect(albumAccess(await makeAlbum({ expiresAt: past }), visitor())).toBe('expired');
 	});
 
-	test('password albums are locked until unlocked', () => {
-		const album = makeAlbum({ passwordHash: hashPassword('let-me-in') });
+	test('password albums are locked until unlocked', async () => {
+		const album = await makeAlbum({ passwordHash: hashPassword('let-me-in') });
 		const { cookies } = fakeCookies();
 		expect(albumAccess(album, { cookies, isAdmin: false })).toBe('locked');
 		unlockAlbum({ cookies, url: httpsUrl }, album);
 		expect(albumAccess(album, { cookies, isAdmin: false })).toBe('ok');
 	});
 
-	test('admins see everything, unless previewing as a visitor', () => {
+	test('admins see everything, unless previewing as a visitor', async () => {
 		const admin = { cookies: fakeCookies().cookies, isAdmin: true };
-		const locked = makeAlbum({
+		const locked = await makeAlbum({
 			isPublic: false,
 			passwordHash: hashPassword('xxxxxx'),
 			expiresAt: past
 		});
 		expect(albumAccess(locked, admin)).toBe('ok');
-		expect(albumAccess(makeAlbum({ expiresAt: past }), { ...admin, preview: true })).toBe(
+		expect(albumAccess(await makeAlbum({ expiresAt: past }), { ...admin, preview: true })).toBe(
 			'expired'
 		);
 		expect(
-			albumAccess(makeAlbum({ passwordHash: hashPassword('xxxxxx') }), { ...admin, preview: true })
+			albumAccess(await makeAlbum({ passwordHash: hashPassword('xxxxxx') }), {
+				...admin,
+				preview: true
+			})
 		).toBe('locked');
 		// A private album can still be previewed by its admin.
-		expect(albumAccess(makeAlbum({ isPublic: false }), { ...admin, preview: true })).toBe('ok');
+		expect(albumAccess(await makeAlbum({ isPublic: false }), { ...admin, preview: true })).toBe(
+			'ok'
+		);
 	});
 });
 

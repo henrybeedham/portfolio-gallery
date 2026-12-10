@@ -16,10 +16,10 @@ import { addDays, formatJobDate, slugify, todayIso } from '#lib/utils.js';
  * Throws 401 unless the request has a valid token allowed `scope`. Repeated failures from one
  * address get 429.
  */
-export function requireToken(event: RequestEvent, scope: TokenScope = 'full') {
+export async function requireToken(event: RequestEvent, scope: TokenScope = 'full') {
 	const header = event.request.headers.get('authorization') ?? '';
 	const token = /^Bearer\s+(\S+)$/i.exec(header)?.[1] ?? '';
-	if (token && verifyApiToken(token, scope)) return;
+	if (token && (await verifyApiToken(token, scope))) return;
 	if (!rateLimit(`api-token:${clientIp(event)}`, 20, 10 * 60 * 1000)) {
 		error(429, 'Too many failed attempts. Try again in a few minutes.');
 	}
@@ -31,8 +31,8 @@ export function requireToken(event: RequestEvent, scope: TokenScope = 'full') {
 	);
 }
 
-export function albumSummary(origin: string, id: number) {
-	const album = listAdminAlbums().find((a) => a.id === id);
+export async function albumSummary(origin: string, id: number) {
+	const album = (await listAdminAlbums()).find((a) => a.id === id);
 	if (!album) error(404, 'Album not found');
 	return {
 		id: album.id,
@@ -45,8 +45,8 @@ export function albumSummary(origin: string, id: number) {
 	};
 }
 
-export function albumList(origin: string) {
-	return listAdminAlbums().map((album) => ({
+export async function albumList(origin: string) {
+	return (await listAdminAlbums()).map((album) => ({
 		id: album.id,
 		title: album.title,
 		slug: album.slug,
@@ -58,9 +58,9 @@ export function albumList(origin: string) {
 }
 
 /** Jobs worth offering when a collection is set up: recent and upcoming ones, newest first. */
-export function jobList() {
+export async function jobList() {
 	const since = addDays(todayIso(), -120);
-	return listBookings()
+	return (await listBookings())
 		.filter((b) => b.status !== 'cancelled' && (!b.startsAt || b.startsAt.slice(0, 10) >= since))
 		.reverse()
 		.map((b) => ({
@@ -72,28 +72,28 @@ export function jobList() {
 		}));
 }
 
-function uniqueSlug(title: string) {
+async function uniqueSlug(title: string) {
 	const base = slugify(title) || 'album';
 	for (let n = 1; n < 1000; n++) {
 		const slug = n === 1 ? base : `${base}-${n}`;
-		if (!validateSlug(slug)) return slug;
+		if (!(await validateSlug(slug))) return slug;
 	}
 	error(409, 'Could not find a free address for the album.');
 }
 
 /** A new album with the defaults from Settings, optionally linked to a job. */
-export function createAlbumFor(input: {
+export async function createAlbumFor(input: {
 	title: string;
 	jobId?: number | null;
 	isPublic?: boolean;
 }) {
 	const settings = getSettings();
 	const title = input.title.trim().slice(0, 200) || 'Untitled';
-	const job = input.jobId ? getBooking(input.jobId) : undefined;
+	const job = input.jobId ? await getBooking(input.jobId) : undefined;
 	if (input.jobId && !job) error(404, 'Job not found');
-	const id = createAlbum({
+	const id = await createAlbum({
 		title,
-		slug: uniqueSlug(title),
+		slug: await uniqueSlug(title),
 		description: settings.defaultDescription,
 		albumDate: job?.startsAt?.slice(0, 10) ?? null,
 		isPublic: input.isPublic ?? settings.defaultPublic,
@@ -106,25 +106,25 @@ export function createAlbumFor(input: {
 		sortOrder: settings.defaultSort,
 		sectionsCollapsed: false
 	});
-	if (job) linkAlbum(job.id, id);
+	if (job) await linkAlbum(job.id, id);
 	return id;
 }
 
-export function requireAlbumId(id: string) {
-	const album = getAlbumById(Number(id));
+export async function requireAlbumId(id: string) {
+	const album = await getAlbumById(Number(id));
 	if (!album) error(404, 'This gallery no longer exists on the site.');
 	return album;
 }
 
-export function photoSummary(origin: string, row: PhotoRow) {
-	const album = getAlbumById(row.album_id)!;
+export async function photoSummary(origin: string, row: PhotoRow) {
+	const album = (await getAlbumById(row.album_id))!;
 	return { id: row.id, url: `${origin}/${album.slug}/photo/${row.id}` };
 }
 
 /** The photo to replace, if it's still in this album. */
-export function photoToReplace(albumId: number, header: string | null) {
+export async function photoToReplace(albumId: number, header: string | null) {
 	const id = Number(header);
 	if (!header || !Number.isSafeInteger(id)) return undefined;
-	const row = getPhoto(id);
+	const row = await getPhoto(id);
 	return row && row.album_id === albumId ? row : undefined;
 }

@@ -38,10 +38,10 @@ function publicAlbum(album: Album) {
 const PREVIEW_COUNT = 6;
 
 /** The album's sections that have photos in this view, with where each starts and a preview. */
-function viewSections(
+async function viewSections(
 	albumId: number,
 	ordered: { id: number; section: number | null }[]
-): ViewSection[] {
+): Promise<ViewSection[]> {
 	const found = new Map<number, { count: number; start: number; ids: number[] }>();
 	ordered.forEach((row, index) => {
 		if (row.section === null) return;
@@ -52,17 +52,23 @@ function viewSections(
 			if (entry.ids.length < PREVIEW_COUNT) entry.ids.push(row.id);
 		}
 	});
-	return albumSections(albumId).flatMap((section) => {
-		const entry = found.get(section.id);
-		if (!entry) return [];
-		return [{ ...section, count: entry.count, start: entry.start, preview: photoItems(entry.ids) }];
-	});
+	const sections = await albumSections(albumId);
+	const views = await Promise.all(
+		sections.map(async (section) => {
+			const entry = found.get(section.id);
+			if (!entry) return [];
+			return [
+				{ ...section, count: entry.count, start: entry.start, preview: await photoItems(entry.ids) }
+			];
+		})
+	);
+	return views.flat();
 }
 
 /** The cover for link previews; the media route serves it even while the album is locked. */
-function shareImage(albumId: number) {
-	const id = effectiveCoverId(albumId);
-	const photo = id ? getPhoto(id) : undefined;
+async function shareImage(albumId: number) {
+	const id = await effectiveCoverId(albumId);
+	const photo = id ? await getPhoto(id) : undefined;
 	return photo ? { key: photo.key, v: photo.version, w: photo.width, h: photo.height } : null;
 }
 
@@ -71,9 +77,9 @@ function contact() {
 	return { email: settings.contactEmail, phone: settings.contactPhone };
 }
 
-export const load: PageServerLoad = (event) => {
+export const load: PageServerLoad = async (event) => {
 	const { params, url, cookies, locals, setHeaders } = event;
-	const album = getAlbumBySlug(params.slug);
+	const album = await getAlbumBySlug(params.slug);
 	if (!album) error(404, 'Gallery not found');
 
 	const preview = locals.isAdmin && url.searchParams.has('preview');
@@ -93,7 +99,7 @@ export const load: PageServerLoad = (event) => {
 		preview,
 		expired: albumIsExpired(album),
 		origin: url.origin,
-		shareImage: access === 'expired' ? null : shareImage(album.id)
+		shareImage: access === 'expired' ? null : await shareImage(album.id)
 	};
 
 	if (access === 'expired') {
@@ -104,22 +110,22 @@ export const load: PageServerLoad = (event) => {
 		return { ...base, status: 'locked' as const };
 	}
 
-	const tags = albumTags(album.id);
+	const tags = await albumTags(album.id);
 	const view = parseView(url, album, tags);
-	const ordered = orderedPhotos(album.id, view);
+	const ordered = await orderedPhotos(album.id, view);
 	const ids = ordered.map((row) => row.id);
-	const background = album.backgroundPhotoId ? getPhoto(album.backgroundPhotoId) : undefined;
+	const background = album.backgroundPhotoId ? await getPhoto(album.backgroundPhotoId) : undefined;
 
 	return {
 		...base,
 		status: 'ok' as const,
 		descriptionHtml: renderMarkdown(album.description),
 		tags,
-		sections: viewSections(album.id, ordered),
+		sections: await viewSections(album.id, ordered),
 		view,
-		photos: photoItems(ids.slice(0, PAGE_SIZE)),
+		photos: await photoItems(ids.slice(0, PAGE_SIZE)),
 		total: ids.length,
-		albumCount: albumPhotoCount(album.id),
+		albumCount: await albumPhotoCount(album.id),
 		background:
 			background && background.album_id === album.id
 				? { key: background.key, v: background.version, w: background.width, h: background.height }
@@ -130,7 +136,7 @@ export const load: PageServerLoad = (event) => {
 export const actions: Actions = {
 	unlock: async (event) => {
 		const { request, params, cookies, url } = event;
-		const album = getAlbumBySlug(params.slug);
+		const album = await getAlbumBySlug(params.slug);
 		if (!album || !album.passwordHash) redirect(303, `/${params.slug}`);
 
 		// Per visitor, plus a ceiling per album so guessing from many addresses stays slow.
@@ -144,7 +150,7 @@ export const actions: Actions = {
 		const data = await request.formData();
 		const password = String(data.get('password') ?? '');
 		// Re-read in case the album changed between render and submit.
-		const current = getAlbumById(album.id)!;
+		const current = (await getAlbumById(album.id))!;
 		if (!password || !(await verifyPassword(password, current.passwordHash))) {
 			return fail(400, { error: 'That password is incorrect. Please try again.' });
 		}

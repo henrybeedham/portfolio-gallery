@@ -9,7 +9,7 @@ import type { RequestHandler } from './$types';
  * referrer (this request's would be the album page). Admins are never counted.
  */
 export const POST: RequestHandler = async (event) => {
-	const album = getAlbumBySlug(event.params.slug);
+	const album = await getAlbumBySlug(event.params.slug);
 	if (
 		album &&
 		!event.locals.isAdmin &&
@@ -18,8 +18,8 @@ export const POST: RequestHandler = async (event) => {
 		const body = await event.request.json().catch(() => ({}));
 		const visit = visitOf(event, body ?? {});
 		const photo = Number(body?.photo);
-		if (Number.isInteger(photo) && photo > 0) recordPhotoOpen(album, photo, visit);
-		else recordView(album, visit);
+		if (Number.isInteger(photo) && photo > 0) await recordPhotoOpen(album, photo, visit);
+		else await recordView(album, visit);
 	}
 	return new Response(null, { status: 204 });
 };

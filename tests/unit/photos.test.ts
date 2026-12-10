@@ -55,7 +55,7 @@ describe('detecting media', () => {
 
 describe('adding a photo', () => {
 	test('stores the original, makes every thumbnail and reads its metadata', async () => {
-		const album = makeAlbum({ title: 'Metadata' });
+		const album = await makeAlbum({ title: 'Metadata' });
 		const photo = await uploadPhoto(album.id, 'IMG_0001.jpg', {
 			width: 1200,
 			height: 800,
@@ -66,7 +66,7 @@ describe('adding a photo', () => {
 		expect(photo).toMatchObject({ name: 'IMG_0001.jpg', w: 1200, h: 800, alt: 'The first dance' });
 		expect(photo.takenAt).toMatch(/^2026-03-14T19:30/);
 
-		const row = getPhoto(photo.id)!;
+		const row = (await getPhoto(photo.id))!;
 		expect(fs.existsSync(originalPath(row.key, row.ext))).toBe(true);
 		for (const variant of ['tiny', 'small', 'thumb', 'medium'] as const) {
 			const file = variantPath(row.key, variant);
@@ -77,13 +77,13 @@ describe('adding a photo', () => {
 		}
 
 		// Keywords become album tags on the photo.
-		const tags = albumTags(album.id).map((tag) => tag.name);
+		const tags = (await albumTags(album.id)).map((tag) => tag.name);
 		expect(tags).toEqual(['Dance', 'Evening']);
 		expect(photo.tags).toHaveLength(2);
 	});
 
 	test('a turned photo is stored with its upright size', async () => {
-		const album = makeAlbum();
+		const album = await makeAlbum();
 		const photo = await uploadPhoto(album.id, 'portrait.jpg', {
 			width: 900,
 			height: 600,
@@ -95,99 +95,115 @@ describe('adding a photo', () => {
 	});
 
 	test('a photo with no caption takes the album’s title as its alt text on public pages', async () => {
-		const album = makeAlbum({ title: 'Spring Formal' });
+		const album = await makeAlbum({ title: 'Spring Formal' });
 		const photo = await uploadPhoto(album.id, 'plain.jpg');
-		expect(photoItems([photo.id])[0].alt).toBe('Spring Formal');
+		expect((await photoItems([photo.id]))[0].alt).toBe('Spring Formal');
 	});
 
 	test('deleting photos removes their files', async () => {
-		const album = makeAlbum();
+		const album = await makeAlbum();
 		const photo = await uploadPhoto(album.id, 'doomed.jpg');
-		const row = getPhoto(photo.id)!;
+		const row = (await getPhoto(photo.id))!;
 		await deletePhotos(album.id, [photo.id]);
-		expect(getPhoto(photo.id)).toBeUndefined();
+		expect(await getPhoto(photo.id)).toBeUndefined();
 		expect(fs.existsSync(originalPath(row.key, row.ext))).toBe(false);
 		expect(fs.existsSync(variantPath(row.key, 'thumb'))).toBe(false);
 	});
 
 	test('photos can’t be deleted or tagged through another album', async () => {
-		const mine = makeAlbum();
-		const theirs = makeAlbum();
-		const photo = insertPhotoRow(theirs.id);
+		const mine = await makeAlbum();
+		const theirs = await makeAlbum();
+		const photo = await insertPhotoRow(theirs.id);
 		await deletePhotos(mine.id, [photo]);
-		expect(getPhoto(photo)).toBeDefined();
-		const tag = createTag(mine.id, 'Mine');
-		setTag(mine.id, tag.id, [photo], true);
-		expect(adminPhotos(theirs.id)[0].tags).toEqual([]);
+		expect(await getPhoto(photo)).toBeDefined();
+		const tag = await createTag(mine.id, 'Mine');
+		await setTag(mine.id, tag.id, [photo], true);
+		expect((await adminPhotos(theirs.id))[0].tags).toEqual([]);
 	});
 });
 
 describe('order and sections', () => {
-	test('oldest, newest and seeded random', () => {
-		const album = makeAlbum();
-		const a = insertPhotoRow(album.id, { takenAt: '2026-01-01T10:00:00' });
-		const b = insertPhotoRow(album.id, { takenAt: '2026-01-03T10:00:00' });
-		const c = insertPhotoRow(album.id, { takenAt: '2026-01-02T10:00:00' });
-		expect(orderedPhotoIds(album.id, { sort: 'oldest', tag: null, seed: null })).toEqual([a, c, b]);
-		expect(orderedPhotoIds(album.id, { sort: 'newest', tag: null, seed: null })).toEqual([b, c, a]);
-		const random = orderedPhotoIds(album.id, { sort: 'random', tag: null, seed: 7 });
-		expect(random).toEqual(orderedPhotoIds(album.id, { sort: 'random', tag: null, seed: 7 }));
+	test('oldest, newest and seeded random', async () => {
+		const album = await makeAlbum();
+		const a = await insertPhotoRow(album.id, { takenAt: '2026-01-01T10:00:00' });
+		const b = await insertPhotoRow(album.id, { takenAt: '2026-01-03T10:00:00' });
+		const c = await insertPhotoRow(album.id, { takenAt: '2026-01-02T10:00:00' });
+		expect(await orderedPhotoIds(album.id, { sort: 'oldest', tag: null, seed: null })).toEqual([
+			a,
+			c,
+			b
+		]);
+		expect(await orderedPhotoIds(album.id, { sort: 'newest', tag: null, seed: null })).toEqual([
+			b,
+			c,
+			a
+		]);
+		const random = await orderedPhotoIds(album.id, { sort: 'random', tag: null, seed: 7 });
+		expect(random).toEqual(await orderedPhotoIds(album.id, { sort: 'random', tag: null, seed: 7 }));
 		expect([...random].sort()).toEqual([a, b, c].sort());
 	});
 
-	test('a tag filters the view', () => {
-		const album = makeAlbum();
-		const a = insertPhotoRow(album.id);
-		insertPhotoRow(album.id);
-		const tag = createTag(album.id, 'Favourites');
-		expect(createTag(album.id, 'favourites').id).toBe(tag.id);
-		setTag(album.id, tag.id, [a], true);
-		expect(orderedPhotoIds(album.id, { sort: 'oldest', tag: tag.id, seed: null })).toEqual([a]);
+	test('a tag filters the view', async () => {
+		const album = await makeAlbum();
+		const a = await insertPhotoRow(album.id);
+		await insertPhotoRow(album.id);
+		const tag = await createTag(album.id, 'Favourites');
+		expect((await createTag(album.id, 'favourites')).id).toBe(tag.id);
+		await setTag(album.id, tag.id, [a], true);
+		expect(await orderedPhotoIds(album.id, { sort: 'oldest', tag: tag.id, seed: null })).toEqual([
+			a
+		]);
 	});
 
-	test('unsectioned photos come first, then each section in its order', () => {
-		const album = makeAlbum();
-		const day1 = createSection(album.id, { title: '  Day 1  ', description: 'Film' })!;
-		const day2 = createSection(album.id, { title: 'Day 2' })!;
-		expect(createSection(album.id, { title: '   ' })).toBeNull();
+	test('unsectioned photos come first, then each section in its order', async () => {
+		const album = await makeAlbum();
+		const day1 = (await createSection(album.id, { title: '  Day 1  ', description: 'Film' }))!;
+		const day2 = (await createSection(album.id, { title: 'Day 2' }))!;
+		expect(await createSection(album.id, { title: '   ' })).toBeNull();
 		expect(day1.title).toBe('Day 1');
 
-		const loose = insertPhotoRow(album.id, { takenAt: '2026-01-09T00:00:00' });
-		const d2 = insertPhotoRow(album.id, { takenAt: '2026-01-01T00:00:00', sectionId: day2.id });
-		const d1 = insertPhotoRow(album.id, { takenAt: '2026-01-05T00:00:00', sectionId: day1.id });
+		const loose = await insertPhotoRow(album.id, { takenAt: '2026-01-09T00:00:00' });
+		const d2 = await insertPhotoRow(album.id, {
+			takenAt: '2026-01-01T00:00:00',
+			sectionId: day2.id
+		});
+		const d1 = await insertPhotoRow(album.id, {
+			takenAt: '2026-01-05T00:00:00',
+			sectionId: day1.id
+		});
 
 		const view = { sort: 'oldest' as const, tag: null, seed: null };
-		expect(orderedPhotos(album.id, view)).toEqual([
+		expect(await orderedPhotos(album.id, view)).toEqual([
 			{ id: loose, section: null },
 			{ id: d1, section: day1.id },
 			{ id: d2, section: day2.id }
 		]);
 
-		reorderSections(album.id, [day2.id, 999]);
-		expect(albumSections(album.id).map((s) => s.id)).toEqual([day2.id, day1.id]);
-		expect(orderedPhotoIds(album.id, view)).toEqual([loose, d2, d1]);
+		await reorderSections(album.id, [day2.id, 999]);
+		expect((await albumSections(album.id)).map((s) => s.id)).toEqual([day2.id, day1.id]);
+		expect(await orderedPhotoIds(album.id, view)).toEqual([loose, d2, d1]);
 
 		// Random keeps sections in order and shuffles within them.
-		const random = orderedPhotos(album.id, { sort: 'random', tag: null, seed: 3 });
+		const random = await orderedPhotos(album.id, { sort: 'random', tag: null, seed: 3 });
 		expect(random.map((r) => r.section)).toEqual([null, day2.id, day1.id]);
 	});
 
-	test('moving photos between sections stays within the album', () => {
-		const album = makeAlbum();
-		const other = makeAlbum();
-		const section = createSection(album.id, { title: 'Ceremony' })!;
-		const foreignSection = createSection(other.id, { title: 'Theirs' })!;
-		const photo = insertPhotoRow(album.id);
-		const foreignPhoto = insertPhotoRow(other.id);
+	test('moving photos between sections stays within the album', async () => {
+		const album = await makeAlbum();
+		const other = await makeAlbum();
+		const section = (await createSection(album.id, { title: 'Ceremony' }))!;
+		const foreignSection = (await createSection(other.id, { title: 'Theirs' }))!;
+		const photo = await insertPhotoRow(album.id);
+		const foreignPhoto = await insertPhotoRow(other.id);
 
-		expect(assignSection(album.id, section.id, [photo, foreignPhoto])).toBe(1);
-		expect(assignSection(album.id, foreignSection.id, [photo])).toBe(0);
-		expect(adminSections(album.id)[0]).toMatchObject({ id: section.id });
-		expect(updateSection(other.id, section.id, { title: 'Hijack' })).toBe(false);
-		expect(updateSection(album.id, section.id, { title: 'Vows' })).toBe(true);
+		expect(await assignSection(album.id, section.id, [photo, foreignPhoto])).toBe(1);
+		expect(await assignSection(album.id, foreignSection.id, [photo])).toBe(0);
+		expect((await adminSections(album.id))[0]).toMatchObject({ id: section.id });
+		expect(await updateSection(other.id, section.id, { title: 'Hijack' })).toBe(false);
+		expect(await updateSection(album.id, section.id, { title: 'Vows' })).toBe(true);
 
-		deleteSection(album.id, section.id);
-		expect(getPhoto(photo)?.section_id).toBeNull();
+		await deleteSection(album.id, section.id);
+		expect((await getPhoto(photo))?.section_id).toBeNull();
 	});
 });
 
@@ -212,14 +228,14 @@ function zipEntries(zip: Buffer) {
 
 describe('ZIP downloads', () => {
 	test('names are unique, folders follow sections, and the archive is whole', async () => {
-		const album = makeAlbum({ title: 'Zip Test' });
-		const section = createSection(album.id, { title: 'Day 1: Film / Digital' })!;
+		const album = await makeAlbum({ title: 'Zip Test' });
+		const section = (await createSection(album.id, { title: 'Day 1: Film / Digital' }))!;
 		const a = await uploadPhoto(album.id, 'IMG_1.jpg');
 		const b = await uploadPhoto(album.id, 'img_1.JPG');
 		const c = await uploadPhoto(album.id, '../C:/evil.jpg');
-		assignSection(album.id, section.id, [c.id]);
+		await assignSection(album.id, section.id, [c.id]);
 
-		const rows = photosForAlbum(album.id);
+		const rows = await photosForAlbum(album.id);
 		const files = photoZipFiles(rows, (row) => (row.section_id ? section.title : null));
 		const names = files.map((f) => f.name);
 		expect(new Set(names.map((n) => n.toLowerCase())).size).toBe(3);
@@ -235,7 +251,7 @@ describe('ZIP downloads', () => {
 		const entries = zipEntries(body);
 		expect(entries.map((e) => e.name).sort()).toEqual([...names].sort());
 		for (const row of [a, b, c]) {
-			const original = getPhoto(row.id)!;
+			const original = (await getPhoto(row.id))!;
 			expect(entries.some((e) => e.size === original.size)).toBe(true);
 		}
 
@@ -251,14 +267,14 @@ describe('ZIP downloads', () => {
 	});
 
 	test('a missing original is left out rather than breaking the archive', async () => {
-		const album = makeAlbum();
+		const album = await makeAlbum();
 		const photo = await uploadPhoto(album.id, 'present.jpg');
-		const ghost = insertPhotoRow(album.id, { name: 'ghost.jpg' });
-		const files = photoZipFiles(photosForAlbum(album.id));
+		const ghost = await insertPhotoRow(album.id, { name: 'ghost.jpg' });
+		const files = photoZipFiles(await photosForAlbum(album.id));
 		const response = await zipResponse(new Request('http://x/'), files, 'x.zip');
 		const entries = zipEntries(Buffer.from(await response.arrayBuffer()));
 		expect(entries.map((e) => e.name)).toEqual([photo.name]);
-		expect(getPhoto(ghost)).toBeDefined();
+		expect(await getPhoto(ghost)).toBeDefined();
 	});
 });
 

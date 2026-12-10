@@ -8,7 +8,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const body = await request.json().catch(() => null);
 	switch (body?.action) {
 		case 'reset':
-			resetCalendarToken();
+			await resetCalendarToken();
 			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');

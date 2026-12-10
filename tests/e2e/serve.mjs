@@ -19,7 +19,10 @@ Object.assign(process.env, {
 	ADMIN_USERNAME: 'admin',
 	ADMIN_PASSWORD: 'e2e-test-password',
 	SESSION_SECRET: 'e2e-test-session-secret',
-	ORIGIN: ''
+	ORIGIN: '',
+	// The embedded database in the data folder, unless TEST_DATABASE_URL names a Postgres.
+	DATABASE_URL: process.env.TEST_DATABASE_URL ?? '',
+	POSTGRES_URL: ''
 });
 
 const cleanUp = () => fs.rmSync(dataDir, { recursive: true, force: true });

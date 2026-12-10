@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import * as fontkit from 'fontkit';
-import { all, get, run, transaction } from './db.js';
+import { get, insert, run, transaction } from './db.js';
+import { configChanged, snapshot, type FontFileRow, type FontRow } from './snapshot.js';
 import type { FontCategory, FontSummary } from '#lib/types.js';
 
 const require = createRequire(import.meta.url);
@@ -109,32 +110,14 @@ function bundledFile(
 
 /* -------------------------------------------------------------- uploaded */
 
-interface FontRow {
-	id: string;
-	family: string;
-	category: string;
-}
-
-interface FontFileRow {
-	id: number;
-	font_id: string;
-	weight_min: number;
-	weight_max: number;
-	style: Style;
-	format: FontFormat;
-}
-
-type FontFormat = 'woff2' | 'woff' | 'truetype' | 'opentype';
+type FontFormat = FontFileRow['format'];
 
 function uploadedFonts(): FontRow[] {
-	return all<FontRow>('SELECT id, family, category FROM fonts ORDER BY family');
+	return snapshot().fonts;
 }
 
 function uploadedFiles(fontId: string): FontFileRow[] {
-	return all<FontFileRow>(
-		'SELECT id, font_id, weight_min, weight_max, style, format FROM font_files WHERE font_id = ? ORDER BY weight_min, style',
-		fontId
-	);
+	return snapshot().fontFiles.filter((file) => file.font_id === fontId);
 }
 
 /* ---------------------------------------------------------------- lookup */
@@ -280,7 +263,10 @@ const MIME: Record<FontFormat, string> = {
 };
 
 /** A font file for /site/fonts: `latin-400-normal.woff2` (bundled) or `<file id>.<ext>` (uploaded). */
-export function fontFile(id: string, file: string): { body: Buffer; type: string } | null {
+export async function fontFile(
+	id: string,
+	file: string
+): Promise<{ body: Buffer; type: string } | null> {
 	const bundled = BUNDLED.find((font) => font.id === id);
 	if (bundled) {
 		const match = /^(latin|latin-ext)-(\d{3})-(normal|italic)\.woff2$/.exec(file);
@@ -290,7 +276,7 @@ export function fontFile(id: string, file: string): { body: Buffer; type: string
 	}
 	const match = /^(\d+)\.(woff2|woff|ttf|otf)$/.exec(file);
 	if (!match) return null;
-	const row = get<{ format: FontFormat; data: Uint8Array }>(
+	const row = await get<{ format: FontFormat; data: Uint8Array }>(
 		'SELECT format, data FROM font_files WHERE id = ? AND font_id = ?',
 		Number(match[1]),
 		id
@@ -302,7 +288,11 @@ export function fontFile(id: string, file: string): { body: Buffer; type: string
  * A font as PDFKit and fontkit can read it (not WOFF2), in the nearest weight to the one asked for,
  * or null when there's none (an upload that's only WOFF2).
  */
-export function fontForPdf(id: string, weight: number, fallback: string): Buffer | null {
+export async function fontForPdf(
+	id: string,
+	weight: number,
+	fallback: string
+): Promise<Buffer | null> {
 	const font = findFont(id, fallback);
 	if (font.id === SYSTEM_FONT.id) return null;
 	if (font.source === 'built-in') {
@@ -312,10 +302,10 @@ export function fontForPdf(id: string, weight: number, fallback: string): Buffer
 		}
 		return null;
 	}
-	const row = get<{ data: Uint8Array }>(
+	const row = await get<{ data: Uint8Array }>(
 		`SELECT data FROM font_files WHERE font_id = ? AND format != 'woff2' AND style = 'normal'
-		 ORDER BY CASE WHEN ? BETWEEN weight_min AND weight_max THEN 0 ELSE 1 END,
-		          MIN(ABS(weight_min - ?), ABS(weight_max - ?))
+		 ORDER BY CASE WHEN ?::int BETWEEN weight_min AND weight_max THEN 0 ELSE 1 END,
+		          LEAST(ABS(weight_min - ?::int), ABS(weight_max - ?::int))
 		 LIMIT 1`,
 		font.id,
 		weight,
@@ -326,9 +316,9 @@ export function fontForPdf(id: string, weight: number, fallback: string): Buffer
 }
 
 /** The bundled default for a role, as PDFKit can read it. */
-export function defaultFontForPdf(role: 'heading' | 'body', weight: number): Buffer {
+export async function defaultFontForPdf(role: 'heading' | 'body', weight: number): Promise<Buffer> {
 	const id = role === 'heading' ? DEFAULT_HEADING_FONT : DEFAULT_BODY_FONT;
-	return fontForPdf(id, weight, id) as Buffer;
+	return (await fontForPdf(id, weight, id)) as Buffer;
 }
 
 /* ---------------------------------------------------------------- upload */
@@ -360,7 +350,7 @@ export interface FontUploadResult {
 }
 
 /** Reads a font file and adds it to the family it names, creating the family if it's new. */
-export function addFontFile(name: string, data: Buffer): FontUploadResult {
+export async function addFontFile(name: string, data: Buffer): Promise<FontUploadResult> {
 	const signature = data.subarray(0, 4).toString('latin1');
 	const format = SIGNATURES.find(([sig]) => sig === signature)?.[1];
 	if (!format) throw new Error('That isn’t a font file. Use .woff2, .woff, .ttf or .otf.');
@@ -401,12 +391,15 @@ export function addFontFile(name: string, data: Buffer): FontUploadResult {
 			.replace(/^-+|-+$/g, '')
 			.slice(0, 36) || crypto.randomBytes(4).toString('hex'));
 
-	const fileId = transaction(() => {
-		if (!get('SELECT 1 FROM fonts WHERE id = ?', id)) {
-			run('INSERT INTO fonts (id, family, category) VALUES (?, ?, ?)', id, family, category);
-		}
+	const fileId = await transaction(async () => {
+		await run(
+			'INSERT INTO fonts (id, family, category) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING',
+			id,
+			family,
+			category
+		);
 		// The same weight, style and format again replaces the earlier file.
-		run(
+		await run(
 			'DELETE FROM font_files WHERE font_id = ? AND weight_min = ? AND weight_max = ? AND style = ? AND format = ?',
 			id,
 			weightMin,
@@ -414,7 +407,7 @@ export function addFontFile(name: string, data: Buffer): FontUploadResult {
 			style,
 			format
 		);
-		return run(
+		return insert(
 			'INSERT INTO font_files (font_id, weight_min, weight_max, style, format, data) VALUES (?, ?, ?, ?, ?, ?)',
 			id,
 			weightMin,
@@ -422,8 +415,9 @@ export function addFontFile(name: string, data: Buffer): FontUploadResult {
 			style,
 			format,
 			data
-		).lastInsertRowid;
+		);
 	});
+	await configChanged();
 	return {
 		font: id,
 		file: String(fileId),
@@ -433,18 +427,21 @@ export function addFontFile(name: string, data: Buffer): FontUploadResult {
 	};
 }
 
-export function setFontCategory(id: string, category: FontCategory): boolean {
-	return run('UPDATE fonts SET category = ? WHERE id = ?', category, id).changes > 0;
+export async function setFontCategory(id: string, category: FontCategory): Promise<boolean> {
+	const { changes } = await run('UPDATE fonts SET category = ? WHERE id = ?', category, id);
+	if (changes) await configChanged();
+	return changes > 0;
 }
 
-export function deleteFont(id: string): boolean {
-	return run('DELETE FROM fonts WHERE id = ?', id).changes > 0;
+export async function deleteFont(id: string): Promise<boolean> {
+	const { changes } = await run('DELETE FROM fonts WHERE id = ?', id);
+	if (changes) await configChanged();
+	return changes > 0;
 }
 
 /** A short fingerprint of the uploaded fonts, so URLs and icons change when they do. */
 export function fontsStamp(): string {
-	const row = get<{ stamp: string | null }>(
-		`SELECT group_concat(id || ':' || length(data), ',') AS stamp FROM font_files`
-	);
-	return row?.stamp ?? '';
+	return snapshot()
+		.fontFiles.map((file) => `${file.id}:${file.size}`)
+		.join(',');
 }

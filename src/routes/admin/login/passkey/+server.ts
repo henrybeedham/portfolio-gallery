@@ -15,7 +15,7 @@ export const POST: RequestHandler = async (event) => {
 			return Response.json(loginOptions(event));
 		case 'verify':
 			try {
-				verifyLogin(event, body.response ?? {});
+				await verifyLogin(event, body.response ?? {});
 			} catch (problem) {
 				if (problem instanceof PasskeyError) error(400, problem.message);
 				throw problem;
