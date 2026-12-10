@@ -34,6 +34,11 @@ export const variables = defineEnvVars({
 		description: 'Sets a new admin password on start, for when you’re locked out. Remove it after.',
 		schema: optional
 	},
+	SENTRY_DSN: {
+		description:
+			'Also sends errors to a Sentry-compatible service (Sentry, GlitchTip, Bugsink…) at this DSN. They’re always listed under Settings → Errors.',
+		schema: optional
+	},
 	SESSION_SECRET: {
 		description:
 			'Overrides the secret used to sign cookies, which is otherwise generated once and kept in the database.',

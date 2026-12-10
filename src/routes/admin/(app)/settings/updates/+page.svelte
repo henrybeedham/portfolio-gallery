@@ -74,7 +74,7 @@
 </svelte:head>
 
 <header class="mb-9">
-	<p class="eyebrow">Maintenance</p>
+	<p class="eyebrow">Settings</p>
 	<h1 class="mt-2 text-page-title">Updates</h1>
 </header>
 

@@ -127,7 +127,7 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 - The bundled fonts come through `import.meta.glob` (`fonts.ts`): WOFF2 as static assets, the WOFF
   that PDFKit and fontkit need inlined. Don't read package files from `node_modules` at run time;
   they aren't in a Vercel function.
-- **Updates** (`updates.ts`, `/admin/updates`). Vercel's Deploy button copies the repository rather
+- **Updates** (`updates.ts`, `/admin/settings/updates`). Vercel's Deploy button copies the repository rather
   than forking it, so a deployed copy can't sync. When Vercel's `VERCEL_GIT_*` variables say the
   site was built from a GitHub repository other than this one, the admin gets an Updates page: with a
   fine-grained token (Contents: write, the `updates` settings row, in `LOCAL_SETTINGS`), it compares
@@ -234,6 +234,54 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   - Use `feedback.toast()` and `feedback.confirm()`, never `alert` or `confirm`.
 - **Page-level forms** (settings, album form, job form) use SvelteKit form actions with
   `use:enhance`.
+- **The sidebar** (`admin/nav.ts`, drawn by the `(app)` layout) is a Dashboard link and collapsible
+  sections: Work (open to begin with), Apps and Settings. Which are open is the `admin-nav` cookie,
+  so the page arrives drawn that way; arriving on a page opens its section. A section's badge
+  (unread enquiries, a new version, open errors) shows on its heading while it's closed.
+- **Settings** pages all live under `/admin/settings/`: General (the old tabbed page), Features,
+  Appearance, Storage, Backups, Updates and Errors. `hooks.server.ts` redirects the old addresses
+  (`/admin/appearance` and so on, `MOVED`).
+
+## Features
+
+Parts of the app can be turned off under Settings → Features and in the setup wizard: `jobs`,
+`invoices`, `enquiries`, `analytics`, `lightroom`, `widgets` and `mcp` (`src/lib/features.ts`).
+Galleries are always on. They're `SiteSettings.features` (so `data.settings.features` is on every
+page), read on the server with `featureOn()`. A feature that's off must leave no trace:
+
+- **Endpoints**: `featureForPath()` (`server/features.ts`) maps addresses to features, and the
+  handle hook answers 404 for any of them while it's off. Admin pages are let through to their
+  `+layout.server.ts`, which calls `requireFeature()` for the themed 404. **A new route belonging
+  to a feature goes in `PATHS`** (and `tests/unit/features.test.ts`).
+- **Everything else** checks the setting: the sidebar (`nav.ts`), ⌘K search (pages and
+  `searchIndex`), the dashboard, other features' pages (job fees and stages without invoices,
+  `stageOf(b, invoices)`; job links on invoices and albums; analytics tabs), MCP (each tool's
+  `features`, `availableTools()`, and the server's instructions), widgets (`shownKind()` in
+  `widget-kinds.ts` and the Scriptable script), the Lightroom plugin's job menu
+  (`/api/lightroom/jobs` says `enabled`) and copy that mentions it.
+- Data is never deleted, and hidden fields keep their values (a job's billing address is posted as
+  a hidden input, an invoice keeps its job links).
+- With Analytics off, views and downloads are still counted, but where visits come from and on
+  what device isn't recorded.
+- Enquiries replaced the old `enquiryForm` setting; a stored `enquiryForm` decides Enquiries until
+  Features is saved.
+
+## Errors and observability
+
+- `errors.ts` keeps every unexpected error in `error_reports`, one row per kind (`fingerprint`:
+  source, type, message without numbers, first frame of the app's own code), counted, listed under
+  Settings → Errors (`/admin/api/errors`) and left out of backups. A new kind, or one marked fixed
+  that comes back, is sent with `notify()` (at most six an hour, `errorNotifications` setting).
+- They come from `handleError` in `hooks.server.ts` (only `kind: 'unknown'`; the visitor sees a
+  `reference`), unhandled rejections, failed `background()` work and, from browsers,
+  `hooks.client.ts`, which posts to `/site/errors` (rate-limited; extension and cross-origin noise
+  is dropped). `recordError` never throws.
+- `SENTRY_DSN` also sends each one to Sentry, GlitchTip or Bugsink (`sentry.ts`, the envelope
+  protocol by hand; no SDK).
+- Tracing: `tracing.server` is on in `vite.config.ts`, so SvelteKit makes OpenTelemetry spans;
+  `src/instrumentation.server.ts` sends them over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is
+  set. `server.js` imports the built instrumentation before the handler and flushes it on
+  shutdown. `LOG_FORMAT=json` makes `server.js` write the console as JSON lines.
 
 ## Lightroom plugin
 
@@ -252,11 +300,15 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 
 ## Auth and access
 
+- **Defaults** for a new site: the Harbour theme following the device (`system`), Lora headings,
+  11px corners and 10px between photos (`defaultSettings` in `settings.ts`, the fallbacks in
+  `app.css`, `DEFAULT_THEME` and `DEFAULT_HEADING_FONT`).
 - **Admin account** (`account.ts`). There is a single admin account, kept hashed in the `admin`
   settings row; the session secret and push keys are the `secrets` row. A new site has none: every
   page leads to the first-run wizard (`/setup`, `setup.ts`; the gate is in `hooks.server.ts`), which
   asks for a one-off setup code printed to the log (and `DATA_DIR/.setup-code`), then makes the
-  account, signs in, and offers a passkey, the site's name and a theme. It can restore a backup
+  account, signs in, and offers storage, a passkey, the features to use, the site's name and a
+  theme. It can restore a backup
   instead (`/setup/restore`). `ADMIN_PASSWORD` makes the account on first start (how the tests sign
   in) and is ignored after; `RESET_ADMIN_PASSWORD` replaces the password on start. Settings →
   Sign-in changes them (`/admin/api/account`). The session cookie is an HMAC-signed payload stamped
@@ -349,7 +401,7 @@ stored })`. `addPhoto` and `replacePhoto` take a temporary file or a stored uplo
     a temporary file is moved into place, and left alone if anything fails.
   - The hooks add the storage's origins to the CSP (`media-src` for videos, `connect-src` for the
     admin's uploads).
-  - Settings → Storage (`/admin/storage`, `/admin/api/storage`, `storage/move.ts`) tests new settings
+  - Settings → Storage (`/admin/settings/storage`, `/admin/api/storage`, `storage/move.ts`) tests new settings
     (and sets the bucket's CORS), then copies everything across in a job and switches when it's all
     there.
   - Tests: `tests/unit/storage.test.ts` runs every driver through the same cases; the S3 ones, and
@@ -409,7 +461,7 @@ stored })`. `addPhoto` and `replacePhoto` take a temporary file or a stored uplo
 
 ## Enquiries
 
-The homepage enquiry form (turned on with `enquiryForm` under Settings → Contact) saves to the
+The homepage enquiry form (shown while the Enquiries feature is on; see Features) saves to the
 `enquiries` table (`enquiries.ts`) and notifies like downloads (`notify()`). It has a hidden
 honeypot field (`website`) and per-visitor and site-wide rate limits. `/admin/enquiries` lists
 them, with the unread count in the sidebar (`depends('admin:enquiries')` in the `(app)` layout).
@@ -446,7 +498,8 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **Invoice states.**
   - A **draft** (`draft = 1`) hasn't been sent. It holds the expected fee, counts as booked (or
     tentative, for a tentative job) in analytics, can't be marked paid, and isn't outstanding.
-    Issuing it (`issueInvoice`) dates it today and recomputes the due date with `invoiceDueDate`.
+    Issuing it (`issueInvoice`) dates it today. There is no default due date: new invoices start
+    without one and issuing leaves it alone.
   - An **imported** record (`imported = 1`) was converted from the money jobs used to hold, by a
     migration since folded into the baseline. It has no PDF, its number may be empty or list several earlier numbers, and
     it's left out of “time to get paid”. “Invoiced Elsewhere” on a job (`recordExternalInvoice`)
@@ -461,7 +514,7 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
 - **PDF rendering** uses PDFKit in `invoice-pdf.ts`.
   - Colours come from `getTheme(style).invoice`: the theme's light side with its invoice overrides.
   - Fonts are the site's heading and body fonts as WOFF/TTF/OTF (`fontForPdf`), because PDFKit
-    can't read WOFF2. An uploaded font with only WOFF2 files falls back to Playfair Display and
+    can't read WOFF2. An uploaded font with only WOFF2 files falls back to Lora and
     Inter. The style id is stored, not the colours or fonts, so a re-downloaded invoice follows
     later theme and font changes.
   - Live preview: the editor POSTs to `/admin/api/invoices/preview`, gets back a token URL, and
@@ -634,7 +687,7 @@ The shadcn-svelte components in `src/lib/components/ui` are owned here and resty
 
 - **Design rules.** Follow `DESIGN.md` (its starter CSS shows the look; here it's built from the
   components above):
-  - square corners by default (the rounding setting) and 1px hairlines
+  - corners from the rounding setting (11px by default) and 1px hairlines
   - serif headings at weight 400
   - small uppercase tracked labels
   - no shadows on cards

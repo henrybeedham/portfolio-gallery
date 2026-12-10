@@ -1,3 +1,4 @@
+import type { Features } from './features.js';
 import type { Scheme, Variant, VariantSource } from './theme-colors.js';
 
 export type { Scheme, Variant, VariantSource };
@@ -86,9 +87,11 @@ export interface SiteSettings {
 	contactEmail: string;
 	contactPhone: string;
 	showContactOnHome: boolean;
-	/** Shows the enquiry form in the homepage's About section. */
-	enquiryForm: boolean;
+	/** Which parts of the app are on (features.ts). Enquiries also shows the homepage's form. */
+	features: Features;
 	discordWebhook: string;
+	/** Notify (Discord and push) about new kinds of error (errors.ts). */
+	errorNotifications: boolean;
 	/** The public site's theme and scheme. */
 	theme: Theme;
 	scheme: Scheme;
@@ -299,10 +302,6 @@ export interface InvoiceSettings {
 	hourlyRate: number;
 	/** Theme id used for new invoices. */
 	style: string;
-	/** Due date for new invoices when there's no upcoming shoot date to use. */
-	paymentTermsDays: number;
-	/** Make new invoices due on the job's shoot date when it's still ahead. */
-	dueOnShootDate: boolean;
 }
 
 export interface InvoiceItem {
@@ -487,6 +486,8 @@ export interface WidgetData {
 		url: string;
 	};
 	todo: { count: number; tasks: WidgetTask[]; url: string };
+	/** Which kinds of widget have something to show (Settings → Features; widget-kinds.ts). */
+	features: { jobs: boolean; invoices: boolean };
 }
 
 export type WidgetKind = 'overview' | 'jobs' | 'money' | 'activity' | 'todo';

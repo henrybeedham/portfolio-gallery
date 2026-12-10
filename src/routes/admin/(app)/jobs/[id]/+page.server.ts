@@ -10,6 +10,7 @@ import {
 } from '#lib/server/bookings.js';
 import { requireAdmin } from '#lib/server/guard.js';
 import { listInvoices } from '#lib/server/invoices.js';
+import { featureOn } from '#lib/server/settings.js';
 import type { Actions, PageServerLoad } from './$types';
 
 async function requireBooking(id: string) {
@@ -28,12 +29,14 @@ export const load: PageServerLoad = async ({ params, locals, depends }) => {
 		clients: await clientSuggestions(),
 		others: await clashCandidates(),
 		albums: await albumOptions(),
-		invoices: (await listInvoices()).map(({ id, number, billToName, total }) => ({
-			id,
-			number,
-			billToName,
-			total
-		})),
+		invoices: (featureOn('invoices') ? await listInvoices() : []).map(
+			({ id, number, billToName, total }) => ({
+				id,
+				number,
+				billToName,
+				total
+			})
+		),
 		initial: {
 			title: booking.title,
 			client: booking.client,

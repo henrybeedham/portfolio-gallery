@@ -24,5 +24,6 @@
 		submitLabel="Create Job"
 		error={form?.error ?? null}
 		errorField={form?.field ?? null}
+		invoicing={data.settings.features.invoices}
 	/>
 </div>

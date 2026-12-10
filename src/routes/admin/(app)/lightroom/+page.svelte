@@ -215,8 +215,10 @@
 				and size you want clients to download, then Save.
 			</li>
 			<li>
-				Right-click Gallery and choose Create Album. Pick a job to link it to, or an album that’s
-				already here. Drag photos in and click Publish.
+				Right-click Gallery and choose Create Album. {data.settings.features.jobs
+					? 'Pick a job to link it to, or an album that’s already here.'
+					: 'Pick an album that’s already here, or leave it to make a new one.'} Drag photos in and click
+				Publish.
 			</li>
 		</ol>
 		<Field.Field>
@@ -255,7 +257,9 @@
 				Deleting the collection leaves the album here. Delete it from Galleries if you mean to.
 			</li>
 			<li>Keywords become the album’s tags, as with any upload.</li>
-			<li>A linked job is marked delivered once its album is public and has photos in it.</li>
+			{#if data.settings.features.jobs}
+				<li>A linked job is marked delivered once its album is public and has photos in it.</li>
+			{/if}
 		</ul>
 	</Card.Root>
 </div>

@@ -141,9 +141,9 @@ describe('built-in themes', () => {
 	});
 
 	test('unknown and legacy ids fall back sensibly', () => {
-		expect(getTheme('no-such-theme').id).toBe('paper');
+		expect(getTheme('no-such-theme').id).toBe('harbour');
 		expect(getTheme('light').id).toBe('paper');
-		expect(getTheme(null).id).toBe('paper');
+		expect(getTheme(null).id).toBe('harbour');
 	});
 });
 

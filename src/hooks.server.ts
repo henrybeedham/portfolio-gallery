@@ -1,16 +1,24 @@
-import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+import crypto from 'node:crypto';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { announceSetupCode, isSetUp } from '#lib/server/account.js';
 import { isAdminSession } from '#lib/server/auth.js';
+import { recordError } from '#lib/server/errors.js';
+import { disabledFeatureFor } from '#lib/server/features.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { ready } from '#lib/server/ready.js';
-import { serverless, setWaitUntil } from '#lib/server/runtime.js';
+import { background, serverless, setWaitUntil } from '#lib/server/runtime.js';
 import { openBeforeSetup } from '#lib/server/setup.js';
 import { refreshIfStale } from '#lib/server/snapshot.js';
 import { storageCsp } from '#lib/server/storage/index.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
 export const init: ServerInit = async () => {
+	// A promise nobody waited for failed: report it rather than stop the server.
+	process.on('unhandledRejection', (reason) => {
+		console.error('[gallery] Unhandled rejection:', reason);
+		void recordError({ source: 'server', error: reason, path: '(background)' });
+	});
 	try {
 		await ready();
 	} catch (error) {
@@ -74,6 +82,9 @@ function allowStorage(response: Response, admin: boolean) {
 		[...directives].map(([name, values]) => [name, ...values].join(' ')).join('; ')
 	);
 }
+
+/** Admin pages that moved under Settings; bookmarks to their old addresses still land there. */
+const MOVED = /^\/admin\/(appearance|storage|backups|updates)(\/.*)?$/;
 
 const COMPRESSIBLE = /^(?:text\/html|application\/json)\b/;
 
@@ -153,6 +164,24 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
+	const moved = event.request.method === 'GET' && MOVED.exec(event.url.pathname);
+	if (moved) {
+		const to = `/admin/settings/${moved[1]}${moved[2] ?? ''}${event.url.search}`;
+		return new Response(null, { status: 308, headers: { location: to } });
+	}
+
+	// A feature turned off under Settings → Features has no endpoints. Its admin pages answer with
+	// the themed 404 from their layout (requireFeature), so those are let through to it.
+	if (disabledFeatureFor(event.url.pathname)) {
+		const path = event.url.pathname;
+		const page =
+			path.startsWith('/admin/') &&
+			!path.startsWith('/admin/api/') &&
+			event.request.method === 'GET' &&
+			(event.isDataRequest || /text\/html/.test(event.request.headers.get('accept') ?? ''));
+		if (!page) return new Response('Not found', { status: 404 });
+	}
+
 	event.locals.isAdmin = isAdminSession(event.cookies);
 
 	const response = await resolve(event);
@@ -165,4 +194,32 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('strict-transport-security', 'max-age=31536000');
 	}
 	return gzip(event.request, response);
+};
+
+/**
+ * Unexpected errors (not `error(404)` and the like, which are expected): logged, kept under
+ * Settings → Errors, sent to SENTRY_DSN if set, and shown to the visitor with a reference to quote.
+ */
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	// `error(…)` from the app, 404s and validation failures are expected, and say what happened.
+	if (kind !== 'unknown') return;
+	const status = 500;
+	const reference = crypto.randomBytes(4).toString('hex');
+	console.error(
+		`[gallery] ${event.request.method} ${event.url.pathname} failed (reference ${reference}):`,
+		error
+	);
+	background(
+		recordError({
+			source: 'server',
+			error,
+			path: event.url.pathname,
+			method: event.request.method,
+			userAgent: event.request.headers.get('user-agent') ?? '',
+			status,
+			reference,
+			origin: event.url.origin
+		})
+	);
+	return { message: 'Something went wrong on our side.', reference };
 };

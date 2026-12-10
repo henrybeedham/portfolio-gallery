@@ -2,6 +2,7 @@
 import { listAdminAlbums } from './albums.js';
 import { listBookings } from './bookings.js';
 import { listInvoices } from './invoices.js';
+import { featureOn } from './settings.js';
 import { formatMoney } from '#lib/money.js';
 import type { SearchEntry } from '#lib/types.js';
 import { formatJobDate, formatShortDay, invoiceLabel, plural } from '#lib/utils.js';
@@ -22,7 +23,7 @@ export async function searchIndex(): Promise<SearchEntry[]> {
 	}
 
 	// Upcoming jobs first (soonest first), then past ones (most recent first).
-	const bookings = await listBookings();
+	const bookings = featureOn('jobs') ? await listBookings() : [];
 	const jobs = [
 		...bookings.filter((b) => b.upcoming),
 		...bookings.filter((b) => !b.upcoming).reverse()
@@ -40,7 +41,11 @@ export async function searchIndex(): Promise<SearchEntry[]> {
 				.filter(Boolean)
 				.join(' · '),
 			href: `/admin/jobs/${job.id}`,
-			keywords: [job.location, job.billingLabel, ...job.invoices.map((i) => i.number)].join(' ')
+			keywords: [
+				job.location,
+				job.billingLabel,
+				...(featureOn('invoices') ? job.invoices.map((i) => i.number) : [])
+			].join(' ')
 		});
 		const name = job.client.trim();
 		if (name) {
@@ -51,7 +56,7 @@ export async function searchIndex(): Promise<SearchEntry[]> {
 		}
 	}
 
-	for (const invoice of await listInvoices()) {
+	for (const invoice of featureOn('invoices') ? await listInvoices() : []) {
 		entries.push({
 			kind: 'invoice',
 			title: `${invoiceLabel(invoice.number)} — ${invoice.billToName || 'No client'}`,
@@ -63,7 +68,7 @@ export async function searchIndex(): Promise<SearchEntry[]> {
 				.filter(Boolean)
 				.join(' · '),
 			href: `/admin/invoices/${invoice.id}`,
-			keywords: invoice.jobs.map((job) => job.title).join(' ')
+			keywords: featureOn('jobs') ? invoice.jobs.map((job) => job.title).join(' ') : ''
 		});
 		const name = invoice.billToName.trim();
 		if (name && !clients.has(name.toLowerCase())) {

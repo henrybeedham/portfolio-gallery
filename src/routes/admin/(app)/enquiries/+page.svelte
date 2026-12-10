@@ -81,14 +81,6 @@
 	</div>
 </header>
 
-{#if !data.formOn}
-	<p class="muted mb-6 max-w-[62ch] leading-[1.6]">
-		The enquiry form is turned off. Turn it on under
-		<Button href="/admin/settings#contact" variant="link">Settings → Contact</Button> to show it in the
-		homepage’s About section.
-	</p>
-{/if}
-
 <nav class="mb-6 flex flex-wrap gap-[0.4rem]" aria-label="Filter enquiries">
 	<Chip href="/admin/enquiries" data-sveltekit-noscroll active={!archived}>
 		Inbox <span class="ml-[0.35rem] text-subtle">{inboxCount}</span>
@@ -201,7 +193,9 @@
 					>
 						<MailCheck size={14} /> Reply by Email
 					</Button>
-					{#if enquiry.bookingId}
+					{#if !data.settings.features.jobs}
+						<!-- Jobs is off (Settings → Features): nothing to make one in. -->
+					{:else if enquiry.bookingId}
 						<Button href="/admin/jobs/{enquiry.bookingId}" variant="secondary" size="sm">
 							<Briefcase size={14} /> View Job
 						</Button>

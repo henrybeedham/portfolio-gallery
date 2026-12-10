@@ -97,7 +97,7 @@ export async function widgetData(origin: string): Promise<WidgetData> {
 	const variant = defaultVariant(settings.scheme);
 
 	// Today's jobs stay on the widget all day, not just until they start.
-	const jobs = (await listBookings())
+	const jobs = (settings.features.jobs ? await listBookings() : [])
 		.filter((b) => b.status !== 'cancelled' && b.startsAt && b.startsAt.slice(0, 10) >= today)
 		.slice(0, 8)
 		.map((b): WidgetJob => {
@@ -193,8 +193,9 @@ export async function widgetData(origin: string): Promise<WidgetData> {
 				views: album.views,
 				downloads: album.photoDownloads + album.albumDownloads
 			})),
-			url: `${origin}/admin/analytics`
+			url: settings.features.analytics ? `${origin}/admin/analytics` : `${origin}/admin/albums`
 		},
-		todo: { count: tasks.length, tasks, url: `${origin}/admin` }
+		todo: { count: tasks.length, tasks, url: `${origin}/admin` },
+		features: { jobs: settings.features.jobs, invoices: settings.features.invoices }
 	};
 }

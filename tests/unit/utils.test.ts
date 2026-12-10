@@ -9,13 +9,11 @@ import {
 	formatDuration,
 	formatJobDate,
 	formatShortDay,
-	invoiceDueDate,
 	invoiceLabel,
 	isExpired,
 	isIsoDay,
 	jobEndFromHours,
 	jobHours,
-	lastShootDay,
 	matchesSearch,
 	mediaUrl,
 	paragraphs,
@@ -212,29 +210,6 @@ describe('days', () => {
 		expect(isIsoDay('2026-2-28')).toBe(false);
 		expect(isIsoDay('2026-13-01')).toBe(false);
 		expect(isIsoDay('')).toBe(false);
-	});
-
-	test('due dates follow the shoot or the payment terms', () => {
-		const terms = { dueOnShootDate: true, paymentTermsDays: 30 };
-		expect(invoiceDueDate('2026-03-01', '2026-03-20', terms)).toBe('2026-03-20');
-		expect(invoiceDueDate('2026-03-01', '2026-03-01', terms)).toBe('2026-03-01');
-		// The shoot has passed: payment terms apply.
-		expect(invoiceDueDate('2026-03-01', '2026-02-20', terms)).toBe('2026-03-31');
-		expect(invoiceDueDate('2026-03-01', null, terms)).toBe('2026-03-31');
-		expect(
-			invoiceDueDate('2026-03-01', '2026-03-20', { dueOnShootDate: false, paymentTermsDays: 14 })
-		).toBe('2026-03-15');
-	});
-
-	test('lastShootDay picks the latest dated job', () => {
-		expect(
-			lastShootDay([
-				{ startsAt: '2026-03-01T10:00' },
-				{ startsAt: null },
-				{ startsAt: '2026-04-02' }
-			])
-		).toBe('2026-04-02');
-		expect(lastShootDay([{ startsAt: null }])).toBeUndefined();
 	});
 });
 

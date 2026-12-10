@@ -18,7 +18,6 @@
 
 	const initial = untrack(() => data.current);
 	let style = $state(initial.style);
-	let dueOnShootDate = $state(initial.dueOnShootDate);
 	let saving = $state(false);
 	let adding = $state(false);
 
@@ -149,29 +148,6 @@
 				<Field.Label for="notes">Notes</Field.Label>
 				<Textarea id="notes" name="notes" rows={2} value={initial.notes} class="min-h-[84px]" />
 			</Field.Field>
-			<div class="grid items-end gap-5 min-[720px]:grid-cols-[1fr_1fr]">
-				<Field.Field>
-					<Field.Label for="paymentTermsDays">Payment terms</Field.Label>
-					<div class="flex flex-wrap items-center gap-2">
-						<Input
-							id="paymentTermsDays"
-							name="paymentTermsDays"
-							type="number"
-							min="0"
-							max="365"
-							value={initial.paymentTermsDays}
-							class="w-[90px]"
-						/>
-						<span class="muted">days after the invoice date</span>
-					</div>
-				</Field.Field>
-				<Toggle
-					name="dueOnShootDate"
-					label="Due on the shoot date"
-					description="When the job is still ahead, make the invoice due on the day you shoot it."
-					bind:checked={dueOnShootDate}
-				/>
-			</div>
 			<Field.Field>
 				<span class="label">Style</span>
 				<ThemePicker themes={data.themes} name="style" bind:value={style} scheme="light" compact />

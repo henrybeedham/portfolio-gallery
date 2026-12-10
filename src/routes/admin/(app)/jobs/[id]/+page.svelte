@@ -25,6 +25,8 @@
 	let { data, form }: PageProps = $props();
 
 	const booking = $derived(data.booking);
+	/** Fees and invoices, unless Invoices is off (Settings → Features). */
+	const invoicing = $derived(data.settings.features.invoices);
 	const when = $derived(formatJobDate(booking.startsAt, booking.endsAt));
 	const unlinked = $derived(
 		data.albums.filter((album) => !booking.albums.some((linked) => linked.id === album.id))
@@ -106,9 +108,10 @@
 	async function remove() {
 		const ok = await feedback.confirm({
 			title: `Delete “${booking.title}”?`,
-			message: booking.invoices.length
-				? 'The job is deleted. Its invoices are kept, but they won’t be linked to a job any more.'
-				: 'This permanently deletes the job.',
+			message:
+				invoicing && booking.invoices.length
+					? 'The job is deleted. Its invoices are kept, but they won’t be linked to a job any more.'
+					: 'This permanently deletes the job.',
 			confirmLabel: 'Delete job',
 			danger: true
 		});
@@ -138,17 +141,19 @@
 			<h1 class="mt-2 text-page-title">{booking.title}</h1>
 			<div class="mt-[0.85rem] flex flex-wrap items-center gap-[0.35rem]">
 				{#if booking.status !== 'confirmed'}<StateBadge state={booking.status} />{/if}
-				<StateBadge state={booking.payment} />
+				{#if invoicing}<StateBadge state={booking.payment} />{/if}
 				{#if booking.delivered}<Badge variant="success">Delivered</Badge>{/if}
-				{#if booking.invoices.length}
+				{#if invoicing && booking.invoices.length}
 					<span class="subtle">{formatMoney(booking.total)}</span>
 				{/if}
 			</div>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
-				<FilePlus size={13} /> New invoice
-			</Button>
+			{#if invoicing}
+				<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
+					<FilePlus size={13} /> New invoice
+				</Button>
+			{/if}
 			<Button onclick={remove} variant="destructive" size="sm">
 				<Trash2 size={13} /> Delete
 			</Button>
@@ -166,156 +171,165 @@
 				jobId={data.booking.id}
 				error={form?.error ?? null}
 				errorField={form?.field ?? null}
+				{invoicing}
 			/>
 		</div>
 
 		<aside
 			class="grid gap-6 min-[1200px]:sticky min-[1200px]:top-6 [&_[data-slot=card]+[data-slot=card]]:mt-0"
 		>
-			<Card.Root tag="section" variant="panel">
-				<Card.Header>
-					<h2>Invoices</h2>
-					<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
-						<Plus size={13} /> New
-					</Button>
-				</Card.Header>
-				{#if booking.invoices.length}
-					<ul class="m-0 list-none p-0">
-						{#each booking.invoices as invoice (invoice.id)}
-							<li
-								class="flex items-center justify-between gap-4 border-b px-6 py-[0.85rem] last:border-b-0"
-							>
-								<div>
-									<a
-										class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
-										href="/admin/invoices/{invoice.id}"
-									>
-										{invoiceLabel(invoice.number)}
-									</a>
-									<span class="block text-[0.78rem] leading-normal text-subtle">
-										{formatMoney(invoice.total)}
-										{#if invoice.state === 'draft'}
-											· not sent yet
-										{:else if invoice.paidAt}
-											· paid {formatShortDay(invoice.paidAt)}
-										{:else if invoice.dueDate}
-											· due {formatShortDay(invoice.dueDate)}
-										{/if}
-										{#if invoice.imported}· imported{/if}
-									</span>
-									{#if invoice.sharedWith.length}
+			{#if invoicing}
+				<Card.Root tag="section" variant="panel">
+					<Card.Header>
+						<h2>Invoices</h2>
+						<Button href="/admin/invoices/new?job={booking.id}" variant="secondary" size="sm">
+							<Plus size={13} /> New
+						</Button>
+					</Card.Header>
+					{#if booking.invoices.length}
+						<ul class="m-0 list-none p-0">
+							{#each booking.invoices as invoice (invoice.id)}
+								<li
+									class="flex items-center justify-between gap-4 border-b px-6 py-[0.85rem] last:border-b-0"
+								>
+									<div>
+										<a
+											class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+											href="/admin/invoices/{invoice.id}"
+										>
+											{invoiceLabel(invoice.number)}
+										</a>
 										<span class="block text-[0.78rem] leading-normal text-subtle">
-											{formatMoney(invoice.share)} counts here · shared with
-											{#each invoice.sharedWith as other, i (other.id)}{i ? ', ' : ''}<a
-													class="text-inherit underline-offset-3"
-													href="/admin/jobs/{other.id}"
-												>
-													{other.title}
-												</a>{/each}
+											{formatMoney(invoice.total)}
+											{#if invoice.state === 'draft'}
+												· not sent yet
+											{:else if invoice.paidAt}
+												· paid {formatShortDay(invoice.paidAt)}
+											{:else if invoice.dueDate}
+												· due {formatShortDay(invoice.dueDate)}
+											{/if}
+											{#if invoice.imported}· imported{/if}
 										</span>
-									{/if}
-								</div>
-								<div class="flex items-center justify-end gap-1">
-									<StateBadge state={invoice.state} />
-									{#if invoice.state !== 'draft' && !invoice.imported}
+										{#if invoice.sharedWith.length}
+											<span class="block text-[0.78rem] leading-normal text-subtle">
+												{formatMoney(invoice.share)} counts here · shared with
+												{#each invoice.sharedWith as other, i (other.id)}{i ? ', ' : ''}<a
+														class="text-inherit underline-offset-3"
+														href="/admin/jobs/{other.id}"
+													>
+														{other.title}
+													</a>{/each}
+											</span>
+										{/if}
+									</div>
+									<div class="flex items-center justify-end gap-1">
+										<StateBadge state={invoice.state} />
+										{#if invoice.state !== 'draft' && !invoice.imported}
+											<Button
+												href="/admin/api/invoices/{invoice.id}/pdf"
+												download
+												title="Download PDF"
+												aria-label="Download invoice {invoice.number}"
+												variant="ghost"
+												size="icon"
+											>
+												<Download size={15} strokeWidth={1.5} />
+											</Button>
+										{/if}
 										<Button
-											href="/admin/api/invoices/{invoice.id}/pdf"
-											download
-											title="Download PDF"
-											aria-label="Download invoice {invoice.number}"
-											variant="ghost"
+											onclick={() => linkedInvoice('unlink-invoice', invoice.id)}
+											disabled={busy}
+											title="Unlink invoice"
+											aria-label="Unlink invoice {invoiceLabel(invoice.number)}"
+											variant="ghostDestructive"
 											size="icon"
 										>
-											<Download size={15} strokeWidth={1.5} />
+											<X size={15} strokeWidth={1.5} />
 										</Button>
-									{/if}
-									<Button
-										onclick={() => linkedInvoice('unlink-invoice', invoice.id)}
-										disabled={busy}
-										title="Unlink invoice"
-										aria-label="Unlink invoice {invoiceLabel(invoice.number)}"
-										variant="ghostDestructive"
-										size="icon"
-									>
-										<X size={15} strokeWidth={1.5} />
+									</div>
+								</li>
+							{/each}
+						</ul>
+					{:else}
+						<p class="muted flex items-center gap-2 px-6 py-5 text-[0.88rem]">
+							No invoices yet. The fee lives on an invoice: start one and save it as a draft until
+							you send it.
+						</p>
+					{/if}
+					{#if unlinkedInvoices.length}
+						<div
+							class="flex gap-2 border-t px-6 pt-4 pb-5 [&_input]:min-h-9 [&_input]:py-[0.4rem] [&_input]:text-[0.88rem]"
+						>
+							<SearchSelect
+								label="Link an existing invoice"
+								placeholder="Link an existing invoice…"
+								disabled={busy}
+								options={unlinkedInvoices.map((option) => ({
+									value: String(option.id),
+									label: `${invoiceLabel(option.number)} — ${option.billToName || 'No client'}`,
+									detail: formatMoney(option.total)
+								}))}
+								onselect={(id) => linkedInvoice('link-invoice', Number(id))}
+							/>
+						</div>
+					{/if}
+					<div class="border-t px-6 pt-4 pb-5">
+						{#if external}
+							<form class="grid gap-4" onsubmit={recordExternal}>
+								<p class="hint">
+									For an invoice you sent from another platform.
+									{#if draft}This replaces draft {invoiceLabel(draft.number)}.{/if}
+								</p>
+								<Field.Field>
+									<Field.Label for="external-number">
+										Invoice number <span
+											class="ml-[0.3rem] tracking-normal text-subtle normal-case"
+										>
+											optional
+										</span>
+									</Field.Label>
+									<Input id="external-number" maxlength={40} bind:value={external.number} />
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="external-date">Date invoiced</Field.Label>
+									<Input id="external-date" type="date" required bind:value={external.date} />
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="external-amount">
+										Amount <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+											optional
+										</span>
+									</Field.Label>
+									<MoneyInput
+										id="external-amount"
+										inputmode="decimal"
+										bind:value={external.amount}
+									/>
+								</Field.Field>
+								<Field.Field>
+									<Field.Label for="external-paid">
+										Paid on <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
+											optional
+										</span>
+									</Field.Label>
+									<Input id="external-paid" type="date" bind:value={external.paidAt} />
+									<Field.Description>Leave this blank if it’s still unpaid.</Field.Description>
+								</Field.Field>
+								<div class="flex flex-wrap items-center gap-2">
+									<Button type="submit" disabled={recording} variant="default" size="sm">
+										{#if recording}<span class="spinner"></span>{/if} Record Invoice
+									</Button>
+									<Button type="button" onclick={() => (external = null)} variant="link">
+										Cancel
 									</Button>
 								</div>
-							</li>
-						{/each}
-					</ul>
-				{:else}
-					<p class="muted flex items-center gap-2 px-6 py-5 text-[0.88rem]">
-						No invoices yet. The fee lives on an invoice: start one and save it as a draft until you
-						send it.
-					</p>
-				{/if}
-				{#if unlinkedInvoices.length}
-					<div
-						class="flex gap-2 border-t px-6 pt-4 pb-5 [&_input]:min-h-9 [&_input]:py-[0.4rem] [&_input]:text-[0.88rem]"
-					>
-						<SearchSelect
-							label="Link an existing invoice"
-							placeholder="Link an existing invoice…"
-							disabled={busy}
-							options={unlinkedInvoices.map((option) => ({
-								value: String(option.id),
-								label: `${invoiceLabel(option.number)} — ${option.billToName || 'No client'}`,
-								detail: formatMoney(option.total)
-							}))}
-							onselect={(id) => linkedInvoice('link-invoice', Number(id))}
-						/>
+							</form>
+						{:else}
+							<Button onclick={startExternal} variant="link">Invoiced Elsewhere</Button>
+						{/if}
 					</div>
-				{/if}
-				<div class="border-t px-6 pt-4 pb-5">
-					{#if external}
-						<form class="grid gap-4" onsubmit={recordExternal}>
-							<p class="hint">
-								For an invoice you sent from another platform.
-								{#if draft}This replaces draft {invoiceLabel(draft.number)}.{/if}
-							</p>
-							<Field.Field>
-								<Field.Label for="external-number">
-									Invoice number <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
-										optional
-									</span>
-								</Field.Label>
-								<Input id="external-number" maxlength={40} bind:value={external.number} />
-							</Field.Field>
-							<Field.Field>
-								<Field.Label for="external-date">Date invoiced</Field.Label>
-								<Input id="external-date" type="date" required bind:value={external.date} />
-							</Field.Field>
-							<Field.Field>
-								<Field.Label for="external-amount">
-									Amount <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
-										optional
-									</span>
-								</Field.Label>
-								<MoneyInput id="external-amount" inputmode="decimal" bind:value={external.amount} />
-							</Field.Field>
-							<Field.Field>
-								<Field.Label for="external-paid">
-									Paid on <span class="ml-[0.3rem] tracking-normal text-subtle normal-case">
-										optional
-									</span>
-								</Field.Label>
-								<Input id="external-paid" type="date" bind:value={external.paidAt} />
-								<Field.Description>Leave this blank if it’s still unpaid.</Field.Description>
-							</Field.Field>
-							<div class="flex flex-wrap items-center gap-2">
-								<Button type="submit" disabled={recording} variant="default" size="sm">
-									{#if recording}<span class="spinner"></span>{/if} Record Invoice
-								</Button>
-								<Button type="button" onclick={() => (external = null)} variant="link">
-									Cancel
-								</Button>
-							</div>
-						</form>
-					{:else}
-						<Button onclick={startExternal} variant="link">Invoiced Elsewhere</Button>
-					{/if}
-				</div>
-			</Card.Root>
+				</Card.Root>
+			{/if}
 
 			<Card.Root tag="section" variant="panel">
 				<Card.Header>
