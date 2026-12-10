@@ -173,7 +173,15 @@ The button copies the repository to your GitHub account and creates a Vercel pro
 2. Open the new site. The [setup wizard](#first-run) asks for a code: find it in the project's **Logs** tab (reload the page if it has scrolled away).
 3. Create your account, and pick Vercel Blob for storage when asked (it's already chosen).
 
-Updates are a push to the repository (or **Sync fork** on GitHub). On Vercel the app runs as functions rather than a server, which changes a few things:
+#### Getting updates
+
+The button makes a _copy_ of this repository in your GitHub account, not a fork, so GitHub's **Sync fork** isn't there. The admin area updates it instead: open **Updates** (under Site in the sidebar, marked **New** when there's a newer version) and choose **Update Now**. It adds one commit to your copy that brings its files up to date, Vercel deploys it in a few minutes, and the database is backed up before anything in it changes.
+
+The first time, it asks for a GitHub token that can change your copy. The page links to GitHub's form already filled in (Contents: Read and write, no expiry); choose your copy under **Repository access**, generate the token and paste it in. It's kept in the database and left out of backups. An update replaces any changes you've made to the code in your copy, apart from `.github`. If you'd rather change the code yourself, fork this repository and connect the fork to the Vercel project (**Settings → Git**) instead.
+
+#### How Vercel differs
+
+On Vercel the app runs as functions rather than a server, which changes a few things:
 
 - **Videos** play as uploaded: there's no ffmpeg to make the smaller browser copies. The poster frame is taken in your browser as you upload.
 - **Import from a server folder** isn't available (there's no folder).

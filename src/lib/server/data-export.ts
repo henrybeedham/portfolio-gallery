@@ -51,10 +51,16 @@ const IDENTITY_TABLES = new Set([
 /**
  * Settings rows that belong to the installation rather than its content, so a restore keeps the
  * ones already here: the configuration revision, the app version (snapshot.ts, ready.ts), an
- * unused setup code (account.ts) and where files are kept (storage/), which the files themselves
- * don't move with a restore.
+ * unused setup code (account.ts), where files are kept (storage/), which the files themselves
+ * don't move with a restore, and the GitHub token for updates (updates.ts). Backups leave them out.
  */
-export const LOCAL_SETTINGS = new Set(['revision', 'app-version', 'setup-code', 'storage']);
+export const LOCAL_SETTINGS = new Set([
+	'revision',
+	'app-version',
+	'setup-code',
+	'storage',
+	'updates'
+]);
 
 /**
  * Settings rows a restore takes from the backup when it has them, and otherwise keeps: the admin

@@ -127,6 +127,15 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 - The bundled fonts come through `import.meta.glob` (`fonts.ts`): WOFF2 as static assets, the WOFF
   that PDFKit and fontkit need inlined. Don't read package files from `node_modules` at run time;
   they aren't in a Vercel function.
+- **Updates** (`updates.ts`, `/admin/updates`). Vercel's Deploy button copies the repository rather
+  than forking it, so a deployed copy can't sync. When Vercel's `VERCEL_GIT_*` variables say the
+  site was built from a GitHub repository other than this one, the admin gets an Updates page: with a
+  fine-grained token (Contents: write, the `updates` settings row, in `LOCAL_SETTINGS`), it compares
+  the copy's files with `UPSTREAM`'s `main` and writes one commit that makes them match, through the
+  Git Data API (text inline in the tree, other files as blobs, checked before the ref moves).
+  `.github/` is never compared or written (Vercel leaves it out, and it needs another permission).
+  Each commit ends with `Upstream: owner/repo@sha`, which later checks use to list what's new.
+  Checks are kept in `ephemeral` for an hour; the sidebar only reads the last one.
 - `tests/vercel/serve.mjs` runs the Vercel build locally and `tests/vercel/smoke.mjs` drives it
   (CI's `vercel` job).
 

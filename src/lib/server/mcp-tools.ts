@@ -57,6 +57,7 @@ import {
 	updateSection
 } from './sections.js';
 import { getSettings, defaultExpiresAt } from './settings.js';
+import { lastUpdateStatus, type UpdateStatus } from './updates.js';
 import { formatMoney } from '#lib/money.js';
 import { sortAdminPhotos } from '#lib/sort.js';
 import type { AdminSort, Booking, InvoiceState } from '#lib/types.js';
@@ -184,6 +185,19 @@ const limitProp = {
 /* ------------------------------------------------------------------ results */
 
 const money = (pence: number) => ({ pence, formatted: formatMoney(pence) });
+
+/** The last update check, for the overview (null where the app isn't updated from the admin). */
+function updateSummary(status: UpdateStatus | null) {
+	if (!status || status.state === 'upstream') return null;
+	switch (status.state) {
+		case 'available':
+			return { state: status.state, latest: status.latest, changes: status.changes.length };
+		case 'error':
+			return { state: status.state, message: status.message };
+		default:
+			return { state: status.state };
+	}
+}
 
 function albumResult(album: Album, origin: string) {
 	return {
@@ -391,7 +405,7 @@ export const TOOLS: Tool[] = [
 		name: 'get_overview',
 		title: 'Overview',
 		description:
-			'What the admin dashboard shows: what needs attention (overdue invoices, jobs to deliver or invoice, galleries nobody has opened), jobs in the next fortnight, money owed and earned, and recent gallery activity. A good place to start.',
+			'What the admin dashboard shows: what needs attention (overdue invoices, jobs to deliver or invoice, galleries nobody has opened), jobs in the next fortnight, money owed and earned, and recent gallery activity, plus whether a newer version of the app is available (sites deployed from a copy of its repository, updated from Updates in the admin area). A good place to start.',
 		inputSchema: { type: 'object', properties: {} },
 		annotations: read,
 		run: async (_args, { origin }) => {
@@ -447,7 +461,8 @@ export const TOOLS: Tool[] = [
 					sevenDaysBefore: data.activity.previousWeek,
 					mostActive: data.activity.top,
 					totals: data.activity.totals
-				}
+				},
+				appUpdate: updateSummary(await lastUpdateStatus())
 			};
 		}
 	},
