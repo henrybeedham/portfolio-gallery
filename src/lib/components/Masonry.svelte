@@ -11,7 +11,7 @@
 
 	let { items, ratio, key, children }: Props = $props();
 
-	/** The column counts, chosen by the container queries in the styles below. */
+	/** The column counts, chosen by the container queries in the classes below. */
 	const COUNTS = [2, 3, 4];
 
 	const round = (value: number) => Math.round(value * 1e5) / 1e5;
@@ -51,7 +51,7 @@
 
 <div class="@container">
 	<div
-		class="relative h-(--h2) [--gap:var(--photo-gap)] [--w:calc((100cqw_-_var(--gap))/2)] @min-[720px]:h-(--h3) @min-[720px]:[--w:calc((100cqw_-_2*var(--gap))/3)] @min-[1180px]:h-(--h4) @min-[1180px]:[--w:calc((100cqw_-_3*var(--gap))/4)]"
+		class="relative h-(--h2) [--gap:var(--photo-gap)] [--w2:calc((100cqw_-_var(--gap))/2)] [--w3:calc((100cqw_-_2*var(--gap))/3)] [--w4:calc((100cqw_-_3*var(--gap))/4)] [--w:var(--w2)] @min-[720px]:h-(--h3) @min-[720px]:[--w:var(--w3)] @min-[1180px]:h-(--h4) @min-[1180px]:[--w:var(--w4)]"
 		style={layout.height}
 	>
 		{#each items as item, index (key(item))}
