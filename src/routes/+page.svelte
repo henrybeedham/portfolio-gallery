@@ -239,14 +239,14 @@
 
 	<section
 		id="about"
-		class="container grid scroll-mt-(--header-height) gap-8 pt-[clamp(5rem,12vw,10rem)] min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] min-[900px]:gap-16"
+		class="container grid scroll-mt-(--header-height) grid-cols-1 gap-8 pt-[clamp(5rem,12vw,10rem)] min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] min-[900px]:gap-16"
 	>
 		<div>
 			<p class="eyebrow">{settings.siteTitle}</p>
 			<h2 class="mt-3 text-[clamp(2.4rem,5vw,4rem)]">{settings.aboutTitle}</h2>
 		</div>
 		<div
-			class="grid max-w-[62ch] content-start gap-5 text-[clamp(1.02rem,1.4vw,1.18rem)] leading-[1.8] text-muted-foreground"
+			class="grid max-w-[62ch] min-w-0 grid-cols-1 content-start gap-5 text-[clamp(1.02rem,1.4vw,1.18rem)] leading-[1.8] text-muted-foreground"
 		>
 			{#each paragraphs(settings.aboutText) as paragraph, i (i)}
 				<p
