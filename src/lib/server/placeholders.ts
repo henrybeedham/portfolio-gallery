@@ -1,22 +1,16 @@
-import sharp from 'sharp';
 import { all, get, run } from './db.js';
-import { processing, variantPath } from './images.js';
-
-/** The longest side of a placeholder, which the browser stretches into a soft blur. */
-const SIZE = 16;
+import { placeholderFrom, processing } from './images.js';
+import { background } from './runtime.js';
+import { keys, storage } from './storage/index.js';
 
 const queue = new Set<number>();
 let running = false;
 
-/** A tiny WebP of a photo's thumbnail, as a data URL. */
+/** A tiny WebP of a photo's thumbnail, as a data URL. New uploads get theirs as they're made. */
 async function makePlaceholder(key: string): Promise<string> {
-	const buffer = await processing.run(() =>
-		sharp(variantPath(key, 'thumb'), { failOn: 'none' })
-			.resize(SIZE, SIZE, { fit: 'inside' })
-			.webp({ quality: 40 })
-			.toBuffer()
-	);
-	return `data:image/webp;base64,${buffer.toString('base64')}`;
+	const thumbnail = await storage().read(keys.variant(key, 'thumb'));
+	if (!thumbnail) throw new Error('The thumbnail is missing');
+	return processing.run(() => placeholderFrom(thumbnail));
 }
 
 async function drain() {
@@ -51,9 +45,9 @@ async function drain() {
 }
 
 /** Makes a photo's placeholder in the background, once its thumbnail exists. */
-export function queuePlaceholder(photoId: number) {
+export async function queuePlaceholder(photoId: number) {
 	queue.add(photoId);
-	void drain();
+	await background(drain());
 }
 
 /** Photos uploaded before placeholders existed, or whose thumbnails have changed since. */

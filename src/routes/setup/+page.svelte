@@ -5,6 +5,10 @@
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import Sparkles from '@lucide/svelte/icons/sparkles';
 	import FeedbackHost from '#lib/components/admin/FeedbackHost.svelte';
+	import StorageForm, {
+		initialStorage,
+		type StorageFormValue
+	} from '#lib/components/admin/StorageForm.svelte';
 	import PasskeySettings from '#lib/components/admin/PasskeySettings.svelte';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
 	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
@@ -21,6 +25,7 @@
 		{ id: 'code', label: 'Code' },
 		{ id: 'start', label: 'Start' },
 		{ id: 'account', label: 'Account' },
+		{ id: 'storage', label: 'Storage' },
 		{ id: 'passkey', label: 'Passkey' },
 		{ id: 'site', label: 'Site' },
 		{ id: 'look', label: 'Look' },
@@ -41,6 +46,13 @@
 			scheme = data.look.scheme;
 		}
 	});
+	let storageValue = $state<StorageFormValue>(initialStorage(null, false));
+	$effect.pre(() => {
+		if (data.step === 'storage' && 'storage' in data && data.storage) {
+			storageValue = initialStorage(data.storage.current, data.serverless);
+		}
+	});
+
 	const chosen = $derived(
 		'look' in data && data.look
 			? data.look.themes.find((summary) => summary.id === theme)
@@ -212,6 +224,45 @@
 				<Button type="submit" disabled={busy} variant="default">
 					{#if busy}<span class="spinner"></span>{/if} Create Account
 				</Button>
+			</form>
+		{:else if data.step === 'storage' && 'storage' in data && data.storage}
+			<h1 class="mt-[0.85rem] text-[2.4rem]">Where photos live</h1>
+			<p class="muted mt-3 leading-[1.7]">
+				Originals, thumbnails and backups. You can move them somewhere else later under Storage; if
+				you restored a backup, point this at the bucket its photos were copied to.
+			</p>
+			<form
+				class="mt-8 grid gap-6"
+				method="POST"
+				action="?/storage"
+				use:enhance={({ formData }) => {
+					for (const [name, value] of Object.entries(storageValue)) {
+						formData.set(name, String(value));
+					}
+					return submit();
+				}}
+			>
+				<StorageForm
+					bind:value={storageValue}
+					current={data.storage.current}
+					serverless={data.serverless}
+					blobInEnvironment={data.storage.blobInEnvironment}
+				/>
+				{#if form?.error}<Alert.Root role="alert" variant="destructive">
+						{form.error}
+					</Alert.Root>{/if}
+				{#if form && 'warning' in form && form.warning}
+					<Alert.Root role="status">{form.warning}</Alert.Root>
+				{/if}
+				<div class="flex flex-wrap justify-end gap-2">
+					{#if form && 'warning' in form && form.warning}
+						<Button href="/setup?step=passkey" variant="ghost">Continue Anyway</Button>
+					{/if}
+					<Button type="submit" disabled={busy} variant="default">
+						{#if busy}<span class="spinner"></span> Testing{:else}Test and Continue{/if}
+						<ArrowRight size={14} />
+					</Button>
+				</div>
 			</form>
 		{:else if data.step === 'passkey' && 'passkeys' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">Add a passkey</h1>

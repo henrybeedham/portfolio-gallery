@@ -7,6 +7,7 @@ import { ready } from '#lib/server/ready.js';
 import { serverless } from '#lib/server/runtime.js';
 import { openBeforeSetup } from '#lib/server/setup.js';
 import { refreshIfStale } from '#lib/server/snapshot.js';
+import { storageOrigins } from '#lib/server/storage/index.js';
 import { queueMissingPreviews } from '#lib/server/video-preview.js';
 
 export const init: ServerInit = async () => {
@@ -36,6 +37,37 @@ function isForm(request: Request) {
 		type === 'text/plain'
 	);
 }
+/**
+ * Lets pages reach the storage when photos are kept in a bucket or Blob store: videos play from
+ * there (media-src), and the admin's uploader sends files there (connect-src).
+ */
+function allowStorage(response: Response, admin: boolean) {
+	const policy = response.headers.get('content-security-policy');
+	if (!policy) return;
+	const origins = storageOrigins();
+	if (!origins.serve.length && !origins.upload.length) return;
+	const directives = new Map(
+		policy
+			.split(';')
+			.map((part) => part.trim())
+			.filter(Boolean)
+			.map((part) => {
+				const [name, ...values] = part.split(/\s+/);
+				return [name, values] as const;
+			})
+	);
+	const add = (name: string, values: string[]) => {
+		const current = directives.get(name) ?? [...(directives.get('default-src') ?? ["'self'"])];
+		directives.set(name, [...new Set([...current, ...values])]);
+	};
+	add('media-src', origins.serve);
+	if (admin) add('connect-src', origins.upload);
+	response.headers.set(
+		'content-security-policy',
+		[...directives].map(([name, values]) => [name, ...values].join(' ')).join('; ')
+	);
+}
+
 const COMPRESSIBLE = /^(?:text\/html|application\/json)\b/;
 
 /** Gzips pages and JSON. Static assets are precompressed at build time; images and ZIPs don't shrink. */
@@ -103,6 +135,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event);
 
+	allowStorage(response, event.locals.isAdmin);
 	response.headers.set('x-frame-options', 'SAMEORIGIN');
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');

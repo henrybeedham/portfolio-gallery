@@ -1,7 +1,4 @@
-import crypto from 'node:crypto';
 import fsp from 'node:fs/promises';
-import path from 'node:path';
-import { paths } from './config.js';
 import { all, get, placeholders, run, transaction, insert } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import {
@@ -11,15 +8,15 @@ import {
 	extractMetadata,
 	ensureSmallThumbnails,
 	generateVariants,
-	moveFile,
 	newKey,
 	orientedSize,
-	originalPath,
+	withLocalFile,
 	removePhotoFiles
 } from './images.js';
 import { splitJpeg, withMetadata } from './jpeg.js';
 import { detectVideo, prepareVideo, probeVideo } from './video.js';
 import { queuePlaceholder } from './placeholders.js';
+import { keys, storage } from './storage/index.js';
 import { queuePreview } from './video-preview.js';
 import { seededShuffle } from '#lib/sort.js';
 import type { AdminPhoto, PhotoItem, SortOrder, Tag } from '#lib/types.js';
@@ -203,13 +200,14 @@ export async function photosForAlbum(albumId: number, ids?: number[]): Promise<P
 /* ------------------------------------------------------------------- writes */
 
 async function photoDetails(file: string, key: string) {
-	const [{ width, height }, metadata] = await Promise.all([
+	const [{ width, height, placeholder }, metadata] = await Promise.all([
 		generateVariants(file, key),
 		extractMetadata(file)
 	]);
 	return {
 		width,
 		height,
+		placeholder,
 		takenAt: metadata.takenAt,
 		caption: metadata.caption,
 		keywords: metadata.keywords,
@@ -217,50 +215,88 @@ async function photoDetails(file: string, key: string) {
 	};
 }
 
-async function videoDetails(file: string, key: string) {
-	return { ...(await prepareVideo(file, key)), caption: null, keywords: [] as string[] };
+async function videoDetails(file: string, key: string, hint?: VideoHint) {
+	return { ...(await prepareVideo(file, key, hint)), caption: null, keywords: [] as string[] };
 }
 
 /**
- * Takes ownership of `tmpFile`, stores it as an original, generates thumbnails (a video's from its
- * poster frame) and records it in the database.
+ * A new photo or video's file: a temporary file on this machine, which becomes the original, or one
+ * the browser uploaded straight to the storage (`uploads/…`), which is moved into place.
+ */
+export type Incoming = string | { stored: string; file?: string };
+
+/** What the browser read from a video, for hosts without ffmpeg (serverless). */
+export interface VideoHint {
+	/** A frame, as JPEG or PNG. */
+	poster?: Buffer;
+	width?: number;
+	height?: number;
+	duration?: number | null;
+}
+
+/** Reads the incoming file's details, with a path on this machine for the tools that need one. */
+async function readIncoming(source: Incoming, key: string, type: MediaType, hint?: VideoHint) {
+	const work = async (file: string) => {
+		const [details, stat] = await Promise.all([
+			type.kind === 'video' ? await videoDetails(file, key, hint) : await photoDetails(file, key),
+			fsp.stat(file)
+		]);
+		return { ...details, size: stat.size };
+	};
+	if (typeof source === 'string') return work(source);
+	// Already downloaded by the caller, or fetched for the tools here.
+	return source.file ? work(source.file) : withLocalFile(source.stored, work);
+}
+
+/** Puts the incoming file in place as the original. */
+async function storeOriginal(source: Incoming, key: string, type: MediaType) {
+	const store = storage();
+	const target = keys.original(key, type.ext);
+	if (typeof source === 'string') {
+		await store.put(target, { file: source, move: true }, { contentType: type.mime });
+	} else {
+		await store.copy(source.stored, target);
+		await store.delete([source.stored]);
+	}
+}
+
+/**
+ * Takes in a new photo or video: stores it as an original, generates thumbnails (a video's from its
+ * poster frame) and records it in the database. A temporary file is moved into place; if anything
+ * fails, it's left where it was for the caller.
  */
 export async function addPhoto(
 	albumId: number,
-	tmpFile: string,
+	source: Incoming,
 	originalName: string,
 	type: MediaType,
 	/** `sectionId` must be one of the album's sections. */
-	options: { keepSourceOnFailure?: boolean; sectionId?: number | null } = {}
+	options: { sectionId?: number | null; video?: VideoHint } = {}
 ): Promise<AdminPhoto> {
 	const key = newKey();
-	const destination = originalPath(key, type.ext);
-	await moveFile(tmpFile, destination);
-
 	try {
-		const [details, stat] = await Promise.all([
-			type.kind === 'video' ? videoDetails(destination, key) : photoDetails(destination, key),
-			fsp.stat(destination)
-		]);
+		const details = await readIncoming(source, key, type, options.video);
+		await storeOriginal(source, key, type);
 
 		const photoId = await transaction(async () => {
 			const newId = await insert(
 				`INSERT INTO photos (album_id, key, ext, original_name, mime, size, width, height, taken_at,
-					kind, duration, section_id, caption)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					kind, duration, section_id, caption, placeholder)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				albumId,
 				key,
 				type.ext,
 				originalName,
 				type.mime,
-				stat.size,
+				details.size,
 				details.width,
 				details.height,
 				details.takenAt,
 				type.kind,
 				details.duration,
 				options.sectionId ?? null,
-				details.caption
+				details.caption,
+				details.placeholder
 			);
 			await tagWithKeywords(albumId, newId, details.keywords);
 			await deliverJobsForAlbum(albumId);
@@ -268,7 +304,7 @@ export async function addPhoto(
 		});
 		const row = (await getPhoto(photoId))!;
 		if (row.kind === 'video') queuePreview(row.id);
-		queuePlaceholder(row.id);
+		if (!row.placeholder) await queuePlaceholder(row.id);
 		return {
 			...toItem(row),
 			tags: (
@@ -281,59 +317,57 @@ export async function addPhoto(
 			createdAt: row.created_at
 		};
 	} catch (error) {
-		if (options.keepSourceOnFailure) await moveFile(destination, tmpFile).catch(() => {});
-		await removePhotoFiles(key, type.ext);
+		await removePhotoFiles(key, type.ext).catch(() => {});
 		throw error;
 	}
 }
 
 /**
  * Swaps a photo's file for a new one (an edit republished from Lightroom), keeping its id, tags,
- * downloads and any place as a cover or background. Takes ownership of `tmpFile`.
+ * downloads and any place as a cover or background.
  */
 export async function replacePhoto(
 	row: PhotoRow,
-	tmpFile: string,
+	source: Incoming,
 	originalName: string,
-	type: MediaType
+	type: MediaType,
+	options: { video?: VideoHint } = {}
 ): Promise<PhotoRow> {
 	const key = newKey();
-	const destination = originalPath(key, type.ext);
-	await moveFile(tmpFile, destination);
 	try {
-		const [details, stat] = await Promise.all([
-			type.kind === 'video' ? videoDetails(destination, key) : photoDetails(destination, key),
-			fsp.stat(destination)
-		]);
+		const details = await readIncoming(source, key, type, options.video);
+		await storeOriginal(source, key, type);
 		await transaction(async () => {
 			await run(
 				`UPDATE photos SET key = ?, ext = ?, original_name = ?, mime = ?, size = ?, width = ?,
 					height = ?, taken_at = ?, kind = ?, duration = ?, caption = ?, preview = NULL,
-					placeholder = NULL, render_fingerprint = NULL, version = version + 1
+					placeholder = ?, render_fingerprint = NULL, version = version + 1
 				 WHERE id = ?`,
 				key,
 				type.ext,
 				originalName,
 				type.mime,
-				stat.size,
+				details.size,
 				details.width,
 				details.height,
 				details.takenAt,
 				type.kind,
 				details.duration,
 				details.caption,
+				details.placeholder,
 				row.id
 			);
 			await tagWithKeywords(row.album_id, row.id, details.keywords);
 		});
 	} catch (error) {
-		await removePhotoFiles(key, type.ext);
+		await removePhotoFiles(key, type.ext).catch(() => {});
 		throw error;
 	}
 	await removePhotoFiles(row.key, row.ext);
 	if (type.kind === 'video') queuePreview(row.id);
-	queuePlaceholder(row.id);
-	return (await getPhoto(row.id))!;
+	const updated = (await getPhoto(row.id))!;
+	if (!updated.placeholder) await queuePlaceholder(row.id);
+	return updated;
 }
 
 /**
@@ -348,16 +382,17 @@ export async function updateEmbeddedMetadata(
 	imageHash: string
 ): Promise<PhotoRow | null> {
 	if (row.kind !== 'photo' || row.mime !== 'image/jpeg') return null;
-	const file = originalPath(row.key, row.ext);
-	const original = await fsp.readFile(file);
+	const store = storage();
+	const key = keys.original(row.key, row.ext);
+	const original = await store.read(key);
+	if (!original) return null;
 	if (splitJpeg(original)?.imageHash !== imageHash.toLowerCase()) return null;
 	const updated = withMetadata(original, metadata);
 	if (!updated) return null;
 
-	// Written alongside and renamed over the original, so a download already reading it carries on.
-	const tmpFile = path.join(paths.tmp, `metadata-${row.key}-${crypto.randomUUID()}.jpg`);
-	await fsp.writeFile(tmpFile, updated);
-	await moveFile(tmpFile, file);
+	// Local storage writes it alongside and renames it over the original, so a download already
+	// reading it carries on.
+	await store.put(key, updated, { contentType: row.mime });
 	await refreshMetadata(row);
 	// The original's bytes changed, so its cached copies (immutable, by version) must not be used.
 	await run('UPDATE photos SET version = version + 1 WHERE id = ?', row.id);
@@ -444,7 +479,7 @@ export async function bumpVersion(photoId: number, fields: { width: number; heig
 		fields.height,
 		photoId
 	);
-	queuePlaceholder(photoId);
+	await queuePlaceholder(photoId);
 }
 
 /**
@@ -452,10 +487,11 @@ export async function bumpVersion(photoId: number, fields: { width: number; heig
  * background.
  */
 export function regenerateVariants(row: PhotoRow): Promise<{ width: number; height: number }> {
-	const file = originalPath(row.key, row.ext);
-	if (row.kind !== 'video') return generateVariants(file, row.key);
-	queuePreview(row.id, { force: true });
-	return prepareVideo(file, row.key);
+	return withLocalFile(keys.original(row.key, row.ext), async (file) => {
+		if (row.kind !== 'video') return generateVariants(file, row.key);
+		queuePreview(row.id, { force: true });
+		return prepareVideo(file, row.key);
+	});
 }
 
 /**
@@ -463,6 +499,7 @@ export function regenerateVariants(row: PhotoRow): Promise<{ width: number; heig
  * one at a time, so visitors' requests (which make any still missing on demand) come first.
  */
 export async function backfillSmallThumbnails() {
+	if (!storage().local) return;
 	const rows = await all<{ key: string; width: number; height: number }>(
 		'SELECT key, width, height FROM photos ORDER BY id DESC'
 	);
@@ -470,36 +507,37 @@ export async function backfillSmallThumbnails() {
 }
 
 export async function refreshMetadata(row: PhotoRow) {
-	const file = originalPath(row.key, row.ext);
-	if (row.kind === 'video') {
-		const [info, stat] = await Promise.all([probeVideo(file), fsp.stat(file)]);
-		await run(
-			'UPDATE photos SET size = ?, width = ?, height = ?, taken_at = ?, duration = ? WHERE id = ?',
-			stat.size,
-			info?.width || row.width,
-			info?.height || row.height,
-			info?.takenAt ?? row.taken_at,
-			info?.duration ?? row.duration,
-			row.id
-		);
-		return;
-	}
-	const [metadata, stat, size] = await Promise.all([
-		extractMetadata(file),
-		fsp.stat(file),
-		orientedSize(file)
-	]);
-	await transaction(async () => {
-		await run(
-			'UPDATE photos SET size = ?, width = ?, height = ?, taken_at = ?, caption = ? WHERE id = ?',
-			stat.size,
-			size.width,
-			size.height,
-			metadata.takenAt,
-			metadata.caption,
-			row.id
-		);
-		await tagWithKeywords(row.album_id, row.id, metadata.keywords);
+	await withLocalFile(keys.original(row.key, row.ext), async (file) => {
+		if (row.kind === 'video') {
+			const [info, stat] = await Promise.all([probeVideo(file), fsp.stat(file)]);
+			await run(
+				'UPDATE photos SET size = ?, width = ?, height = ?, taken_at = ?, duration = ? WHERE id = ?',
+				stat.size,
+				info?.width || row.width,
+				info?.height || row.height,
+				info?.takenAt ?? row.taken_at,
+				info?.duration ?? row.duration,
+				row.id
+			);
+			return;
+		}
+		const [metadata, stat, size] = await Promise.all([
+			extractMetadata(file),
+			fsp.stat(file),
+			orientedSize(file)
+		]);
+		await transaction(async () => {
+			await run(
+				'UPDATE photos SET size = ?, width = ?, height = ?, taken_at = ?, caption = ? WHERE id = ?',
+				stat.size,
+				size.width,
+				size.height,
+				metadata.takenAt,
+				metadata.caption,
+				row.id
+			);
+			await tagWithKeywords(row.album_id, row.id, metadata.keywords);
+		});
 	});
 }
 

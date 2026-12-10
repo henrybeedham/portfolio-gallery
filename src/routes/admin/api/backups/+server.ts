@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			return Response.json({ ok: true });
 		}
 		case 'delete':
-			if (!deleteBackup(name)) error(404, 'That backup no longer exists.');
+			if (!(await deleteBackup(name))) error(404, 'That backup no longer exists.');
 			return Response.json({ ok: true });
 		default:
 			error(400, 'Unknown action');

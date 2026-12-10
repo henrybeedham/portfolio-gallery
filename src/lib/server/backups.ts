@@ -8,15 +8,16 @@
  * A full copy with the original photos and videos is only ever streamed as a download, never
  * stored, so it doesn't double the disk space.
  */
-import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import path from 'node:path';
-import { paths } from './config.js';
+import { all } from './db.js';
 import { onBeforeMigrating } from './db.js';
 import { decodeExport, encodeExport, exportData, importData, isGzip } from './data-export.js';
+import { tempFile } from './images.js';
 import { importSqliteDatabase, isSqlite } from './legacy/import.js';
 import { loadSnapshot } from './snapshot.js';
-import { zipResponse, type ZipFile } from './zip.js';
+import { keys, storage } from './storage/index.js';
+import { photoZipFiles, zipResponse, type ZipFile } from './zip.js';
+import type { PhotoRow } from './photos.js';
 import { todayIso } from '#lib/utils.js';
 
 export type BackupReason = 'update' | 'manual' | 'restore' | 'upload';
@@ -36,37 +37,27 @@ export const BACKUP_NAME =
 /** Backups taken automatically (before an update or a restore); older ones are deleted. */
 const KEEP_AUTOMATIC = 10;
 
-export function listBackups(): Backup[] {
-	let names: string[];
-	try {
-		names = fs.readdirSync(paths.backups);
-	} catch {
-		return [];
+export async function listBackups(): Promise<Backup[]> {
+	const found: Backup[] = [];
+	for await (const object of storage().list('backups/')) {
+		const name = object.key.slice('backups/'.length);
+		const match = BACKUP_NAME.exec(name);
+		if (!match) continue;
+		const createdAt = match[1].replace(/T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/, 'T$1:$2:$3.$4Z');
+		found.push({
+			name,
+			reason: match[2] as BackupReason,
+			createdAt,
+			size: object.size,
+			legacy: match[3] === 'db'
+		});
 	}
-	return names
-		.flatMap((name) => {
-			const match = BACKUP_NAME.exec(name);
-			if (!match) return [];
-			const createdAt = match[1].replace(/T(\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/, 'T$1:$2:$3.$4Z');
-			const size = fs.statSync(path.join(paths.backups, name)).size;
-			return [
-				{
-					name,
-					reason: match[2] as BackupReason,
-					createdAt,
-					size,
-					legacy: match[3] === 'db'
-				}
-			];
-		})
-		.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+	return found.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** The file for a backup, or null for any name that isn't one, so names can't reach other files. */
-export function backupPath(name: string): string | null {
-	if (!BACKUP_NAME.test(name)) return null;
-	const file = path.join(paths.backups, name);
-	return fs.existsSync(file) ? file : null;
+/** A backup's storage key, or null for any name that isn't one, so names can't reach other files. */
+export function backupKey(name: string): string | null {
+	return BACKUP_NAME.test(name) ? keys.backup(name) : null;
 }
 
 function newName(reason: BackupReason, ext = 'json.gz') {
@@ -76,23 +67,18 @@ function newName(reason: BackupReason, ext = 'json.gz') {
 /** Saves the database as it is now. Returns the backup's name. */
 export async function writeBackup(reason: BackupReason): Promise<string> {
 	const data = encodeExport(await exportData());
-	await fsp.mkdir(paths.backups, { recursive: true });
 	const name = newName(reason);
-	const file = path.join(paths.backups, name);
-	await fsp.writeFile(`${file}.part`, data);
-	await fsp.rename(`${file}.part`, file);
+	await storage().put(keys.backup(name), data, { contentType: 'application/gzip' });
 	await pruneAutomatic();
 	return name;
 }
 
 async function pruneAutomatic() {
-	const automatic = (await fsp.readdir(paths.backups))
-		.filter((name) => BACKUP_NAME.exec(name)?.[2].match(/^(update|restore)$/))
-		.sort()
-		.reverse();
-	for (const name of automatic.slice(KEEP_AUTOMATIC)) {
-		await fsp.rm(path.join(paths.backups, name), { force: true });
-	}
+	const automatic = (await listBackups()).filter(
+		(backup) => backup.reason === 'update' || backup.reason === 'restore'
+	);
+	const old = automatic.slice(KEEP_AUTOMATIC).map((backup) => keys.backup(backup.name));
+	if (old.length) await storage().delete(old);
 }
 
 // Before migrations change a database that has data in it.
@@ -105,34 +91,34 @@ export function createBackup() {
 	return writeBackup('manual');
 }
 
-export function deleteBackup(name: string): boolean {
-	const file = backupPath(name);
-	if (!file) return false;
-	fs.rmSync(file, { force: true });
+export async function deleteBackup(name: string): Promise<boolean> {
+	const key = backupKey(name);
+	if (!key || !(await storage().stat(key))) return false;
+	await storage().delete([key]);
 	return true;
 }
 
 /**
- * Replaces the database with a backup file's contents (a backup from this version, or a `.db` from
- * the SQLite version), after backing up the database as it is. Returns why it couldn't, if it
- * couldn't.
+ * Replaces the database with a backup's contents (a backup from this version, or a `.db` from the
+ * SQLite version), after backing up the database as it is. Returns why it couldn't, if it couldn't.
  */
-export async function restoreFile(file: string): Promise<string | null> {
-	const handle = await fsp.open(file, 'r');
-	const head = Buffer.alloc(16);
-	try {
-		await handle.read(head, 0, 16, 0);
-	} finally {
-		await handle.close();
-	}
+async function restoreData(data: Buffer): Promise<string | null> {
+	const head = data.subarray(0, 16);
 	try {
 		if (isGzip(head)) {
-			const data = decodeExport(await fsp.readFile(file));
+			const decoded = decodeExport(data);
 			await writeBackup('restore');
-			await importData(data);
+			await importData(decoded);
 		} else if (isSqlite(head)) {
 			await writeBackup('restore');
-			await importSqliteDatabase(file);
+			// SQLite opens files, not buffers.
+			const file = tempFile('db');
+			try {
+				await fsp.writeFile(file, data);
+				await importSqliteDatabase(file);
+			} finally {
+				await fsp.rm(file, { force: true });
+			}
 		} else {
 			return 'That file isn’t a gallery backup.';
 		}
@@ -146,9 +132,10 @@ export async function restoreFile(file: string): Promise<string | null> {
 
 /** Restores a stored backup. Returns why it couldn't, if it couldn't. */
 export async function restoreBackup(name: string): Promise<string | null> {
-	const file = backupPath(name);
-	if (!file) return 'That backup no longer exists.';
-	return restoreFile(file);
+	const key = backupKey(name);
+	const data = key ? await storage().read(key) : null;
+	if (!data) return 'That backup no longer exists.';
+	return restoreData(data);
 }
 
 /** Keeps an uploaded backup file with the others, so it can be restored. Returns its name. */
@@ -157,26 +144,11 @@ export async function saveUploadedBackup(data: Buffer): Promise<string> {
 	const ext = isGzip(head) ? 'json.gz' : isSqlite(head) ? 'db' : null;
 	if (!ext) throw new Error('That file isn’t a gallery backup.');
 	if (ext === 'json.gz') decodeExport(data);
-	await fsp.mkdir(paths.backups, { recursive: true });
 	const name = newName('upload', ext);
-	await fsp.writeFile(path.join(paths.backups, name), data);
+	await storage().put(keys.backup(name), data, {
+		contentType: ext === 'db' ? 'application/vnd.sqlite3' : 'application/gzip'
+	});
 	return name;
-}
-
-async function filesUnder(dir: string, prefix: string): Promise<ZipFile[]> {
-	try {
-		const names = await fsp.readdir(dir, { recursive: true });
-		const files: ZipFile[] = [];
-		for (const name of names.sort()) {
-			const file = path.join(dir, name);
-			if ((await fsp.stat(file)).isFile()) {
-				files.push({ name: `${prefix}/${name.split(path.sep).join('/')}`, file });
-			}
-		}
-		return files;
-	} catch {
-		return [];
-	}
 }
 
 /**
@@ -186,10 +158,20 @@ async function filesUnder(dir: string, prefix: string): Promise<ZipFile[]> {
  */
 export async function everythingResponse(request: Request): Promise<Response> {
 	const database = encodeExport(await exportData());
+	const photos = await all<PhotoRow>('SELECT * FROM photos ORDER BY id');
+	const originals = photoZipFiles(photos).map((file, i) =>
+		'key' in file ? { ...file, name: `photos/originals/${photos[i].key}.${photos[i].ext}` } : file
+	);
+	const hero: ZipFile[] = [];
+	for (const size of ['large', 'small'] as const) {
+		const info = await storage().stat(keys.hero(size));
+		if (info)
+			hero.push({ name: keys.hero(size), key: keys.hero(size), ...info, mtime: info.modified });
+	}
 	const files: ZipFile[] = [
 		{ name: `gallery-${todayIso()}.json.gz`, data: database },
-		...(await filesUnder(paths.originals, 'photos/originals')),
-		...(await filesUnder(paths.site, 'site'))
+		...originals,
+		...hero
 	];
 	// The database copy is new each time, so this archive can't be resumed.
 	return zipResponse(request, files, `Gallery backup ${todayIso()}.zip`, { resumable: false });

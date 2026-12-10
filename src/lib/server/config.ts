@@ -11,7 +11,7 @@ export function databaseUrl(): string | undefined {
 }
 
 export const paths = {
-	db: path.join(dataDir, 'gallery.db'),
+	root: dataDir,
 	originals: path.join(dataDir, 'photos', 'originals'),
 	thumbs: path.join(dataDir, 'photos', 'thumbs'),
 	small: path.join(dataDir, 'photos', 'small'),

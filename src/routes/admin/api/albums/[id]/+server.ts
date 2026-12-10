@@ -185,7 +185,8 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 					const file = path.join(dir, name);
 					const type = await detectMedia(file);
 					if (!type) throw new Error(`${name} isn’t a supported photo or video`);
-					await addPhoto(album.id, file, name, type, { keepSourceOnFailure: true });
+					// If it fails, the file stays in the import folder.
+					await addPhoto(album.id, file, name, type);
 				}
 			});
 			return Response.json({ job });

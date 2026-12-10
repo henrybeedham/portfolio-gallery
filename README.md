@@ -182,6 +182,16 @@ Everything lives in the `/data` volume (`./data` with the compose file):
 
 The database (albums, jobs, invoices, settings and analytics) is backed up to `backups/` automatically after every update and before migrations change it, and from **Backups** whenever you like. A backup restores into any installation, whatever database it runs on. For a copy of everything, photos included, use **Backups → Download Everything**. Thumbnails can always be rebuilt from the originals with **Maintenance → Regenerate thumbnails**.
 
+### Storage
+
+Photos, videos, thumbnails, the hero image and database backups are kept on the server's disk (in `/data`) unless you choose otherwise, in the setup wizard or under **Storage**:
+
+- **This server**: the default with Docker. Back it up by copying `data/`, or with **Backups → Download Everything**.
+- **An S3-compatible bucket**: Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, MinIO and others. Use a private bucket and keys limited to it. Visitors are sent short-lived signed links to each file, so password-protected and expiring albums stay private, and uploads go straight from your browser to the bucket. The app sets the bucket's CORS rule for you when the keys allow it; otherwise add one allowing `PUT` from your site's address.
+- **Vercel Blob**: a _private_ Blob store, for sites hosted on Vercel (its token is picked up automatically there), or from anywhere with its read-write token.
+
+**Storage → Copy and Switch** moves a site from one to another: every file is copied across and checked, and only then does the site start using the new place, so nothing is unavailable meanwhile. The old copies are left where they were.
+
 ### Importing from a folder
 
 Put images in `./import`, or in `./import/<album-slug>` to target one album. Then open the album's **Maintenance** tab and choose **Import**. Imported files are moved into the library; files that fail stay where they are.

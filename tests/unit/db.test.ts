@@ -190,12 +190,12 @@ describe('backups', () => {
 	test('are listed, and restore through the Backups page', async () => {
 		await insert("INSERT INTO albums (title, slug) VALUES ('Before', 'before-backup')");
 		const name = await writeBackup('manual');
-		expect(listBackups().map((b) => b.name)).toContain(name);
+		expect((await listBackups()).map((b) => b.name)).toContain(name);
 		await run(`DELETE FROM albums WHERE slug = 'before-backup'`);
 		expect(await restoreBackup(name)).toBeNull();
 		expect(await get(`SELECT 1 AS ok FROM albums WHERE slug = 'before-backup'`)).toEqual({ ok: 1 });
 		// The restore backed up what it replaced.
-		expect(listBackups().some((b) => b.reason === 'restore')).toBe(true);
+		expect((await listBackups()).some((b) => b.reason === 'restore')).toBe(true);
 	});
 
 	test('anything else is refused', async () => {

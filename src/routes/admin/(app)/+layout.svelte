@@ -10,6 +10,7 @@
 	import Receipt from '@lucide/svelte/icons/receipt';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import DatabaseBackup from '@lucide/svelte/icons/database-backup';
+	import HardDrive from '@lucide/svelte/icons/hard-drive';
 	import Aperture from '@lucide/svelte/icons/aperture';
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import Plug from '@lucide/svelte/icons/plug';
@@ -66,6 +67,7 @@
 			links: [
 				{ href: '/admin/appearance', label: 'Appearance', icon: Palette },
 				{ href: '/admin/settings', label: 'Settings', icon: Settings },
+				{ href: '/admin/storage', label: 'Storage', icon: HardDrive },
 				{ href: '/admin/backups', label: 'Backups', icon: DatabaseBackup }
 			]
 		},

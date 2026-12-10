@@ -3,9 +3,12 @@ import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pipeline } from 'node:stream/promises';
 import sharp from 'sharp';
 import exifr from 'exifr';
 import { paths } from './config.js';
+import { serverless } from './runtime.js';
+import { keys, photoKeys, storage, type Variant } from './storage/index.js';
 import { thumbnailSize, type Thumbnail } from '#lib/utils.js';
 
 sharp.cache(false);
@@ -43,7 +46,9 @@ const FORMAT_TYPES: Record<string, string> = {
 };
 
 /** Detects the real image type from the file contents, ignoring the claimed extension. Photos only. */
-export async function detectType(file: string): Promise<{ mime: string; ext: string } | null> {
+export async function detectType(
+	file: string | Buffer
+): Promise<{ mime: string; ext: string } | null> {
 	try {
 		const meta = await sharp(file, { failOn: 'none' }).metadata();
 		const mime = meta.format ? FORMAT_TYPES[meta.format] : undefined;
@@ -53,37 +58,11 @@ export async function detectType(file: string): Promise<{ mime: string; ext: str
 	}
 }
 
-type Variant = Thumbnail | 'medium';
-
 /** The smaller grid thumbnails, which installs from before they existed make in the background. */
 const SMALL_THUMBNAILS = ['tiny', 'small'] as const;
 
 export function newKey() {
 	return crypto.randomBytes(12).toString('base64url');
-}
-
-function shard(key: string) {
-	return key.slice(0, 2).toLowerCase();
-}
-
-export function originalPath(key: string, ext: string) {
-	return path.join(paths.originals, shard(key), `${key}.${ext}`);
-}
-
-const VARIANT_DIRS: Record<Variant, string> = {
-	tiny: paths.tiny,
-	small: paths.small,
-	thumb: paths.thumbs,
-	medium: paths.medium
-};
-
-export function variantPath(key: string, variant: Variant) {
-	return path.join(VARIANT_DIRS[variant], shard(key), `${key}.webp`);
-}
-
-/** A video's smaller copy for playing in the browser (video-preview.ts). */
-export function previewPath(key: string) {
-	return path.join(paths.previews, shard(key), `${key}.mp4`);
 }
 
 /** Limits how many images are processed by sharp at the same time. */
@@ -124,40 +103,53 @@ function encodeThumbnail(image: ReturnType<typeof sharp>, variant: Thumbnail) {
 		: image.webp({ quality: 74, effort: 6 });
 }
 
-/** Thumbnails from a photo, or from a video's poster frame. */
+/** The longest side of a placeholder, which the browser stretches into a soft blur. */
+const PLACEHOLDER_SIZE = 16;
+
+/** A tiny WebP of a thumbnail, as a data URL, shown while the thumbnail loads (placeholders.ts). */
+export async function placeholderFrom(thumbnail: Buffer): Promise<string> {
+	const buffer = await sharp(thumbnail, { failOn: 'none' })
+		.resize(PLACEHOLDER_SIZE, PLACEHOLDER_SIZE, { fit: 'inside' })
+		.webp({ quality: 40 })
+		.toBuffer();
+	return `data:image/webp;base64,${buffer.toString('base64')}`;
+}
+
+/**
+ * Thumbnails from a photo, or from a video's poster frame, saved to the storage. Also returns the
+ * photo's size and its blurred placeholder.
+ */
 export async function generateVariants(source: string | Buffer, key: string) {
 	return processing.run(async () => {
 		const { width, height } = await orientedSize(source);
 		if (!width || !height) throw new Error('Could not read image dimensions');
 
-		const mediumFile = variantPath(key, 'medium');
-		const thumbnails = (['thumb', ...SMALL_THUMBNAILS] as const).map((variant) => ({
-			variant,
-			file: variantPath(key, variant),
-			size: thumbnailSize(width, height, variant)
-		}));
-		await Promise.all(
-			[mediumFile, ...thumbnails.map((t) => t.file)].map((file) =>
-				fsp.mkdir(path.dirname(file), { recursive: true })
-			)
-		);
-
 		const base = sharp(source, { failOn: 'none' }).autoOrient();
-		await Promise.all([
-			...thumbnails.map(({ variant, file, size }) =>
-				encodeThumbnail(
+		const thumbnails = await Promise.all(
+			(['thumb', ...SMALL_THUMBNAILS] as const).map(async (variant) => {
+				const size = thumbnailSize(width, height, variant);
+				const data = await encodeThumbnail(
 					base.clone().resize(size.width, size.height, { fit: 'fill' }),
 					variant
-				).toFile(file)
-			),
-			base
-				.clone()
-				.resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })
-				.webp({ quality: 84, effort: 4 })
-				.toFile(mediumFile)
-		]);
+				).toBuffer();
+				return { variant, data };
+			})
+		);
+		const medium = await base
+			.clone()
+			.resize(2048, 2048, { fit: 'inside', withoutEnlargement: true })
+			.webp({ quality: 84, effort: 4 })
+			.toBuffer();
 
-		return { width, height };
+		const store = storage();
+		await Promise.all([
+			...thumbnails.map(({ variant, data }) =>
+				store.put(keys.variant(key, variant), data, { contentType: 'image/webp' })
+			),
+			store.put(keys.variant(key, 'medium'), medium, { contentType: 'image/webp' })
+		]);
+		const placeholder = await placeholderFrom(thumbnails[0].data).catch(() => null);
+		return { width, height, placeholder };
 	});
 }
 
@@ -165,8 +157,7 @@ const making = new Map<string, Promise<boolean>>();
 
 /**
  * Makes a photo's smaller thumbnails if they're missing, from its medium size (already upright),
- * for photos added before they existed. Each file is written under a temporary name and moved into
- * place, so a request never reads one half-written. Resolves false if it couldn't.
+ * for photos added before they existed. Resolves false if it couldn't.
  */
 export function ensureSmallThumbnails(key: string, width: number, height: number) {
 	let pending = making.get(key);
@@ -178,42 +169,32 @@ export function ensureSmallThumbnails(key: string, width: number, height: number
 }
 
 async function makeSmallThumbnails(key: string, width: number, height: number) {
+	const store = storage();
 	const missing: Thumbnail[] = [];
 	for (const variant of SMALL_THUMBNAILS) {
-		if (!(await fileExists(variantPath(key, variant)))) missing.push(variant);
+		if (!(await store.stat(keys.variant(key, variant)))) missing.push(variant);
 	}
 	if (!missing.length) return true;
-	const source = variantPath(key, 'medium');
-	if (!width || !height || !(await fileExists(source))) return false;
+	if (!width || !height) return false;
+	const source = await store.read(keys.variant(key, 'medium'));
+	if (!source) return false;
 	try {
 		await processing.run(async () => {
 			const base = sharp(source, { failOn: 'none' });
 			await Promise.all(
 				missing.map(async (variant) => {
-					const file = variantPath(key, variant);
 					const size = thumbnailSize(width, height, variant);
-					const partial = `${file}.${crypto.randomBytes(4).toString('hex')}.part`;
-					await fsp.mkdir(path.dirname(file), { recursive: true });
-					await encodeThumbnail(
+					const data = await encodeThumbnail(
 						base.clone().resize(size.width, size.height, { fit: 'fill' }),
 						variant
-					).toFile(partial);
-					await fsp.rename(partial, file);
+					).toBuffer();
+					await store.put(keys.variant(key, variant), data, { contentType: 'image/webp' });
 				})
 			);
 		});
 		return true;
 	} catch (error) {
 		console.warn(`[gallery] Couldn't make the small thumbnails for ${key}:`, error);
-		return false;
-	}
-}
-
-async function fileExists(file: string) {
-	try {
-		await fsp.access(file);
-		return true;
-	} catch {
 		return false;
 	}
 }
@@ -325,7 +306,8 @@ export function cleanKeywords(keywords: string[]): string[] {
  * near the end, so they're read whole. (Passing a path to exifr leaks a file handle, which
  * crashes recent Node versions when it is garbage collected.)
  */
-async function metadataBytes(source: string): Promise<Buffer> {
+async function metadataBytes(source: string | Buffer): Promise<Buffer> {
+	if (Buffer.isBuffer(source)) return source;
 	const handle = await fsp.open(source, 'r');
 	try {
 		const { size } = await handle.stat();
@@ -341,7 +323,7 @@ async function metadataBytes(source: string): Promise<Buffer> {
 	}
 }
 
-export async function extractMetadata(source: string): Promise<PhotoMetadata> {
+export async function extractMetadata(source: string | Buffer): Promise<PhotoMetadata> {
 	let exif: Record<string, unknown> | undefined;
 	try {
 		exif = await exifr.parse(await metadataBytes(source), {
@@ -373,16 +355,7 @@ export async function extractMetadata(source: string): Promise<PhotoMetadata> {
 }
 
 export async function removePhotoFiles(key: string, ext: string) {
-	await Promise.all(
-		[
-			originalPath(key, ext),
-			variantPath(key, 'tiny'),
-			variantPath(key, 'small'),
-			variantPath(key, 'thumb'),
-			variantPath(key, 'medium'),
-			previewPath(key)
-		].map((file) => fsp.rm(file, { force: true }))
-	);
+	await storage().delete(photoKeys(key, ext));
 }
 
 /** Moves a file, falling back to copy + delete across devices. */
@@ -397,36 +370,61 @@ export async function moveFile(from: string, to: string) {
 	}
 }
 
+/** Where files being worked on are kept for a moment: DATA_DIR/tmp, or the system's on serverless. */
+export function tempDir() {
+	const dir = serverless ? path.join(os.tmpdir(), 'gallery') : paths.tmp;
+	fs.mkdirSync(dir, { recursive: true });
+	return dir;
+}
+
 export function tempFile(ext = 'upload') {
-	fs.mkdirSync(paths.tmp, { recursive: true });
-	return path.join(paths.tmp, `${crypto.randomBytes(8).toString('hex')}.${ext}`);
+	return path.join(tempDir(), `${crypto.randomBytes(8).toString('hex')}.${ext}`);
+}
+
+/**
+ * Runs `work` with a path on this machine for a stored file, for tools that need one (ffmpeg,
+ * exifr): the file itself on local storage, otherwise a temporary download that's removed after.
+ */
+export async function withLocalFile<T>(
+	key: string,
+	work: (file: string) => Promise<T>
+): Promise<T> {
+	const store = storage();
+	if (store.local) return work(path.join(paths.root, key));
+	const source = await store.stream(key);
+	if (!source) throw new Error(`${key} is missing from storage`);
+	const file = tempFile(path.extname(key).slice(1) || 'bin');
+	try {
+		await pipeline(source, fs.createWriteStream(file));
+		return await work(file);
+	} finally {
+		await fsp.rm(file, { force: true });
+	}
 }
 
 /* ---------------------------------------------------------------- hero image */
 
-export function heroPath(size: 'large' | 'small') {
-	return path.join(paths.site, `hero-${size}.webp`);
-}
-
 export async function saveHeroImage(source: string) {
-	await fsp.mkdir(paths.site, { recursive: true });
 	const base = sharp(source, { failOn: 'none' }).autoOrient();
-	await Promise.all([
+	const [large, small] = await Promise.all([
 		base
 			.clone()
 			.resize(2400, 2400, { fit: 'inside', withoutEnlargement: true })
 			.webp({ quality: 84 })
-			.toFile(heroPath('large')),
+			.toBuffer(),
 		base
 			.clone()
 			.resize(1200, 1200, { fit: 'inside', withoutEnlargement: true })
 			.webp({ quality: 82 })
-			.toFile(heroPath('small'))
+			.toBuffer()
+	]);
+	const store = storage();
+	await Promise.all([
+		store.put(keys.hero('large'), large, { contentType: 'image/webp' }),
+		store.put(keys.hero('small'), small, { contentType: 'image/webp' })
 	]);
 }
 
 export async function removeHeroImage() {
-	await Promise.all(
-		(['large', 'small'] as const).map((size) => fsp.rm(heroPath(size), { force: true }))
-	);
+	await storage().delete([keys.hero('large'), keys.hero('small')]);
 }

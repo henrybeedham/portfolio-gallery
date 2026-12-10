@@ -7,9 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import luaparse from 'luaparse';
+import { storage } from '#lib/server/storage/index.js';
 import { describe, expect, test } from 'vitest';
 import {
-	backupPath,
+	backupKey,
 	createBackup,
 	deleteBackup,
 	listBackups,
@@ -188,7 +189,7 @@ describe('backups', () => {
 	test('make, list, restore and delete', async () => {
 		const keep = await makeAlbum({ title: 'Before Backup' });
 		const name = await createBackup();
-		expect(listBackups().map((b) => b.name)).toContain(path.basename(name));
+		expect((await listBackups()).map((b) => b.name)).toContain(path.basename(name));
 		const later = await makeAlbum({ title: 'After Backup' });
 		await updateSettings({ siteTitle: 'Changed After Backup' });
 
@@ -197,16 +198,16 @@ describe('backups', () => {
 		expect(await get('SELECT 1 FROM albums WHERE id = ?', later.id)).toBeUndefined();
 		expect(getSettings().siteTitle).not.toBe('Changed After Backup');
 		// The restore backed up what was there first.
-		expect(listBackups().some((b) => b.reason === 'restore')).toBe(true);
+		expect((await listBackups()).some((b) => b.reason === 'restore')).toBe(true);
 
-		expect(deleteBackup(path.basename(name))).toBe(true);
-		expect(backupPath(path.basename(name))).toBeNull();
+		expect(await deleteBackup(path.basename(name))).toBe(true);
+		expect(await storage().stat(backupKey(path.basename(name))!)).toBeNull();
 	});
 
 	test('names can’t reach other files', async () => {
-		expect(backupPath('../gallery.db')).toBeNull();
-		expect(backupPath('/etc/passwd')).toBeNull();
-		expect(deleteBackup('../gallery.db')).toBe(false);
+		expect(backupKey('../gallery.db')).toBeNull();
+		expect(backupKey('/etc/passwd')).toBeNull();
+		expect(await deleteBackup('../gallery.db')).toBe(false);
 		expect(await restoreBackup('nope.db')).toMatch(/no longer exists/);
 	});
 

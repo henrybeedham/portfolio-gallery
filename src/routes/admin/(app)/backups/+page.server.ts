@@ -6,5 +6,5 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:backups');
-	return { backups: listBackups(), originalBytes: (await getStats()).bytes };
+	return { backups: await listBackups(), originalBytes: (await getStats()).bytes };
 };

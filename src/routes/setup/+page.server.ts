@@ -18,14 +18,16 @@ import { getSettings, updateSettings } from '#lib/server/settings.js';
 import { clearSetupGrant, grantSetup, hasSetupGrant } from '#lib/server/setup.js';
 import { configChanged } from '#lib/server/snapshot.js';
 import { hasTheme, isScheme, themeSummaries } from '#lib/server/themes.js';
+import { parseStorageForm } from '#lib/server/storage/form.js';
+import { publicStorageConfig, saveStorageConfig, storageFor } from '#lib/server/storage/index.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The steps after the account, in order. Each can be skipped. */
-const LATER_STEPS = ['passkey', 'site', 'look', 'done'] as const;
+const LATER_STEPS = ['storage', 'passkey', 'site', 'look', 'done'] as const;
 type LaterStep = (typeof LATER_STEPS)[number];
 
 function laterStep(value: string | null): LaterStep {
-	return LATER_STEPS.includes(value as LaterStep) ? (value as LaterStep) : 'passkey';
+	return LATER_STEPS.includes(value as LaterStep) ? (value as LaterStep) : 'storage';
 }
 
 export const load: PageServerLoad = async ({ url, cookies, locals, depends }) => {
@@ -49,6 +51,10 @@ export const load: PageServerLoad = async ({ url, cookies, locals, depends }) =>
 		step,
 		serverless,
 		passkeys: step === 'passkey' ? await listPasskeys() : [],
+		storage: {
+			current: publicStorageConfig(),
+			blobInEnvironment: Boolean(process.env.BLOB_READ_WRITE_TOKEN)
+		},
 		site: {
 			siteTitle: settings.siteTitle,
 			ownerName: getInvoiceSettings().sender.name,
@@ -97,6 +103,23 @@ export const actions: Actions = {
 		await configChanged();
 		clearSetupGrant(event);
 		createAdminSession(event);
+		redirect(303, '/setup?step=storage');
+	},
+
+	/** Where photos are kept. Tested before it's saved; nothing is copied (a new site has none). */
+	storage: async ({ request, locals, url }) => {
+		if (!locals.isAdmin) redirect(303, '/admin/login?next=/setup');
+		const body = Object.fromEntries(await request.formData());
+		const parsed = parseStorageForm({ ...body, pathStyle: body.pathStyle === 'true' });
+		if (!parsed.ok) return fail(400, { error: parsed.error });
+		const store = storageFor(parsed.config) as ReturnType<typeof storageFor> & {
+			configureCors?: (origin: string) => Promise<string | null>;
+		};
+		const problem = await store.test();
+		if (problem) return fail(400, { error: problem });
+		await saveStorageConfig(parsed.config);
+		const warning = store.configureCors ? await store.configureCors(url.origin) : null;
+		if (warning) return { warning };
 		redirect(303, '/setup?step=passkey');
 	},
 

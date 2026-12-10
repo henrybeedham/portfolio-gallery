@@ -7,8 +7,8 @@ import { finished, pipeline, Readable, Transform } from 'node:stream';
 import zlib from 'node:zlib';
 import yazl from 'yazl';
 import { requestedRange } from './files.js';
-import { originalPath } from './images.js';
 import type { PhotoRow } from './photos.js';
+import { keys, storage } from './storage/index.js';
 
 const require = createRequire(import.meta.url);
 
@@ -24,13 +24,15 @@ export function contentDisposition(filename: string, type: 'attachment' | 'inlin
 	return `${type}; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
-/** A file for the archive: one on disk, or one already in memory. */
+/** A file for the archive: one in the storage (with its size known), or one already in memory. */
 export type ZipFile =
 	| {
 			/** Path inside the archive. */
 			name: string;
-			/** Path on disk. */
-			file: string;
+			/** Its storage key. */
+			key: string;
+			size: number;
+			mtime: Date;
 	  }
 	| { name: string; data: Buffer };
 
@@ -56,7 +58,13 @@ export function photoZipFiles(
 		const name = count
 			? `${clean.slice(0, clean.length - ext.length)} (${count + 1})${ext}`
 			: clean;
-		return { name: prefix + name, file: originalPath(row.key, row.ext) };
+		return {
+			name: prefix + name,
+			key: keys.original(row.key, row.ext),
+			size: row.size,
+			// The upload time, which doesn't change: the same photos always make the same archive.
+			mtime: new Date(row.created_at)
+		};
 	});
 }
 
@@ -89,18 +97,16 @@ export async function zipResponse(
 	filename: string,
 	options: { resumable?: boolean; onClose?: () => void } = {}
 ): Promise<Response> {
+	const store = storage();
+	// On this machine's disk a missing file is cheap to spot, and is left out rather than breaking
+	// the archive. A bucket isn't asked about every file: the sizes recorded are trusted.
 	const entries = (
 		await Promise.all(
 			files.map(async (entry) => {
-				if ('data' in entry) {
-					return { ...entry, size: entry.data.length, mtime: new Date() };
-				}
-				try {
-					const stat = await fsp.stat(entry.file);
-					return stat.isFile() ? { ...entry, size: stat.size, mtime: stat.mtime } : null;
-				} catch {
-					return null;
-				}
+				if ('data' in entry) return { ...entry, size: entry.data.length, mtime: new Date() };
+				if (!store.local) return entry;
+				const info = await store.stat(entry.key);
+				return info ? { ...entry, size: info.size } : null;
 			})
 		)
 	).filter((entry) => entry !== null);
@@ -114,7 +120,15 @@ export async function zipResponse(
 		zip.addReadStreamLazy(
 			entry.name,
 			{ size: entry.size, mtime: entry.mtime, compress: false },
-			(callback) => callback(null, fs.createReadStream(entry.file, { highWaterMark: 1024 * 1024 }))
+			(callback) => {
+				store.stream(entry.key).then(
+					(stream) =>
+						stream
+							? callback(null, stream)
+							: callback(new Error(`${entry.name} is missing from storage`), null as never),
+					(error) => callback(error, null as never)
+				);
+			}
 		);
 	}
 	if (options.onClose) finished(zip.outputStream, options.onClose);
