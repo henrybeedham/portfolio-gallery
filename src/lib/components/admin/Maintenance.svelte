@@ -9,12 +9,14 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	interface Props {
+		/** Whether the server has a folder to import from (not on serverless hosting). */
+		canImport?: boolean;
 		albumId: number;
 		photoCount: number;
 		initialJob: JobStatus | null;
 	}
 
-	let { albumId, photoCount, initialJob }: Props = $props();
+	let { albumId, photoCount, initialJob, canImport = true }: Props = $props();
 
 	let job = $state<JobStatus | null>(untrack(() => initialJob));
 	let scan = $state<{ dir: string; files: number; sample: string[] } | null>(null);
@@ -32,7 +34,9 @@
 		}
 	}
 
-	onMount(rescan);
+	onMount(() => {
+		if (canImport) void rescan();
+	});
 
 	async function start(action: string, confirmMessage?: string) {
 		if (running) return;
@@ -154,42 +158,44 @@
 		</Button>
 	</div>
 
-	<div
-		class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
-	>
-		<FolderInput size={18} strokeWidth={1.4} />
-		<div>
-			<h4>Import from server folder</h4>
-			<p>
-				Imports JPEG, PNG, WebP and GIF files from
-				<code class="bg-surface px-[0.35rem] py-[0.05rem] text-[0.8rem] break-all">
-					{scan?.dir ?? '…'}
-				</code>. Use a sub-folder named after this album's slug to keep imports separate. Imported
-				files are moved out of the folder.
-			</p>
-			{#if scan}
-				<p class="flex flex-wrap items-baseline gap-2 [&_[data-variant=link]]:text-[0.6875rem]">
-					{#if scan.files}
-						<strong>{scan.files}</strong> image{scan.files === 1 ? '' : 's'} ready to import
-						{#if scan.sample.length}<span class="subtle">
-								— {scan.sample.join(', ')}{scan.files > scan.sample.length ? ', …' : ''}
-							</span>{/if}
-					{:else}
-						<span class="subtle">No images found in this folder.</span>
-					{/if}
-					<Button onclick={rescan} disabled={scanning} variant="link">
-						{scanning ? 'Scanning…' : 'Rescan'}
-					</Button>
-				</p>
-			{/if}
-		</div>
-		<Button
-			disabled={running || !scan?.files}
-			onclick={() => start('import', `Import ${scan?.files} image(s) into this album?`)}
-			variant="secondary"
-			size="sm"
+	{#if canImport}
+		<div
+			class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
 		>
-			Import
-		</Button>
-	</div>
+			<FolderInput size={18} strokeWidth={1.4} />
+			<div>
+				<h4>Import from server folder</h4>
+				<p>
+					Imports JPEG, PNG, WebP and GIF files from
+					<code class="bg-surface px-[0.35rem] py-[0.05rem] text-[0.8rem] break-all">
+						{scan?.dir ?? '…'}
+					</code>. Use a sub-folder named after this album's slug to keep imports separate. Imported
+					files are moved out of the folder.
+				</p>
+				{#if scan}
+					<p class="flex flex-wrap items-baseline gap-2 [&_[data-variant=link]]:text-[0.6875rem]">
+						{#if scan.files}
+							<strong>{scan.files}</strong> image{scan.files === 1 ? '' : 's'} ready to import
+							{#if scan.sample.length}<span class="subtle">
+									— {scan.sample.join(', ')}{scan.files > scan.sample.length ? ', …' : ''}
+								</span>{/if}
+						{:else}
+							<span class="subtle">No images found in this folder.</span>
+						{/if}
+						<Button onclick={rescan} disabled={scanning} variant="link">
+							{scanning ? 'Scanning…' : 'Rescan'}
+						</Button>
+					</p>
+				{/if}
+			</div>
+			<Button
+				disabled={running || !scan?.files}
+				onclick={() => start('import', `Import ${scan?.files} image(s) into this album?`)}
+				variant="secondary"
+				size="sm"
+			>
+				Import
+			</Button>
+		</div>
+	{/if}
 </div>

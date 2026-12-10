@@ -9,7 +9,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { tempFile } from '../images.js';
-import { startJob } from '../jobs.js';
+import { defineJob } from '../jobs.js';
 import { saveStorageConfig, storage, storageFor } from './index.js';
 import type { Storage, StorageConfig } from './types.js';
 
@@ -64,30 +64,26 @@ export async function copyFile(from: Storage, to: Storage, file: { key: string; 
 	}
 }
 
+const moveJob = defineJob<{ key: string; size: number }, StorageConfig>('storage', {
+	label: 'Copying photos to the new storage',
+	concurrency: 4,
+	worker: (file, config) => copyFile(storage(), storageFor(config), file),
+	onFinish: async (job, config) => {
+		if (job.failed) {
+			console.warn(
+				`[gallery] ${job.failed} files didn’t copy to the new storage, so it wasn’t switched to.`
+			);
+			return;
+		}
+		await saveStorageConfig(config);
+		console.log(`[gallery] Moved ${job.total} files to the new storage and switched to it.`);
+	}
+});
+
 /**
- * Copies everything to `config`'s storage in the background (a job the Storage page follows),
- * switching to it once every file is there.
+ * Copies everything to `config`'s storage (a job the Storage page follows), switching to it once
+ * every file is there.
  */
 export async function startMove(config: StorageConfig) {
-	const from = storage();
-	const to = storageFor(config);
-	const files = await filesToMove(from);
-	return startJob({
-		albumId: 0,
-		kind: 'storage',
-		label: 'Copying photos to the new storage',
-		items: files,
-		concurrency: 4,
-		worker: (file) => copyFile(from, to, file),
-		onFinish: async (job) => {
-			if (job.failed) {
-				console.warn(
-					`[gallery] ${job.failed} files didn’t copy to the new storage, so it wasn’t switched to.`
-				);
-				return;
-			}
-			await saveStorageConfig(config);
-			console.log(`[gallery] Moved ${files.length} files to the new storage and switched to it.`);
-		}
-	});
+	return moveJob({ albumId: 0, items: await filesToMove(storage()), context: config });
 }

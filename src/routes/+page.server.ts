@@ -59,8 +59,8 @@ export const actions: Actions = {
 		if (String(data.get('website') ?? '')) return { enquiry: { sent: true } };
 		// Per visitor, plus a ceiling for the whole site so a flood can't fill the inbox.
 		if (
-			!rateLimit(`enquiry:${clientIp(event)}`, 5, 60 * 60 * 1000) ||
-			!rateLimit('enquiry-all', 60, 24 * 60 * 60 * 1000)
+			!(await rateLimit(`enquiry:${clientIp(event)}`, 5, 60 * 60 * 1000)) ||
+			!(await rateLimit('enquiry-all', 60, 24 * 60 * 60 * 1000))
 		) {
 			return fail(429, {
 				enquiry: { error: 'Too many enquiries have been sent. Please try again later.', values }

@@ -18,7 +18,8 @@ local function fail(message)
 	error(message, 0)
 end
 
--- Matches the browser uploader: each request stays well inside a proxy's time limit.
+-- Matches the browser uploader: each request stays well inside a proxy's time limit. The site can
+-- ask for smaller pieces (serverless hosts limit a request to 4.5 MB); see chunkSize below.
 local CHUNK_SIZE = 8 * 1024 * 1024
 local RETRIES = 5
 
@@ -212,7 +213,20 @@ local function encodeURIComponent(s)
 	return (s:gsub('[^%w%-_%.!~%*\'%(%)]', function(c) return string.format('%%%02X', c:byte()) end))
 end
 
---- Sends a file in 8 MB pieces, carrying on after dropped connections. With `replaceId`, the
+-- The piece size each site asks for, by address, looked up once per session.
+local chunkSizes = {}
+
+local function chunkSize(settings)
+	local url = baseUrl(settings)
+	if not chunkSizes[url] then
+		local ok, data = pcall(API.get, settings, '/api/lightroom')
+		local size = ok and type(data) == 'table' and tonumber(data.chunkSize)
+		chunkSizes[url] = (size and size >= 1024 * 1024) and size or CHUNK_SIZE
+	end
+	return chunkSizes[url]
+end
+
+--- Sends a file in pieces (8 MB, or what the site asks for), carrying on after dropped connections. With `replaceId`, the
 --- photo already on the site is replaced in place. `fingerprint` (Catalog.lua), if any, is what
 --- it was rendered from. Returns { id = …, url = … }.
 function API.uploadFile(settings, albumId, path, filename, replaceId, fingerprint)
@@ -221,11 +235,12 @@ function API.uploadFile(settings, albumId, path, filename, replaceId, fingerprin
 	local url = baseUrl(settings) .. '/api/lightroom/albums/' .. tostring(albumId) .. '/photos'
 	local id = uploadId()
 	local offset, failures = 0, 0
+	local pieceSize = chunkSize(settings)
 
 	local ok, result = LrTasks.pcall(function()
 		while true do
 			file:seek('set', offset)
-			local chunk = file:read(CHUNK_SIZE) or ''
+			local chunk = file:read(pieceSize) or ''
 			local extra = {
 				{ field = 'Content-Type', value = 'application/octet-stream' },
 				{ field = 'X-Upload-Id', value = id },

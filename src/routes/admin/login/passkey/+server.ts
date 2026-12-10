@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 
 /** Signing in with a passkey: `options` starts it, `verify` checks the browser's answer. */
 export const POST: RequestHandler = async (event) => {
-	if (!rateLimit(`login-passkey:${clientIp(event)}`, 20, 15 * 60 * 1000)) {
+	if (!(await rateLimit(`login-passkey:${clientIp(event)}`, 20, 15 * 60 * 1000))) {
 		error(429, 'Too many sign-in attempts. Please wait a few minutes and try again.');
 	}
 	const body = await event.request.json().catch(() => null);

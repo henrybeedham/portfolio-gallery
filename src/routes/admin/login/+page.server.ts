@@ -19,7 +19,7 @@ export const actions: Actions = {
 		const { request, cookies, url } = event;
 
 		// Checked before the body is read, so rate-limited clients can't make the server parse it.
-		if (!rateLimit(`login:${clientIp(event)}`, 8, 15 * 60 * 1000)) {
+		if (!(await rateLimit(`login:${clientIp(event)}`, 8, 15 * 60 * 1000))) {
 			return fail(429, {
 				username: '',
 				error: 'Too many sign-in attempts. Please wait a few minutes and try again.'

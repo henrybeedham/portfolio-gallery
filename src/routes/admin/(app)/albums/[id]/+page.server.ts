@@ -12,6 +12,7 @@ import { requireAdmin, requireAlbum } from '#lib/server/guard.js';
 import { runningJob } from '#lib/server/jobs.js';
 import { adminPhotos, albumTags } from '#lib/server/photos.js';
 import { importDir } from '#lib/server/config.js';
+import { serverless } from '#lib/server/runtime.js';
 import { adminSections } from '#lib/server/sections.js';
 import { bookingsForAlbum } from '#lib/server/bookings.js';
 import { getSettings } from '#lib/server/settings.js';
@@ -27,6 +28,7 @@ export const load: PageServerLoad = async ({ params, locals, url, depends }) => 
 	return {
 		origin: url.origin,
 		importDir,
+		serverless,
 		album: {
 			id: album.id,
 			title: album.title,
@@ -71,7 +73,7 @@ export const load: PageServerLoad = async ({ params, locals, url, depends }) => 
 		stats,
 		activity: await albumDailyActivity(album),
 		audience: await albumAudience(album.id),
-		job: runningJob(album.id),
+		job: await runningJob(album.id),
 		bookings: (await bookingsForAlbum(album.id)).map((booking) => ({
 			id: booking.id,
 			title: booking.title

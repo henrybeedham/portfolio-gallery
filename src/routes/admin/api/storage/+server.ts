@@ -31,7 +31,8 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
 		case 'test':
 			return Response.json(await check(parsed.config, url.origin));
 		case 'switch': {
-			if (runningJob(0)) error(409, 'Files are already being copied. Wait for that to finish.');
+			if (await runningJob(0))
+				error(409, 'Files are already being copied. Wait for that to finish.');
 			const { problem, warning } = await check(parsed.config, url.origin);
 			if (problem) error(400, problem);
 			const files = body.copy ? await filesToMove(storage()) : [];

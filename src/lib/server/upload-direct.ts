@@ -12,10 +12,9 @@ import { error } from '@sveltejs/kit';
 import { hasTools } from './video.js';
 import { withLocalFile } from './images.js';
 import { addPhoto, detectMedia, replacePhoto, type PhotoRow, type VideoHint } from './photos.js';
-import { keys, storage } from './storage/index.js';
-
-/** Upload pieces, when files go to the app (see upload-receiver.ts). */
-export const CHUNK_SIZE = 8 * 1024 * 1024;
+import { blobToken } from './storage/blob.js';
+import { keys, storage, storageConfig } from './storage/index.js';
+import { chunkSize } from './upload-receiver.js';
 
 export type UploadPlan =
 	| { mode: 'chunks'; chunkSize: number }
@@ -33,12 +32,18 @@ export type UploadPlan =
 /** How the browser should send a file. */
 export async function uploadPlan(name: string, type: string, size: number): Promise<UploadPlan> {
 	const store = storage();
-	if (store.local) return { mode: 'chunks', chunkSize: CHUNK_SIZE };
+	if (store.local) return { mode: 'chunks', chunkSize: chunkSize() };
 	const key = keys.upload(crypto.randomBytes(12).toString('hex'), name);
 	const poster = !(await hasTools());
-	if (store.kind === 'blob') return { mode: 'blob', key, poster };
+	if (store.kind === 'blob') {
+		// Blob's client upload needs a read-write token; a store connected only through Vercel's
+		// OIDC credentials takes pieces through the app instead.
+		const config = storageConfig();
+		const token = config?.kind === 'blob' ? blobToken(config) : undefined;
+		return token ? { mode: 'blob', key, poster } : { mode: 'chunks', chunkSize: chunkSize() };
+	}
 	const upload = await store.directUpload(key, type || 'application/octet-stream', size);
-	if (!upload) return { mode: 'chunks', chunkSize: CHUNK_SIZE };
+	if (!upload) return { mode: 'chunks', chunkSize: chunkSize() };
 	return { mode: 'direct', key, ...upload, poster };
 }
 
@@ -86,7 +91,9 @@ export async function finishDirectUpload(options: {
 			if (!type) error(415, `${options.name} isn’t a supported photo or video`);
 			const source = { stored: options.key, file };
 			return options.replacing
-				? replacePhoto(options.replacing, source, options.name, type, { video: options.video })
+				? await replacePhoto(options.replacing, source, options.name, type, {
+						video: options.video
+					})
 				: addPhoto(options.albumId, source, options.name, type, {
 						sectionId: options.sectionId,
 						video: options.video

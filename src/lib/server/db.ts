@@ -17,6 +17,7 @@ import { drizzle as drizzlePglite, type PgliteDatabase } from 'drizzle-orm/pglit
 import type { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { databaseUrl, dataDir } from './config.js';
+import { serverless } from './runtime.js';
 import * as schema from './schema.js';
 
 type Param = string | number | bigint | boolean | null | undefined | Buffer | Uint8Array;
@@ -50,10 +51,16 @@ pg.types.setTypeParser(1700, PARSERS[1700]);
 function postgresDriver(url: string): Driver {
 	const pool = new pg.Pool({
 		connectionString: url,
-		max: Number(process.env.DATABASE_POOL_SIZE) || 10,
-		idleTimeoutMillis: 30_000
+		max: Number(process.env.DATABASE_POOL_SIZE) || (serverless ? 5 : 10),
+		idleTimeoutMillis: serverless ? 5_000 : 30_000
 	});
 	pool.on('error', (error) => console.error('[gallery] Database connection error:', error));
+	// On Vercel, idle connections are closed before an instance is suspended.
+	if (process.env.VERCEL) {
+		void import('@vercel/functions')
+			.then(({ attachDatabasePool }) => attachDatabasePool(pool))
+			.catch(() => {});
+	}
 	const wrap = (client: pg.Pool | pg.PoolClient): Client => ({
 		async query<T>(text: string, params: unknown[]) {
 			const result = await client.query(text, params);
@@ -111,6 +118,11 @@ async function connect(): Promise<Driver> {
 	if (url && /^postgres(ql)?:\/\//.test(url)) return postgresDriver(url);
 	if (url === 'memory://') return pgliteDriver('memory://');
 	if (url) throw new Error(`[gallery] DATABASE_URL must be a postgres:// URL.`);
+	if (serverless) {
+		throw new Error(
+			'[gallery] DATABASE_URL isn’t set. Serverless hosting needs a Postgres database: on Vercel, add Neon from the Storage tab (it sets DATABASE_URL) and redeploy.'
+		);
+	}
 	return pgliteDriver(pgliteDirectory());
 }
 

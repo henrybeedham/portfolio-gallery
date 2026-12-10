@@ -17,7 +17,7 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async (event) => {
 	const { request, locals } = event;
 	requireAdmin(locals);
-	if (!rateLimit(`account:${clientIp(event)}`, 8, 15 * 60 * 1000)) {
+	if (!(await rateLimit(`account:${clientIp(event)}`, 8, 15 * 60 * 1000))) {
 		error(429, 'Too many attempts. Wait a few minutes and try again.');
 	}
 	const body = await request.json().catch(() => null);
