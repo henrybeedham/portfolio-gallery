@@ -20,12 +20,14 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="consent">
-	<div class="card fade-up">
+<main class="grid min-h-svh place-content-center px-(--gutter) py-8">
+	<div
+		class="fade-up w-[min(100vw-2rem,480px)] rounded-md border bg-card p-[clamp(2rem,6vw,3rem)] [&_h1]:mt-[0.85rem] [&_h1]:text-[2.2rem] [&_h1]:wrap-anywhere"
+	>
 		<p class="eyebrow">{data.settings.siteTitle}</p>
 		{#if form?.location}
 			<h1>Returning to the app</h1>
-			<p class="muted">
+			<p class="muted mt-[0.85rem] text-[0.92rem]">
 				If nothing happens, <a href={form.location}>continue to the app</a>. You can close this tab
 				once it has connected.
 			</p>
@@ -34,16 +36,17 @@
 			<Alert.Root role="alert" variant="destructive" class="mt-6">{problem}</Alert.Root>
 		{:else}
 			<h1>Connect {data.app}?</h1>
-			<p class="muted">
+			<p class="muted mt-[0.85rem] text-[0.92rem]">
 				{data.app} wants to use this site through MCP. Once connected, it can read and change your galleries,
 				sections, jobs, invoices and enquiries, and see your analytics, as you can here. It can’t delete
 				anything.
 			</p>
-			<p class="muted small">
+			<p class="muted mt-[0.85rem] text-[0.85rem]">
 				It will return to <strong>{data.returnsTo}</strong>. You can disconnect it at any time under
 				Apps → MCP.
 			</p>
 			<form
+				class="mt-8 flex justify-end gap-3"
 				method="POST"
 				use:enhance={() => {
 					submitting = true;
@@ -64,42 +67,3 @@
 		{/if}
 	</div>
 </main>
-
-<style>
-	.consent {
-		min-height: 100svh;
-		display: grid;
-		place-content: center;
-		padding: 2rem var(--gutter);
-	}
-
-	.card {
-		width: min(100vw - 2rem, 480px);
-		padding: clamp(2rem, 6vw, 3rem);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	h1 {
-		margin-top: 0.85rem;
-		font-size: 2.2rem;
-		overflow-wrap: anywhere;
-	}
-
-	.muted {
-		margin-top: 0.85rem;
-		font-size: 0.92rem;
-	}
-
-	.small {
-		font-size: 0.85rem;
-	}
-
-	form {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.75rem;
-		margin-top: 2rem;
-	}
-</style>

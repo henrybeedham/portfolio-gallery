@@ -35,31 +35,68 @@
 </script>
 
 {#snippet card(id: string, theme: ThemeSummary | undefined, title: string)}
-	<div class="theme" class:checked={value === id}>
-		<label title={theme?.description}>
-			<input type="radio" {name} value={id} bind:group={value} onchange={() => onchange?.(id)} />
+	{@const checked = value === id}
+	<!-- The label's parts sit in the card's grid, so the name and the actions share a row. -->
+	<div
+		class={[
+			'relative grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-md border transition-[border-color] duration-200 ease-editorial has-focus-visible:outline-1 has-focus-visible:outline-offset-3 has-focus-visible:outline-highlight',
+			compact ? 'gap-2 p-2' : 'gap-x-2 gap-y-3 p-3',
+			checked ? 'border-highlight outline-1 outline-highlight' : 'hover:border-border-strong'
+		]}
+	>
+		<label class="contents cursor-pointer" title={theme?.description}>
+			<input
+				class="pointer-events-none absolute opacity-0"
+				type="radio"
+				{name}
+				value={id}
+				bind:group={value}
+				onchange={() => onchange?.(id)}
+			/>
 			{#if theme}
-				<span class="pair">
-					<span class="side" class:on={scheme !== 'dark'}>
-						<Swatch swatch={theme.swatch.light} small />
-					</span>
-					<span class="side" class:on={scheme !== 'light'}>
-						<Swatch swatch={theme.swatch.dark} small />
-					</span>
+				<span class="col-span-full grid cursor-pointer grid-cols-[1fr_1fr] gap-[0.4rem]">
+					{@render side(theme.swatch.light, checked && scheme !== 'dark')}
+					{@render side(theme.swatch.dark, checked && scheme !== 'light')}
 				</span>
 			{/if}
-			<span class="theme-label">
+			<span
+				class={[
+					'flex min-w-0 cursor-pointer items-center gap-2',
+					compact ? 'min-h-[1.6rem] text-[0.8rem]' : 'min-h-9 text-[0.86rem]'
+				]}
+			>
 				{#if !id}<Link size={14} strokeWidth={1.5} />{/if}
-				<span class="name">{title}</span>
+				<!-- The whole name, wrapping onto a second line if it must. -->
+				<span class="min-w-0 leading-[1.3] wrap-anywhere">{title}</span>
 			</span>
 		</label>
 		{#if theme && id && actions}
-			<div class="actions">{@render actions(theme)}</div>
+			<div class="-mr-[0.35rem] flex self-center">{@render actions(theme)}</div>
 		{/if}
 	</div>
 {/snippet}
 
-<div class="themes" class:compact role="radiogroup">
+<!-- A short rule under the side (or sides) in use. -->
+{#snippet side(swatch: ThemeSummary['swatch']['light'], on: boolean)}
+	<span
+		class={[
+			"grid gap-1 after:h-0.5 after:w-[24%] after:justify-self-center after:rounded-[1px] after:transition-[background-color] after:duration-300 after:ease-editorial after:content-['']",
+			on ? 'after:bg-highlight' : 'after:bg-transparent'
+		]}
+	>
+		<Swatch {swatch} small />
+	</span>
+{/snippet}
+
+<div
+	class={[
+		'grid',
+		compact
+			? 'grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-[0.6rem]'
+			: 'grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4'
+	]}
+	role="radiogroup"
+>
 	{#if inherit}
 		{@render card('', inherit.theme, inherit.label)}
 	{/if}
@@ -67,115 +104,3 @@
 		{@render card(theme.id, theme, theme.name)}
 	{/each}
 </div>
-
-<style>
-	.themes {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-		gap: 1rem;
-	}
-
-	.themes.compact {
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-		gap: 0.6rem;
-	}
-
-	/* The label's parts sit in the card's grid, so the name and the actions share a row. */
-	.theme {
-		position: relative;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 0.75rem 0.5rem;
-		padding: 0.75rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		transition: border-color 0.2s var(--ease);
-	}
-
-	.theme:hover {
-		border-color: var(--border-strong);
-	}
-
-	.theme.checked {
-		border-color: var(--highlight, var(--text));
-		outline: 1px solid var(--highlight, var(--text));
-	}
-
-	.theme:has(input:focus-visible) {
-		outline: 1px solid var(--highlight, var(--text));
-		outline-offset: 3px;
-	}
-
-	label {
-		display: contents;
-		cursor: pointer;
-	}
-
-	.compact.themes .theme {
-		gap: 0.5rem;
-		padding: 0.5rem;
-	}
-
-	input {
-		position: absolute;
-		opacity: 0;
-		pointer-events: none;
-	}
-
-	.pair {
-		grid-column: 1 / -1;
-		cursor: pointer;
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		gap: 0.4rem;
-	}
-
-	/* A short rule under the side (or sides) in use. */
-	.side {
-		display: grid;
-		gap: 4px;
-	}
-
-	.side::after {
-		content: '';
-		justify-self: center;
-		width: 24%;
-		height: 2px;
-		border-radius: 1px;
-		background: transparent;
-		transition: background 0.3s var(--ease);
-	}
-
-	.checked .side.on::after {
-		background: var(--highlight, var(--text));
-	}
-
-	.theme-label {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-width: 0;
-		min-height: 2.25rem;
-		font-size: 0.86rem;
-		cursor: pointer;
-	}
-
-	/* The whole name, wrapping onto a second line if it must. */
-	.name {
-		min-width: 0;
-		overflow-wrap: anywhere;
-		line-height: 1.3;
-	}
-
-	.compact .theme-label {
-		min-height: 1.6rem;
-		font-size: 0.8rem;
-	}
-
-	.actions {
-		display: flex;
-		align-self: center;
-		margin-right: -0.35rem;
-	}
-</style>

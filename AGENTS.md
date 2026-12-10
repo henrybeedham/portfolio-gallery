@@ -79,11 +79,11 @@ Prettier-formatted, so `bun run lint` reports it; leave it alone unless asked.
   theme's colours are derived; the theme editor uses it too).
 - **`src/lib/components/`**: public components.
   - `ui/` holds the shadcn-svelte components (see Components).
-  - `admin/` holds the admin components and `admin-ui.css`, which defines the shared `ui-*` page
-    layouts (headers, stat strips, form grids, chart and job-stage styles) used around the
-    components on the jobs, invoices and analytics pages. `admin/appearance/` holds the theme
-    swatches, scheme picker, colour fields and editor preview.
-  - `charts/` holds hand-rolled SVG charts.
+  - `admin/` holds the admin components (`MoneyInput` is an `Input` with a £ before it, and
+    `stat-class.ts` the classes for the strips of figures atop the dashboard, jobs, invoices and
+    analytics). `admin/appearance/` holds the theme swatches, scheme picker, colour fields and
+    editor preview.
+  - `charts/` holds hand-rolled SVG charts, with their shared classes in `charts/styles.ts`.
 - **`src/lib/themes/`**: the built-in theme JSON files, their schema and format docs.
 - **`/album/[...path]`** redirects links from the previous version of the app, using the
   `legacy_import_map` table its one-off import created (the import script has since been removed).
@@ -411,10 +411,19 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
     both of its sides. There is no `dark:` variant (and components must not use one): a theme's dark
     side is other values for the same properties, and its scheme can be forced either way.
   - Tailwind's preflight is on, with the old look restored in `@layer base`: serif headings at the
-    browser's sizes, links underlined, lists with their markers and inline icons. Svelte's scoped
-    `<style>` blocks are unlayered, so they outrank utilities; a scoped style can't reach an element
-    a component renders, so target it with `:global([data-slot='button'])` (or similar) under one of
-    the page's own classes, or pass utilities in `class`.
+    browser's sizes, links underlined, lists with their markers and inline icons.
+  - **Styling is Tailwind utilities in the markup; components have no `<style>` blocks.** Repeated
+    class lists go in a `const` in the script (or a small shared `.ts` module, like `stat-class.ts`),
+    states in a `class={[…]}` array, and anything Tailwind can't say as an arbitrary value or
+    variant (`[&_input]:…`, `max-[640px]:…`, `@max-[640px]:…`, `data-open:…`). To style an element a
+    component renders, pass utilities in `class` or use a variant such as
+    `[&_[data-slot=button]]:…`. Theme-wide pieces live in `app.css`: tokens in `@theme`
+    (`text-page-title`, the `animate-*` names), and custom utilities (`container`, `viz`, the
+    `stage-*` colours, `glass-surface`, `label-caps`, `no-scrollbar`). Give a parent's colour
+    override to a state with a ternary rather than two utilities for the same property, since their
+    order in the stylesheet isn't the order in `class`.
+  - Tailwind puts every class in the app in one global stylesheet, which `vite.config.ts` inlines
+    into each page (`inlineStyleThreshold`); keep the threshold above its size.
 - **Interface settings** (site settings, Appearance page, `/admin/api/appearance`): `headingFont`,
   `bodyFont`, `radius` (0–16px → `--radius`, `--radius-sm`), `contrast` (50–150, applied to muted
   text and lines by `applyContrast`), `textSize` (14–18px → `--text-scale`, which scales `rem`) and

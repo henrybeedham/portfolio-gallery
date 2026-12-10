@@ -54,13 +54,14 @@
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main class="login">
-	<div class="card fade-up">
+<main class="grid min-h-svh place-content-center justify-items-center gap-8 px-(--gutter) py-8">
+	<div class="fade-up w-[min(100vw-2rem,420px)] rounded-md border bg-card p-[clamp(2rem,6vw,3rem)]">
 		<p class="eyebrow">{data.settings.siteTitle}</p>
-		<h1>Sign in</h1>
-		<p class="muted">Manage albums, photos and settings.</p>
+		<h1 class="mt-[0.85rem] text-[2.6rem]">Sign in</h1>
+		<p class="muted mt-2 text-[0.92rem]">Manage albums, photos and settings.</p>
 
 		<form
+			class="mt-8 grid gap-5"
 			method="POST"
 			use:enhance={() => {
 				submitting = true;
@@ -101,8 +102,12 @@
 		</form>
 
 		{#if data.passkeys && supported}
-			<div class="passkey">
-				<span class="or">or</span>
+			<div class="mt-6 grid gap-4">
+				<span
+					class="flex items-center gap-4 text-[0.6875rem] tracking-[0.16em] text-subtle uppercase before:flex-1 before:border-t before:content-[''] after:flex-1 after:border-t after:content-['']"
+				>
+					or
+				</span>
 				<Button onclick={signInWithPasskey} disabled={passkeyBusy}>
 					{#if passkeyBusy}<span class="spinner"></span>{:else}<KeyRound size={14} />{/if}
 					Sign In with Passkey
@@ -114,63 +119,5 @@
 		{/if}
 	</div>
 
-	<Button href="/" variant="link" class="back"><ArrowLeft size={14} /> Back to the gallery</Button>
+	<Button href="/" variant="link"><ArrowLeft size={14} /> Back to the gallery</Button>
 </main>
-
-<style>
-	.login {
-		min-height: 100svh;
-		display: grid;
-		place-content: center;
-		justify-items: center;
-		gap: 2rem;
-		padding: 2rem var(--gutter);
-	}
-
-	.card {
-		width: min(100vw - 2rem, 420px);
-		padding: clamp(2rem, 6vw, 3rem);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg-elevated);
-	}
-
-	h1 {
-		font-size: 2.6rem;
-		margin-top: 0.85rem;
-	}
-
-	.muted {
-		margin-top: 0.5rem;
-		font-size: 0.92rem;
-	}
-
-	form {
-		display: grid;
-		gap: 1.25rem;
-		margin-top: 2rem;
-	}
-
-	.passkey {
-		display: grid;
-		gap: 1rem;
-		margin-top: 1.5rem;
-	}
-
-	.or {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		font-size: 0.6875rem;
-		letter-spacing: 0.16em;
-		text-transform: uppercase;
-		color: var(--text-subtle);
-	}
-
-	.or::before,
-	.or::after {
-		content: '';
-		flex: 1;
-		border-top: 1px solid var(--border);
-	}
-</style>

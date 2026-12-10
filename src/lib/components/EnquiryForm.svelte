@@ -25,15 +25,16 @@
 	const invalid = (field: string) => result?.field === field || undefined;
 </script>
 
-<section class="enquiry" aria-labelledby="enquiry-title">
+<section class="mt-4 grid gap-5 border-t pt-6" aria-labelledby="enquiry-title">
 	<p class="eyebrow" id="enquiry-title">Make an enquiry</p>
 	{#if result?.sent}
-		<p class="sent" role="status">
+		<p class="flex items-center gap-3 text-[0.95rem] text-foreground" role="status">
 			<Check size={16} strokeWidth={1.5} />
 			Thank you — your enquiry has been sent. You’ll hear back by email soon.
 		</p>
 	{:else}
 		<form
+			class="grid gap-[1.1rem] text-[0.95rem]"
 			method="POST"
 			action="?/enquire"
 			use:enhance={() => {
@@ -47,7 +48,7 @@
 			{#if result?.error}
 				<Alert.Root role="alert" variant="destructive">{result.error}</Alert.Root>
 			{/if}
-			<div class="row">
+			<div class="grid gap-[1.1rem] min-[560px]:grid-cols-2">
 				<Field.Field>
 					<Field.Label for="enquiry-name">Name</Field.Label>
 					<Input
@@ -74,10 +75,10 @@
 					/>
 				</Field.Field>
 			</div>
-			<div class="row">
+			<div class="grid gap-[1.1rem] min-[560px]:grid-cols-2">
 				<Field.Field>
 					<Field.Label for="enquiry-phone">
-						Phone <span class="optional">optional</span>
+						Phone <span class="tracking-normal text-subtle normal-case">optional</span>
 					</Field.Label>
 					<Input
 						id="enquiry-phone"
@@ -89,13 +90,15 @@
 					/>
 				</Field.Field>
 				<Field.Field>
-					<Field.Label for="enquiry-date">Date <span class="optional">optional</span></Field.Label>
+					<Field.Label for="enquiry-date">
+						Date <span class="tracking-normal text-subtle normal-case">optional</span>
+					</Field.Label>
 					<Input id="enquiry-date" type="date" name="eventDate" value={values.eventDate ?? ''} />
 				</Field.Field>
 			</div>
 			<Field.Field>
 				<Field.Label for="enquiry-location">
-					Location <span class="optional">optional</span>
+					Location <span class="tracking-normal text-subtle normal-case">optional</span>
 				</Field.Label>
 				<Input
 					id="enquiry-location"
@@ -119,7 +122,7 @@
 				/>
 			</Field.Field>
 			<!-- Hidden from people; bots that fill in every field give themselves away. -->
-			<div class="trap" aria-hidden="true">
+			<div class="absolute -left-[10000px] size-px overflow-hidden" aria-hidden="true">
 				<label for="enquiry-website">Website</label>
 				<input id="enquiry-website" name="website" tabindex="-1" autocomplete="off" />
 			</div>
@@ -131,52 +134,3 @@
 		</form>
 	{/if}
 </section>
-
-<style>
-	.enquiry {
-		display: grid;
-		gap: 1.25rem;
-		margin-top: 1rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--border);
-	}
-
-	form {
-		display: grid;
-		gap: 1.1rem;
-		font-size: 0.95rem;
-	}
-
-	.row {
-		display: grid;
-		gap: 1.1rem;
-	}
-
-	@media (min-width: 560px) {
-		.row {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		}
-	}
-
-	.optional {
-		text-transform: none;
-		letter-spacing: 0;
-		color: var(--text-subtle);
-	}
-
-	.sent {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		color: var(--text);
-		font-size: 0.95rem;
-	}
-
-	.trap {
-		position: absolute;
-		left: -10000px;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-	}
-</style>

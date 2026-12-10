@@ -97,12 +97,13 @@
 	<title>Settings — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="head">
+<header class="mb-8">
 	<p class="eyebrow">Configuration</p>
-	<h1>Settings</h1>
+	<h1 class="mt-2 text-page-title">Settings</h1>
 </header>
 
 <form
+	class="max-w-[860px]"
 	method="POST"
 	action="?/save"
 	enctype="multipart/form-data"
@@ -134,7 +135,11 @@
 			{/each}
 		</Tabs.List>
 
-		<Tabs.Content value="site" data-tab="site" class="panel">
+		<Tabs.Content
+			value="site"
+			data-tab="site"
+			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+		>
 			<Card.Root tag="section" id="branding">
 				<Card.Header>
 					<h2>Branding</h2>
@@ -143,22 +148,28 @@
 
 				<Field.Field>
 					<span class="label">Hero image</span>
-					<div class="hero-picker">
-						<div class="hero-preview">
+					<div
+						class="grid gap-5 min-[720px]:grid-cols-[320px_minmax(0,1fr)] min-[720px]:items-start"
+					>
+						<div
+							class="grid aspect-[3/2] place-items-center overflow-hidden rounded-(--photo-radius) border bg-placeholder text-[0.82rem] text-subtle"
+						>
 							{#if heroSrc}
-								<img src={heroSrc} alt="Hero preview" />
+								<img class="size-full object-cover" src={heroSrc} alt="Hero preview" />
 							{:else}
-								<span><ImageIcon size={22} strokeWidth={1} /> No hero image</span>
+								<span class="flex items-center gap-2">
+									<ImageIcon size={22} strokeWidth={1} /> No hero image
+								</span>
 							{/if}
 						</div>
-						<div class="hero-actions">
+						<div class="grid justify-items-start gap-3">
 							<input
 								bind:this={fileInput}
 								type="file"
 								name="heroImage"
 								accept="image/jpeg,image/png,image/webp,image/gif"
 								onchange={onfile}
-								class="file"
+								class="max-w-full text-[0.85rem] file:mr-[0.85rem] file:cursor-pointer file:rounded-md file:border file:border-foreground file:bg-transparent file:px-4 file:py-[0.55rem] file:text-[0.6875rem] file:tracking-[0.15em] file:text-foreground file:uppercase"
 							/>
 							<Field.Description>
 								Recommended around 2400 × 1600 pixels, landscape. Saved with the form.
@@ -178,7 +189,7 @@
 					</div>
 				</Field.Field>
 
-				<div class="grid-2">
+				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
 						<Field.Label for="siteTitle">Site title</Field.Label>
 						<Input id="siteTitle" name="siteTitle" value={data.current.siteTitle} required />
@@ -190,8 +201,9 @@
 						<Field.Label for="copyright">Copyright text</Field.Label>
 						<Input id="copyright" name="copyright" value={data.current.copyright} />
 						<Field.Description>
-							<code>{'{year}'}</code> is replaced with the current year, and
-							<code>{'{title}'}</code>
+							<code class="bg-surface px-[0.3rem]">{'{year}'}</code> is replaced with the current
+							year, and
+							<code class="bg-surface px-[0.3rem]">{'{title}'}</code>
 							with the site title.
 						</Field.Description>
 					</Field.Field>
@@ -266,13 +278,17 @@
 			</Card.Root>
 		</Tabs.Content>
 
-		<Tabs.Content value="contact" data-tab="contact" class="panel">
+		<Tabs.Content
+			value="contact"
+			data-tab="contact"
+			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+		>
 			<Card.Root tag="section" id="contact">
 				<Card.Header>
 					<h2>Contact</h2>
 					<p class="hint">Contact details also appear on expired galleries.</p>
 				</Card.Header>
-				<div class="grid-2">
+				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
 						<Field.Label for="contactEmail">Contact email</Field.Label>
 						<Input
@@ -307,7 +323,11 @@
 			</Card.Root>
 		</Tabs.Content>
 
-		<Tabs.Content value="notifications" data-tab="notifications" class="panel">
+		<Tabs.Content
+			value="notifications"
+			data-tab="notifications"
+			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+		>
 			<Card.Root tag="section" id="notifications">
 				<Card.Header>
 					<h2>Push notifications</h2>
@@ -326,7 +346,7 @@
 				</Card.Header>
 				<Field.Field>
 					<Field.Label for="discordWebhook">Webhook URL</Field.Label>
-					<div class="inline">
+					<div class="flex items-center gap-2">
 						<Input
 							id="discordWebhook"
 							type="url"
@@ -351,7 +371,11 @@
 			</Card.Root>
 		</Tabs.Content>
 
-		<Tabs.Content value="sign-in" data-tab="sign-in" class="panel">
+		<Tabs.Content
+			value="sign-in"
+			data-tab="sign-in"
+			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+		>
 			<Card.Root tag="section" id="sign-in">
 				<Card.Header>
 					<h2>Sign-in</h2>
@@ -365,7 +389,11 @@
 			</Card.Root>
 		</Tabs.Content>
 
-		<Tabs.Content value="defaults" data-tab="defaults" class="panel">
+		<Tabs.Content
+			value="defaults"
+			data-tab="defaults"
+			class="grid gap-6 text-[length:inherit] leading-[calc(1.25/0.875)]"
+		>
 			<Card.Root tag="section" id="defaults">
 				<Card.Header>
 					<h2>Album defaults</h2>
@@ -406,7 +434,7 @@
 						is set under <a href="/admin/appearance">Appearance</a>.
 					</Field.Description>
 				</Field.Field>
-				<div class="grid-2">
+				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
 						<Field.Label for="defaultLayout">Layout</Field.Label>
 						<NativeSelect id="defaultLayout" name="defaultLayout" bind:value={layout}>
@@ -441,7 +469,7 @@
 						expire. Each album’s expiry can be changed afterwards.
 					</Field.Description>
 				</Field.Field>
-				<div class="toggles">
+				<div class="grid gap-4">
 					<Toggle name="defaultPublic" label="Public by default" bind:checked={defaultPublic} />
 					<Toggle
 						name="defaultShowOnHome"
@@ -455,132 +483,12 @@
 
 	<!-- Sign-in saves each passkey as it's added, so it has nothing for this button. -->
 	{#if tab !== 'sign-in'}
-		<div class="submit">
+		<div
+			class="sticky bottom-0 flex justify-end bg-linear-to-t from-background from-70% to-transparent py-4"
+		>
 			<Button type="submit" disabled={saving} variant="default">
 				{#if saving}<span class="spinner"></span>{/if} Save Settings
 			</Button>
 		</div>
 	{/if}
 </form>
-
-<style>
-	.head {
-		margin-bottom: 2rem;
-	}
-
-	h1 {
-		font-size: clamp(2.2rem, 4vw, 3rem);
-		margin-top: 0.5rem;
-	}
-
-	form {
-		max-width: 860px;
-	}
-
-	form :global(.panel) {
-		display: grid;
-		gap: 1.5rem;
-		font-size: inherit;
-	}
-
-	form :global(.panel[hidden]) {
-		display: none;
-	}
-
-	.grid-2 {
-		display: grid;
-		gap: 1.25rem;
-	}
-
-	@media (min-width: 720px) {
-		.grid-2 {
-			grid-template-columns: 1fr 1fr;
-		}
-	}
-
-	code {
-		background: var(--surface);
-		padding: 0 0.3rem;
-	}
-
-	.inline {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.hero-picker {
-		display: grid;
-		gap: 1.25rem;
-	}
-
-	@media (min-width: 720px) {
-		.hero-picker {
-			grid-template-columns: 320px minmax(0, 1fr);
-			align-items: start;
-		}
-	}
-
-	.hero-preview {
-		aspect-ratio: 3 / 2;
-		display: grid;
-		place-items: center;
-		background: var(--placeholder);
-		border: 1px solid var(--border);
-		border-radius: var(--photo-radius);
-		overflow: hidden;
-		color: var(--text-subtle);
-		font-size: 0.82rem;
-	}
-
-	.hero-preview span {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.hero-preview img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.hero-actions {
-		display: grid;
-		gap: 0.75rem;
-		justify-items: start;
-	}
-
-	.file {
-		font-size: 0.85rem;
-		max-width: 100%;
-	}
-
-	.file::file-selector-button {
-		margin-right: 0.85rem;
-		padding: 0.55rem 1rem;
-		border: 1px solid var(--text);
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--text);
-		font: inherit;
-		font-size: 0.6875rem;
-		letter-spacing: 0.15em;
-		text-transform: uppercase;
-		cursor: pointer;
-	}
-
-	.toggles {
-		display: grid;
-		gap: 1rem;
-	}
-
-	.submit {
-		position: sticky;
-		bottom: 0;
-		display: flex;
-		justify-content: flex-end;
-		padding-block: 1rem;
-		background: linear-gradient(to top, var(--bg) 70%, transparent);
-	}
-</style>

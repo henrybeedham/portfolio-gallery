@@ -9,6 +9,7 @@
 
 <script lang="ts">
 	import { clampTip, niceTicks } from './scale.js';
+	import { chart } from './styles.js';
 	import * as Table from '#lib/components/ui/table/index.js';
 
 	interface Props {
@@ -71,11 +72,11 @@
 	}
 </script>
 
-<figure class="viz chart">
+<figure class={chart.figure}>
 	{#if points.length > 1}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 		<div
-			class="plot"
+			class={chart.plot}
 			bind:clientWidth={width}
 			style:height="{height}px"
 			tabindex="0"
@@ -87,35 +88,72 @@
 			onpointerleave={() => (active = null)}
 		>
 			{#if width}
-				<svg bind:this={svg} {width} {height} aria-hidden="true" {onpointermove}>
+				<svg bind:this={svg} class={chart.svg} {width} {height} aria-hidden="true" {onpointermove}>
 					{#each ticks as tick (tick)}
 						<line
-							class={tick === 0 ? 'baseline' : 'grid'}
+							class={tick === 0 ? chart.axis : chart.grid}
 							x1={M.left}
 							x2={width - M.right}
 							y1={y(tick)}
 							y2={y(tick)}
 						/>
-						<text class="tick" x={M.left - 10} y={y(tick)} dy="0.32em" text-anchor="end">
+						<text
+							class={[chart.text, 'fill-subtle']}
+							x={M.left - 10}
+							y={y(tick)}
+							dy="0.32em"
+							text-anchor="end"
+						>
 							{format(tick)}
 						</text>
 					{/each}
-					<text class="x" x={x(0)} y={height - 8} text-anchor="start">
+					<text
+						class={[chart.text, 'fill-muted-foreground']}
+						x={x(0)}
+						y={height - 8}
+						text-anchor="start"
+					>
 						{points[0].label.replace('w/c ', '')}
 					</text>
-					<text class="x" x={x(last)} y={height - 8} text-anchor="end">
+					<text
+						class={[chart.text, 'fill-muted-foreground']}
+						x={x(last)}
+						y={height - 8}
+						text-anchor="end"
+					>
 						{points[last].label.replace('w/c ', '')}
 					</text>
 
-					<path class="area" d={area} fill={color} />
-					<path class="line" d={line} stroke={color} />
+					<path class="opacity-10" d={area} fill={color} />
+					<path
+						class="fill-none stroke-2 [stroke-linecap:round] [stroke-linejoin:round]"
+						d={line}
+						stroke={color}
+					/>
 
 					{#if active !== null}
-						<line class="crosshair" x1={x(active)} x2={x(active)} y1={M.top} y2={y(0)} />
-						<circle class="dot" cx={x(active)} cy={y(points[active].value)} r="4" fill={color} />
+						<line class={chart.axis} x1={x(active)} x2={x(active)} y1={M.top} y2={y(0)} />
+						<circle
+							class="stroke-(--viz-surface) stroke-2"
+							cx={x(active)}
+							cy={y(points[active].value)}
+							r="4"
+							fill={color}
+						/>
 					{:else}
-						<circle class="dot" cx={x(last)} cy={y(points[last].value)} r="4" fill={color} />
-						<text class="end" x={x(last) + 9} y={y(points[last].value)} dy="0.32em">
+						<circle
+							class="stroke-(--viz-surface) stroke-2"
+							cx={x(last)}
+							cy={y(points[last].value)}
+							r="4"
+							fill={color}
+						/>
+						<text
+							class={[chart.text, 'fill-muted-foreground font-medium']}
+							x={x(last) + 9}
+							y={y(points[last].value)}
+							dy="0.32em"
+						>
 							{format(points[last].value)}
 						</text>
 					{/if}
@@ -124,29 +162,29 @@
 				{#if active !== null}
 					{@const point = points[active]}
 					<div
-						class="tip"
+						class={chart.tip}
 						style:left="{clampTip(x(active), width, 90)}px"
 						style:top="{Math.max(0, y(point.value) - 14)}px"
 						role="status"
 					>
-						<p class="tip-title">{point.label}</p>
-						<p class="tip-row">
-							<span class="line-key" style:background={color}></span>
+						<p class={chart.tipTitle}>{point.label}</p>
+						<p class={chart.tipRow}>
+							<span class={chart.lineKey} style:background={color}></span>
 							<strong>{format(point.value)}</strong>
 							<span>{unit}</span>
 						</p>
-						{#if point.note}<p class="tip-total">{point.note}</p>{/if}
+						{#if point.note}<p class={chart.tipTotal}>{point.note}</p>{/if}
 					</div>
 				{/if}
 			{/if}
 		</div>
 	{:else}
-		<p class="empty">{empty}</p>
+		<p class={chart.empty}>{empty}</p>
 	{/if}
 
 	{#if points.length}
-		<details class="table-view">
-			<summary>Show as table</summary>
+		<details class={chart.tableView}>
+			<summary class={chart.tableSummary}>Show as table</summary>
 			<Table.Root>
 				<Table.Caption class="visually-hidden">{label}</Table.Caption>
 				<Table.Header>
@@ -162,8 +200,8 @@
 				<Table.Body>
 					{#each points as point (point.key)}
 						<Table.Row>
-							<Table.Head scope="row">
-								{point.label}{#if point.note}<span class="ui-sub">{point.note}</span>{/if}
+							<Table.Head scope="row" class={chart.rowHead}>
+								{point.label}{#if point.note}<span class={chart.note}>{point.note}</span>{/if}
 							</Table.Head>
 							<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 								{format(point.value)}

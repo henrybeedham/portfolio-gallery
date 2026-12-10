@@ -99,12 +99,12 @@
 	<title>Galleries — {data.settings.siteTitle}</title>
 </svelte:head>
 
-<header class="ui-head">
+<header class="mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Albums</p>
-		<h1>Galleries</h1>
+		<h1 class="mt-2 text-page-title">Galleries</h1>
 	</div>
-	<div class="ui-actions">
+	<div class="flex flex-wrap gap-2">
 		<Button href="/admin/albums/new" variant="default"><Plus size={14} /> New Album</Button>
 	</div>
 </header>
@@ -120,7 +120,7 @@
 {/snippet}
 
 {#snippet actions(album: Album)}
-	<div class="ui-row-actions">
+	<div class="flex justify-end gap-1">
 		<Button
 			href="/admin/albums/{album.id}"
 			title="Edit"
@@ -160,8 +160,8 @@
 <Card.Root tag="section" variant="panel">
 	<Card.Header>
 		<SearchBox bind:value={query} label="Search galleries" placeholder="Search title or address" />
-		<div class="controls">
-			<nav class="ui-chips" aria-label="Filter galleries">
+		<div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+			<nav class="flex flex-wrap gap-[0.4rem]" aria-label="Filter galleries">
 				{#each filters as item (item.id)}
 					<Chip
 						href={chipHref('/admin/albums', item.id === 'all' ? null : item.id, query)}
@@ -186,27 +186,46 @@
 	</Card.Header>
 
 	{#if shown.length && view === 'grid'}
-		<ul class="album-grid">
+		<ul
+			class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-px bg-border p-0"
+		>
 			{#each shown as album (album.id)}
-				<li class="card" class:ui-faded={deleting === album.id}>
+				<li
+					class={[
+						'group grid grid-rows-[auto_1fr_auto] bg-card transition-opacity duration-200 ease-editorial',
+						deleting === album.id && 'opacity-55'
+					]}
+				>
 					<a
 						href="/admin/albums/{album.id}"
-						class="cover photo-edge"
+						class="photo-edge relative grid aspect-[4/3] place-items-center overflow-hidden rounded-(--photo-radius) bg-placeholder text-subtle"
 						tabindex="-1"
 						aria-hidden="true"
 					>
 						{#if album.cover}
-							<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
+							<img
+								class="size-full object-cover transition-transform duration-600 ease-editorial group-hover:scale-[1.03]"
+								src={mediaUrl(album.cover, 'thumb')}
+								alt=""
+								loading="lazy"
+							/>
 						{:else}
 							<ImageIcon size={22} strokeWidth={1.25} />
 						{/if}
 					</a>
-					<div class="card-body">
-						<a class="ui-title" href="/admin/albums/{album.id}">{album.title}</a>
-						<span class="ui-sub">/{album.slug} · {plural(album.count, 'photo')}</span>
-						<div class="ui-badges">{@render badges(album)}</div>
+					<div class="grid min-w-0 content-start gap-[0.35rem] px-4 pt-[0.9rem] pb-2">
+						<a
+							class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+							href="/admin/albums/{album.id}"
+						>
+							{album.title}
+						</a>
+						<span class="block truncate text-[0.78rem] leading-normal text-subtle">
+							/{album.slug} · {plural(album.count, 'photo')}
+						</span>
+						<div class="mt-[0.3rem] flex flex-wrap gap-[0.35rem]">{@render badges(album)}</div>
 					</div>
-					<div class="card-actions">{@render actions(album)}</div>
+					<div class="px-[0.6rem] pb-[0.6rem]">{@render actions(album)}</div>
 				</li>
 			{/each}
 		</ul>
@@ -228,33 +247,50 @@
 			<Table.Body>
 				{#each shown as album (album.id)}
 					{@const places = placement(album)}
-					<Table.Row class={[{ 'ui-faded': deleting === album.id }]}>
+					<Table.Row class={[deleting === album.id && 'opacity-55']}>
 						<Table.Cell class="w-[72px] pr-0">
-							<a href="/admin/albums/{album.id}" class="thumb" tabindex="-1" aria-hidden="true">
+							<a
+								href="/admin/albums/{album.id}"
+								class="grid size-14 place-items-center overflow-hidden rounded-sm bg-placeholder text-subtle"
+								tabindex="-1"
+								aria-hidden="true"
+							>
 								{#if album.cover}
-									<img src={mediaUrl(album.cover, 'thumb')} alt="" loading="lazy" />
+									<img
+										class="size-full object-cover"
+										src={mediaUrl(album.cover, 'thumb')}
+										alt=""
+										loading="lazy"
+									/>
 								{:else}
 									<ImageIcon size={16} strokeWidth={1.25} />
 								{/if}
 							</a>
 						</Table.Cell>
 						<Table.Cell>
-							<a class="ui-title" href="/admin/albums/{album.id}">{album.title}</a>
-							<span class="ui-sub">/{album.slug}</span>
+							<a
+								class="block font-serif text-[1.08rem] leading-[1.3] no-underline hover:underline hover:underline-offset-3"
+								href="/admin/albums/{album.id}"
+							>
+								{album.title}
+							</a>
+							<span class="block text-[0.78rem] leading-normal text-subtle">/{album.slug}</span>
 						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 							{album.count.toLocaleString()}
 						</Table.Cell>
-						<Table.Cell><div class="ui-badges">{@render badges(album)}</div></Table.Cell>
 						<Table.Cell>
-							<div class="ui-badges">
+							<div class="flex flex-wrap gap-[0.35rem]">{@render badges(album)}</div>
+						</Table.Cell>
+						<Table.Cell>
+							<div class="flex flex-wrap gap-[0.35rem]">
 								{#each places as place (place)}
 									<Badge>
 										{#if place === 'Featured'}<Star size={11} />{/if}
 										{place}
 									</Badge>
 								{:else}
-									<span class="ui-sub">Link only</span>
+									<span class="block text-[0.78rem] leading-normal text-subtle">Link only</span>
 								{/each}
 							</div>
 						</Table.Cell>
@@ -267,8 +303,10 @@
 			</Table.Body>
 		</Table.Root>
 	{:else if data.albums.length}
-		<div class="ui-empty">
-			<h3>Nothing here</h3>
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
+			<h3 class="text-[1.6rem] text-foreground">Nothing here</h3>
 			{#if query.trim()}
 				<p>No {filter.id === 'all' ? '' : `“${filter.label}” `}galleries match “{query.trim()}”.</p>
 			{:else}
@@ -276,17 +314,21 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="ui-empty">
+		<div
+			class="grid justify-items-center gap-[0.85rem] px-4 py-16 text-center text-muted-foreground [&_[data-slot=button]]:mt-3"
+		>
 			<Images size={28} strokeWidth={1} />
-			<h3>No albums yet</h3>
+			<h3 class="text-[1.6rem] text-foreground">No albums yet</h3>
 			<p>Create your first album to start uploading photos.</p>
-			<div class="ui-inline">
+			<div class="flex flex-wrap items-center gap-2">
 				<Button href="/admin/albums/new" variant="default"><Plus size={14} /> New Album</Button>
 			</div>
 		</div>
 	{/if}
 	{#if elsewhere > 0}
-		<p class="ui-elsewhere">
+		<p
+			class="m-0 border-t px-6 py-[0.85rem] text-[0.85rem] text-muted-foreground [&_a]:text-foreground [&_a]:underline-offset-3"
+		>
 			{plural(elsewhere, 'more match', 'more matches')} in other filters.
 			<a href={chipHref('/admin/albums', null, query)} data-sveltekit-noscroll>
 				Search all galleries
@@ -294,88 +336,3 @@
 		</p>
 	{/if}
 </Card.Root>
-
-<style>
-	.controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem 1rem;
-	}
-
-	.thumb {
-		display: grid;
-		place-items: center;
-		width: 56px;
-		height: 56px;
-		overflow: hidden;
-		border-radius: var(--radius-sm);
-		background: var(--placeholder);
-		color: var(--text-subtle);
-	}
-
-	.thumb img,
-	.cover img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-
-	.album-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
-		gap: 1px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		background: var(--border);
-	}
-
-	.card {
-		display: grid;
-		grid-template-rows: auto 1fr auto;
-		background: var(--bg-elevated);
-		transition: opacity 0.2s var(--ease);
-	}
-
-	.cover {
-		position: relative;
-		display: grid;
-		place-items: center;
-		aspect-ratio: 4 / 3;
-		overflow: hidden;
-		border-radius: var(--photo-radius);
-		background: var(--placeholder);
-		color: var(--text-subtle);
-	}
-
-	.cover img {
-		transition: transform 0.6s var(--ease);
-	}
-
-	.card:hover .cover img {
-		transform: scale(1.03);
-	}
-
-	.card-body {
-		display: grid;
-		align-content: start;
-		gap: 0.35rem;
-		padding: 0.9rem 1rem 0.5rem;
-		min-width: 0;
-	}
-
-	.card-body .ui-sub {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	.card-body .ui-badges {
-		margin-top: 0.3rem;
-	}
-
-	.card-actions {
-		padding: 0 0.6rem 0.6rem;
-	}
-</style>

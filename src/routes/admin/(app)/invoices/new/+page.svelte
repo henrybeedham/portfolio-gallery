@@ -14,10 +14,10 @@
 
 <BackLink list="invoices" label="Invoices" />
 
-<header class="ui-head head">
+<header class="mt-6 mb-9 flex flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">No. {data.initial.number}</p>
-		<h1>New invoice</h1>
+		<h1 class="mt-2 text-page-title">New invoice</h1>
 	</div>
 </header>
 
@@ -40,9 +40,3 @@
 		settings={data.invoiceSettings}
 	/>
 {/key}
-
-<style>
-	.head {
-		margin-top: 1.5rem;
-	}
-</style>
