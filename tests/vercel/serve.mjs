@@ -7,9 +7,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 const root = path.resolve(import.meta.dirname, '../../.vercel/output');
-const fn = path.join(root, 'functions/![-]/catchall.func');
+/** The one real function directory (the others are links to it), with the entry its config names. */
+function findFunction(dir) {
+	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+		const full = path.join(dir, entry.name);
+		if (entry.isSymbolicLink() || !entry.isDirectory()) continue;
+		if (entry.name.endsWith('.func') && fs.existsSync(path.join(full, '.vc-config.json'))) {
+			return full;
+		}
+		const found = findFunction(full);
+		if (found) return found;
+	}
+	return null;
+}
+const fn = findFunction(path.join(root, 'functions'));
+if (!fn) throw new Error('No function in .vercel/output. Run `VERCEL=1 bun run build` first.');
+// Where the entry sits inside the function depends on where the project was built from.
+const config = JSON.parse(fs.readFileSync(path.join(fn, '.vc-config.json'), 'utf8'));
 process.chdir(fn);
-const { default: handler } = await import(path.join(fn, '.svelte-kit/vercel-tmp/index.js'));
+const { default: handler } = await import(path.join(fn, config.handler));
 const port = Number(process.env.PORT || 4330);
 const TYPES = {
 	'.js': 'text/javascript',
