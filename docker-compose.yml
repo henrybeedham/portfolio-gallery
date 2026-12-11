@@ -24,8 +24,7 @@ services:
       db:
         condition: service_healthy
     volumes:
-      # Original photos, generated thumbnails, the hero image and backups. (Also the old SQLite
-      # gallery.db from before the move to Postgres, which is imported the first time this starts.)
+      # Original photos, generated thumbnails, the hero image and backups.
       - ./data:/data
       # Drop images here (or in a sub-folder named after an album's slug) to import them.
       - ./import:/data/import

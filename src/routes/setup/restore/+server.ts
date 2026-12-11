@@ -9,7 +9,7 @@ import type { RequestHandler } from './$types';
 /**
  * Setup's other way in: restores a backup (sent in pieces, upload-receiver.ts) instead of starting
  * empty, to move a site here. With an account in it, setup is over and that account signs in; a
- * backup from the SQLite version has none, so the wizard carries on to make one.
+ * backup without one carries on through the wizard to make one.
  */
 export const POST: RequestHandler = async ({ request, cookies }) => {
 	// Checked before reading the body, so nobody else can make the server take an upload.

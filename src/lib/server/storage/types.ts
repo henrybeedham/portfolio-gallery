@@ -67,6 +67,11 @@ export interface Storage {
 	 * isn't asked, to keep requests fast).
 	 */
 	serve(request: Request, key: string, options: ServeOptions): Promise<Response | null>;
+	/**
+	 * A signed URL the browser can load the object from itself, the same for a few hours so it can
+	 * cache what it points to (window.ts). Null for local storage, which the app serves.
+	 */
+	url(key: string, options: ServeOptions): Promise<string | null>;
 	/** A presigned upload for a client to send a file straight here, or null for local storage. */
 	directUpload(key: string, contentType: string, size: number): Promise<DirectUpload | null>;
 	/** Checks the settings work: writes, reads and deletes a small file. Returns a problem or null. */

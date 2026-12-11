@@ -25,7 +25,6 @@ import {
 export type Variant = 'light' | 'dark';
 /** What the site, an album or the admin shows: one variant, or whichever the device prefers. */
 export type Scheme = 'system' | Variant;
-export const SCHEMES: Scheme[] = ['system', 'light', 'dark'];
 export const VARIANTS: Variant[] = ['light', 'dark'];
 
 export interface Seeds {

@@ -12,8 +12,7 @@ and is deployed as a Docker container, with Compose running Postgres beside it.
 
 ## Commands
 
-Bun is the package manager. Node (22.17 or later; the SQLite importer uses `node:sqlite`) runs the
-build and the server.
+Bun is the package manager. Node (22 or later) runs the build and the server.
 
 ```sh
 bun install
@@ -89,8 +88,8 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   - It caps request bodies at 1 MB except on the paths in `LARGE_BODY_PATHS`. **A new upload
     endpoint must be added to that list.**
   - It shuts down gracefully.
-- **CSP** is set in `vite.config.ts`. Scripts need the nonce; inline styles are allowed;
-  `object-src` is `'none'`. That last one is why the invoice preview is an iframe pointing at a
+- **CSP** is set in `vite.config.ts`. Scripts are allowed by hash (not a nonce, so pages a CDN
+  keeps stay valid); inline styles are allowed; `object-src` is `'none'`. That last one is why the invoice preview is an iframe pointing at a
   server URL rather than a blob or object URL.
 - **`src/hooks.server.ts`**:
   - Rejects cross-origin non-GET requests by checking `Origin`, and form posts (form or no content
@@ -117,6 +116,12 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
     background; on serverless each poll of `/admin/api/jobs/[id]` works through it for 20 seconds
     under a lease. Import every job module in that route.
   - `background(promise)` (runtime.ts) is for work after the response; on Vercel it's `waitUntil`.
+  - Public pages are kept by Vercel's CDN (`cdn.ts`): loads call `shareWithVisitors(event,
+expiresAt)` for responses that are the same for every visitor (never for admins, previews or
+    password-protected albums), and any successful write under `/admin`, `/setup`, `/api/lightroom`
+    or `/mcp` purges them. Admin links on public pages also read the `gallery_admin` hint cookie
+    (`admin-hint.svelte.ts`), since a CDN copy can't know who's asking. The function doesn't gzip
+    there; the CDN compresses.
   - Uploads in pieces (`upload-receiver.ts`) are 4 MB there, kept in the storage between requests and
     joined in `/tmp`; the Lightroom plugin asks `/api/lightroom` for `chunkSize`. Request bodies are
     limited to 4.5 MB, so anything larger goes in pieces or straight to the storage.
@@ -127,7 +132,10 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 - The bundled fonts come through `import.meta.glob` (`fonts.ts`): WOFF2 as static assets, the WOFF
   that PDFKit and fontkit need inlined. Don't read package files from `node_modules` at run time;
   they aren't in a Vercel function.
-- **Updates** (`updates.ts`, `/admin/settings/updates`). Vercel's Deploy button copies the repository rather
+- **Updates** (`updates.ts`, `/admin/settings/updates`). A published Docker image knows its commit
+  (`GALLERY_COMMIT`, a build arg from `docker.yml`); the page and the sidebar badge say when `main`
+  has moved on (GitHub's public compare API, no token), with the pull command. Builds from a
+  checkout aren't checked. Vercel's Deploy button copies the repository rather
   than forking it, so a deployed copy can't sync. When Vercel's `VERCEL_GIT_*` variables say the
   site was built from a GitHub repository other than this one, the admin gets an Updates page: with a
   fine-grained token (Contents: write, the `updates` settings row, in `LOCAL_SETTINGS`), it compares
@@ -155,16 +163,13 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
     editor preview.
   - `charts/` holds hand-rolled SVG charts, with their shared classes in `charts/styles.ts`.
 - **`src/lib/themes/`**: the built-in theme JSON files, their schema and format docs.
-- **`/album/[...path]`** redirects links from the previous version of the app, using the
-  `legacy_import_map` table its one-off import created (the import script has since been removed).
 
 ## Routes
 
 **Public**
 
 - **Pages:** `/` (home, with the enquiry form's `enquire` action) and `/[slug]` (an album, with a
-  password `unlock` action). There is no galleries page any more: `/galleries` redirects to the
-  homepage, which lists every album with `show_on_home`, under the featured one
+  password `unlock` action). The homepage lists every album with `show_on_home`, under the featured one
   (`featuredAlbumId` in the site settings, chosen under Settings → Homepage, not on the album).
 - **Photo viewer:** `Lightbox.svelte` is the only one. The album and home pages open it with shallow
   routing (`PageState.lightbox`). Each photo also has its own URL at `/[slug]/photo/[id]`, for
@@ -197,8 +202,8 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 - **MCP:** `/mcp` (see MCP below), with OAuth at `/.well-known/oauth-protected-resource[/mcp]`,
   `/.well-known/oauth-authorization-server` (also `/.well-known/openid-configuration`),
   `/oauth/register`, `/oauth/token` and the consent page `/admin/oauth/authorize`.
-- **Other:** `/site/calendar/[token].ics` (the jobs feed), `/album/[...path]`
-  (legacy redirects), `/galleries` (a redirect), `/robots.txt`, `/sitemap.xml` and `/healthz`.
+- **Other:** `/site/calendar/[token].ics` (the jobs feed), `/robots.txt`, `/sitemap.xml` and
+  `/healthz`.
 - **Album slugs live at the root.** Any new top-level route must be added to `RESERVED_SLUGS` in
   `src/lib/server/albums.ts`.
 
@@ -239,8 +244,7 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   so the page arrives drawn that way; arriving on a page opens its section. A section's badge
   (unread enquiries, a new version, open errors) shows on its heading while it's closed.
 - **Settings** pages all live under `/admin/settings/`: General (the old tabbed page), Features,
-  Appearance, Storage, Backups, Updates and Errors. `hooks.server.ts` redirects the old addresses
-  (`/admin/appearance` and so on, `MOVED`).
+  Appearance, Storage, Backups, Updates and Errors.
 
 ## Features
 
@@ -337,7 +341,6 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
   - `site/` (the hero image)
   - `tmp/` (including unfinished uploads, `upload-<id>.part`, removed after a day)
   - `backups/` (database backups, with local storage)
-  - `gallery.db` only on installs from the SQLite version (imported once; see below)
   - `themes/` only on installs from before themes moved into the database (nothing reads it)
   - the generated `.session-secret`, `.admin-password` and `.vapid-key.json`
 - **Database** (`db.ts`). Postgres through `pg` when `DATABASE_URL` (or `POSTGRES_URL`) is set,
@@ -346,8 +349,8 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
   `placeholders(n)`, with `?` placeholders (turned into `$1`…). `transaction(async () => …)`
   carries its connection through AsyncLocalStorage, so every query inside it, however deep, joins
   it. Booleans are stored as 0/1 integers, `undefined` becomes `NULL`, counts and sums come back as
-  numbers, and columns are snake_case, mapped to camelCase types in each module. `orm()` gives
-  Drizzle's query builder for new code. Postgres differs from the SQLite this used to be in ways
+  numbers, and columns are snake_case, mapped to camelCase types in each module. Drizzle is only
+  used for the schema and `db:generate`; it isn't loaded at run time. Postgres differs from the SQLite this used to be in ways
   that bite:
   - an empty `IN ()` is a syntax error (`placeholders(0)` gives `NULL`; never use it with NOT IN);
   - flags must be compared (`WHERE is_public = 1`, not `WHERE is_public`);
@@ -362,9 +365,11 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
   have shipped. Hand-written SQL can be added to a generated file (the first defines `iso_now()`).
   The migrations are bundled with `import.meta.glob` and applied in order when the database opens,
   under an advisory lock, tracked in `schema_migrations`.
-- **Startup** (`ready.ts`, awaited by the handle hook and `init`): open and migrate the database,
-  import `DATA_DIR/gallery.db` from the SQLite version if the database is empty
-  (`legacy/import.ts`), load the configuration, and back up after a new app version.
+- **Startup** (`ready.ts`, awaited by the handle hook and `init`): open and migrate the database
+  (one query when it's up to date), load the configuration (one query), and back up after a new
+  app version. On serverless every cold start pays for what's imported, so heavy packages (sharp via
+  `loadSharp()`, fontkit, exifr, the Blob SDK, `@vercel/functions`) are imported where they're
+  used, not at the top of a module the hooks reach.
 - **Configuration snapshot** (`snapshot.ts`). Every `settings` row, the stored themes and the
   uploaded fonts' details are loaded once and kept in memory, so `getSettings()`, the theme and font
   lookups stay synchronous. Change them with `saveSetting(key, value)`, or write to the database and
@@ -374,12 +379,8 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
   (`exportData`/`importData`), so it restores into any Postgres; columns are matched by name, so
   one from an earlier schema loads too. One is saved before migrations change existing data, and
   after each new app version (the `'app-version'` row). Ten automatic backups are kept; ones made
-  by hand or uploaded stay until deleted. A restore backs up first. `.db` files from the SQLite
-  version restore through the importer. Photos are only in the streamed **Download Everything**
+  by hand or uploaded stay until deleted. A restore backs up first. Photos are only in the streamed **Download Everything**
   ZIP, which is never stored.
-- **The SQLite version** (`legacy/`). `sqlite-schema.ts` keeps its old baseline and migrations,
-  frozen, to bring an old database up to its last version (28) on a copy before importing it.
-  Rows that break foreign keys (which SQLite let through) are dropped on the way.
 - **Storage** (`storage/`). Every file the app keeps (originals, thumbnails, video previews, the hero
   image, backups) goes through `storage()`: `local` (DATA_DIR, as the app always used), `s3`
   (any S3-compatible bucket, signed with aws4fetch) or `blob` (a private Vercel Blob store). Its
@@ -391,7 +392,10 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
     `copy`, `list`). For tools that need a path (ffmpeg, exifr), `withLocalFile(key, fn)` gives the
     file itself on local storage or a temporary download.
   - Serving: `store.serve(request, key, options)` streams from disk with byte ranges, or redirects
-    to a signed URL (`window.ts` makes them the same for six hours, so browsers cache them). Blob
+    to a signed URL (`window.ts` makes them the same for six hours, so browsers cache them, and
+    memoises them). Pages skip that redirect for thumbnails: `photoItems`, homepage covers and the
+    album background carry signed URLs in `ImageRef.src` (`withImageUrls`), which `mediaUrl()`
+    prefers. Use `mediaPath()` for absolute links shared elsewhere (og:image, the sitemap, MCP). Blob
     streams `attachment` downloads through the app, since it can't rename them. Remote storage isn't
     asked whether a file exists on each request.
   - Uploads: `/admin/api/albums/[id]/upload/direct` (`upload-direct.ts`) answers `start` with a plan:

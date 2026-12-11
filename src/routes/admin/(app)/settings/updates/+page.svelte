@@ -132,7 +132,34 @@
 		</Card.Root>
 	{:else}
 		<Card.Root tag="section">
-			{#if status.state === 'available'}
+			{#if status.state === 'pull'}
+				<Card.Header>
+					<h2>A new version is available</h2>
+					<p class="hint">
+						The latest version is from {formatDateTime(status.latest.date)}. To update, pull the new
+						image and restart, in the folder with <code>docker-compose.yml</code>:
+					</p>
+				</Card.Header>
+				<pre class="mb-5 overflow-x-auto rounded-sm border bg-muted px-4 py-3 text-[0.8rem]"><code
+						>docker compose pull && docker compose up -d</code
+					></pre>
+				<p class="hint mb-5">
+					The database is backed up before anything in it changes. What’s new:
+				</p>
+				<ul class="mb-2 grid list-none gap-[0.6rem] pl-0">
+					{#each status.changes as change (change.sha)}
+						<li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+							<a href={change.url} target="_blank" rel="noopener" class="min-w-0">
+								{change.message}
+							</a>
+							<span class="hint whitespace-nowrap">{formatDateTime(change.date)}</span>
+						</li>
+					{/each}
+					{#if status.more > 0}
+						<li class="hint">and {status.more} more</li>
+					{/if}
+				</ul>
+			{:else if status.state === 'available'}
 				<Card.Header>
 					<h2>An update is available</h2>
 					<p class="hint">
@@ -207,22 +234,24 @@
 			</div>
 		</Card.Root>
 
-		<Card.Root tag="section">
-			<Card.Header>
-				<h2>GitHub</h2>
-				<p class="hint">
-					Updates are written to
-					<a href="https://github.com/{status.repo}" target="_blank" rel="noopener">
-						{status.repo}<ExternalLink size={12} strokeWidth={1.5} class="ml-1 inline" />
-					</a>
-					with the token you added. Anything you change in <code>.github</code> there is left alone.
-				</p>
-			</Card.Header>
-			<div class="flex justify-end">
-				<Button variant="secondary" onclick={disconnect} disabled={!!busy}>
-					{#if busy === 'disconnect'}<span class="spinner"></span>{/if} Forget Token
-				</Button>
-			</div>
-		</Card.Root>
+		{#if !data.image}
+			<Card.Root tag="section">
+				<Card.Header>
+					<h2>GitHub</h2>
+					<p class="hint">
+						Updates are written to
+						<a href="https://github.com/{status.repo}" target="_blank" rel="noopener">
+							{status.repo}<ExternalLink size={12} strokeWidth={1.5} class="ml-1 inline" />
+						</a>
+						with the token you added. Anything you change in <code>.github</code> there is left alone.
+					</p>
+				</Card.Header>
+				<div class="flex justify-end">
+					<Button variant="secondary" onclick={disconnect} disabled={!!busy}>
+						{#if busy === 'disconnect'}<span class="spinner"></span>{/if} Forget Token
+					</Button>
+				</div>
+			</Card.Root>
+		{/if}
 	{/if}
 </div>

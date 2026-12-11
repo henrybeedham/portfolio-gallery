@@ -8,7 +8,7 @@
  * `revision` row. Several server instances (serverless hosting) each check that row now and then
  * (`refreshIfStale`) and reload when another instance has changed something.
  */
-import { all, get, run, transaction } from './db.js';
+import { get, run, transaction } from './db.js';
 import { serverless } from './runtime.js';
 
 export interface FontRow {
@@ -42,18 +42,26 @@ let checkedAt = 0;
 /** How often each serverless instance checks whether another has changed the configuration. */
 const CHECK_EVERY = 3000;
 
+/** One query, so a cold start opens one connection for it rather than four. */
 export async function loadSnapshot(): Promise<Snapshot> {
-	const [settings, themes, fonts, fontFiles] = await Promise.all([
-		all<{ key: string; value: string }>('SELECT key, value FROM settings'),
-		all<{ id: string; data: string }>('SELECT id, data FROM themes ORDER BY id'),
-		all<FontRow>('SELECT id, family, category FROM fonts ORDER BY family'),
-		all<FontFileRow>(
-			`SELECT id, font_id, weight_min, weight_max, style, format, octet_length(data) AS size
-			 FROM font_files
-			 ORDER BY font_id, weight_min, style, id`
-		)
-	]);
-	const map = new Map(settings.map((row) => [row.key, row.value]));
+	const row = await get<{
+		settings: [string, string][];
+		themes: { id: string; data: string }[];
+		fonts: FontRow[];
+		fontFiles: FontFileRow[];
+	}>(
+		`SELECT
+			(SELECT coalesce(json_agg(json_build_array(key, value)), '[]') FROM settings) AS settings,
+			(SELECT coalesce(json_agg(t ORDER BY t.id), '[]')
+			 FROM (SELECT id, data FROM themes) t) AS themes,
+			(SELECT coalesce(json_agg(f ORDER BY f.family), '[]')
+			 FROM (SELECT id, family, category FROM fonts) f) AS fonts,
+			(SELECT coalesce(json_agg(ff ORDER BY ff.font_id, ff.weight_min, ff.style, ff.id), '[]')
+			 FROM (SELECT id, font_id, weight_min, weight_max, style, format,
+			              octet_length(data) AS size FROM font_files) ff) AS "fontFiles"`
+	);
+	const { settings, themes, fonts, fontFiles } = row!;
+	const map = new Map(settings);
 	current = {
 		revision: Number(map.get('revision') ?? 0),
 		settings: map,
@@ -108,9 +116,4 @@ export async function refreshIfStale() {
 	checkedAt = Date.now();
 	const row = await get<{ value: string }>(`SELECT value FROM settings WHERE key = 'revision'`);
 	if (Number(row?.value ?? 0) !== current.revision) await loadSnapshot();
-}
-
-/** Forgets the configuration (tests, and after a restore, before it's loaded again). */
-export function clearSnapshot() {
-	current = undefined;
 }

@@ -85,22 +85,12 @@
 		{ id: 'defaults', label: 'Album defaults' },
 		{ id: 'sign-in', label: 'Sign-in' }
 	];
-	/** Links from before the tabs (`#branding`, `#homepage`) still land on the right one. */
-	const hashes: Record<string, Tab> = {
-		branding: 'site',
-		homepage: 'site',
-		site: 'site',
-		contact: 'contact',
-		notifications: 'notifications',
-		defaults: 'defaults',
-		'sign-in': 'sign-in'
-	};
 	let tab = $state<Tab>('site');
 
 	onMount(() => {
 		const fromHash = () => {
-			const next = hashes[location.hash.slice(1)];
-			if (next) tab = next;
+			const next = tabs.find((t) => t.id === location.hash.slice(1));
+			if (next) tab = next.id;
 		};
 		fromHash();
 		addEventListener('hashchange', fromHash);

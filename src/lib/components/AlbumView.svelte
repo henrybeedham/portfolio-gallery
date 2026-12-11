@@ -23,6 +23,7 @@
 	import { nativeDownload } from '#lib/download.js';
 	import { expiryNotice, formatDay, mediaUrl, plural, thumbSrcset, viewQuery } from '#lib/utils.js';
 	import type { AlbumViewData, PhotoItem, SortOrder, ViewQuery, ViewSection } from '#lib/types.js';
+	import { adminHint } from '#lib/admin-hint.svelte.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 
@@ -51,7 +52,9 @@
 
 	const album = $derived(data.album);
 	const settings = $derived(data.settings);
-	const adminView = $derived(data.isAdmin && !data.preview);
+	// From the server, or the sign-in hint when the page came from a CDN (admin-hint.svelte.ts).
+	const isAdmin = $derived(data.isAdmin || adminHint.value);
+	const adminView = $derived(isAdmin && !data.preview);
 
 	// Writable derived values: reset whenever the server data changes (new filter/sort), and
 	// extended locally by "Load More".
@@ -252,7 +255,7 @@
 	// After a navigation within the site, the referrer is the page before (document.referrer
 	// still names whatever brought the visitor to the site in the first place).
 	afterNavigate(({ from, to }) => {
-		if (data.isAdmin || from?.url.pathname === to?.url.pathname) return;
+		if (isAdmin || from?.url.pathname === to?.url.pathname) return;
 		sendBeacon(`/${album.slug}/view`, visitDetails(from?.url));
 	});
 
@@ -438,7 +441,7 @@
 	</div>
 </header>
 
-{#if data.isAdmin}
+{#if isAdmin}
 	<div
 		class="container flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-dashed border-border-strong py-3 text-[0.8rem] text-muted-foreground [&>span]:inline-flex [&>span]:items-center [&>span]:gap-2"
 	>
@@ -832,7 +835,7 @@
 	{/if}
 {/snippet}
 
-<SiteFooter copyright={settings.copyright} title={settings.siteTitle} isAdmin={data.isAdmin} />
+<SiteFooter copyright={settings.copyright} title={settings.siteTitle} {isAdmin} />
 
 {#if selecting}
 	<div
@@ -886,7 +889,7 @@
 			onclose={closeLightbox}
 			onnavigate={navigateLightbox}
 			onseen={(photo) => {
-				if (!data.isAdmin) sendBeacon(`/${album.slug}/view`, { photo: photo.id });
+				if (!isAdmin) sendBeacon(`/${album.slug}/view`, { photo: photo.id });
 			}}
 		/>
 	{/await}

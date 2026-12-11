@@ -2,9 +2,9 @@
  * The database: Postgres when DATABASE_URL is set (a server of your own, Neon, Supabase…), or
  * PGlite, an embedded Postgres kept in DATA_DIR, when it isn't. Both speak the same SQL.
  *
- * Queries are SQL with `?` placeholders through `run`, `get`, `all` and `insert`, or Drizzle's
- * query builder through `orm()`. Everything is async. `transaction` runs a function in one
- * transaction; queries made inside it, however deeply, join it (AsyncLocalStorage carries it).
+ * Queries are SQL with `?` placeholders through `run`, `get`, `all` and `insert`. Everything is
+ * async. `transaction` runs a function in one transaction; queries made inside it, however deeply,
+ * join it (AsyncLocalStorage carries it).
  *
  * The schema is `schema.ts`; its migrations are the SQL files in `drizzle/`, bundled at build time
  * and applied in order when the database opens (`openDatabase`).
@@ -12,13 +12,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import fs from 'node:fs';
 import path from 'node:path';
-import { drizzle as drizzlePg, type NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { drizzle as drizzlePglite, type PgliteDatabase } from 'drizzle-orm/pglite';
 import type { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { databaseUrl, dataDir } from './config.js';
 import { serverless } from './runtime.js';
-import * as schema from './schema.js';
 
 type Param = string | number | bigint | boolean | null | undefined | Buffer | Uint8Array;
 
@@ -35,7 +32,6 @@ interface Client {
 interface Driver extends Client {
 	kind: 'postgres' | 'pglite';
 	transaction<T>(fn: (client: Client) => Promise<T>): Promise<T>;
-	orm: NodePgDatabase<typeof schema> | PgliteDatabase<typeof schema>;
 	close(): Promise<void>;
 }
 
@@ -57,7 +53,7 @@ function postgresDriver(url: string): Driver {
 	pool.on('error', (error) => console.error('[gallery] Database connection error:', error));
 	// On Vercel, idle connections are closed before an instance is suspended.
 	if (process.env.VERCEL) {
-		void import('@vercel/functions')
+		void import('@vercel/functions/db-connections')
 			.then(({ attachDatabasePool }) => attachDatabasePool(pool))
 			.catch(() => {});
 	}
@@ -84,7 +80,6 @@ function postgresDriver(url: string): Driver {
 				client.release();
 			}
 		},
-		orm: drizzlePg(pool, { schema }),
 		close: () => pool.end()
 	};
 }
@@ -103,7 +98,6 @@ async function pgliteDriver(location: string): Promise<Driver> {
 		kind: 'pglite',
 		...wrap(db),
 		transaction: (fn) => db.transaction((tx) => fn(wrap(tx))),
-		orm: drizzlePglite(db, { schema }),
 		close: () => db.close()
 	};
 }
@@ -190,7 +184,9 @@ async function open(): Promise<Driver> {
 	driver = instance;
 	try {
 		const pending = await pendingMigrations(instance);
-		if (pending.existing && pending.count && beforeMigrating) await beforeMigrating();
+		// Up to date, as it is on every start but the first after an update: one query, no lock.
+		if (!pending.count) return instance;
+		if (pending.existing && beforeMigrating) await beforeMigrating();
 		await migrate(instance);
 	} catch (error) {
 		driver = undefined;
@@ -202,12 +198,16 @@ async function open(): Promise<Driver> {
 
 /** How many migrations haven't run, and whether there's a database there already. */
 async function pendingMigrations(instance: Driver) {
-	const table = await instance.query<{ exists: boolean }>(
-		`SELECT to_regclass('schema_migrations') IS NOT NULL AS exists`,
-		[]
-	);
-	if (!table.rows[0]?.exists) return { existing: false, count: MIGRATIONS.length };
-	const { rows } = await instance.query<{ name: string }>('SELECT name FROM schema_migrations', []);
+	let rows: { name: string }[];
+	try {
+		({ rows } = await instance.query<{ name: string }>('SELECT name FROM schema_migrations', []));
+	} catch (error) {
+		// undefined_table: a new database.
+		if ((error as { code?: string }).code === '42P01') {
+			return { existing: false, count: MIGRATIONS.length };
+		}
+		throw error;
+	}
 	const applied = new Set(rows.map((row) => row.name));
 	return { existing: true, count: MIGRATIONS.filter((m) => !applied.has(m.name)).length };
 }
@@ -247,16 +247,6 @@ export async function closeDatabase() {
 	driver = undefined;
 	statements.clear();
 	await instance?.close();
-}
-
-/** Which kind of database this is, for the Backups page and diagnostics. */
-export async function databaseKind(): Promise<Driver['kind']> {
-	return (await connected()).kind;
-}
-
-/** Drizzle's query builder, for code that prefers it to SQL. */
-export async function orm() {
-	return (await connected()).orm;
 }
 
 /* ------------------------------------------------------------------ queries */

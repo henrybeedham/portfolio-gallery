@@ -132,6 +132,11 @@ export interface ImageRef {
 	v: number;
 	w: number;
 	h: number;
+	/**
+	 * Signed URLs for the thumbnails and medium size when photos are kept in a bucket or Blob
+	 * store, which `mediaUrl` uses so the browser loads them from there directly (`withImageUrls`).
+	 */
+	src?: Partial<Record<'tiny' | 'small' | 'thumb' | 'medium', string>>;
 }
 
 export interface PhotoItem extends ImageRef {
