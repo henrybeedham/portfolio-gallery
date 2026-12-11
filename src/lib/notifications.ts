@@ -10,7 +10,8 @@ export const NOTIFICATIONS = [
 	'sectionDownload',
 	'selectionDownload',
 	'photoDownload',
-	'error'
+	'error',
+	'update'
 ] as const;
 
 export type NotificationKind = (typeof NOTIFICATIONS)[number];
@@ -60,6 +61,11 @@ export const NOTIFICATION_INFO: NotificationInfo[] = [
 		label: 'Errors',
 		description:
 			'The first time each kind of error happens, and if one comes back after you’ve marked it fixed. At most a few an hour.'
+	},
+	{
+		id: 'update',
+		label: 'Back online after an update',
+		description: 'When a new version of the app has started and the site is up again.'
 	}
 ];
 

@@ -47,15 +47,18 @@ export async function sendDiscord(embed: Embed, webhook = getSettings().discordW
  * Sends to Discord, if a webhook is set, and to any devices subscribed to push notifications,
  * unless this kind is switched off under Settings → Notifications.
  */
-export function notify(kind: NotificationKind, embed: Embed) {
+export async function notify(kind: NotificationKind, embed: Embed): Promise<void> {
 	if (!notificationOn(kind)) return;
-	void sendDiscord(embed);
-	void sendPush({
-		title: embed.title,
-		// Discord's bold markers, which a notification would show literally.
-		body: embed.description?.replace(/\*\*/g, ''),
-		url: embed.url
-	});
+	await Promise.all([
+		// Discord only takes a full address; a path is left for push, which opens it on this site.
+		sendDiscord({ ...embed, url: embed.url?.startsWith('/') ? undefined : embed.url }),
+		sendPush({
+			title: embed.title,
+			// Discord's bold markers, which a notification would show literally.
+			body: embed.description?.replace(/\*\*/g, ''),
+			url: embed.url
+		})
+	]);
 }
 
 /* Individual photo downloads are batched per album so a busy client doesn't flood the channel. */
