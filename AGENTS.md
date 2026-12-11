@@ -275,7 +275,7 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
 - `errors.ts` keeps every unexpected error in `error_reports`, one row per kind (`fingerprint`:
   source, type, message without numbers, first frame of the app's own code), counted, listed under
   Settings → Errors (`/admin/api/errors`) and left out of backups. A new kind, or one marked fixed
-  that comes back, is sent with `notify()` (at most six an hour, `errorNotifications` setting).
+  that comes back, is sent with `notify()` (at most six an hour, while the `error` kind of notification is on).
 - They come from `handleError` in `hooks.server.ts` (only `kind: 'unknown'`; the visitor sees a
   `reference`), unhandled rejections, failed `background()` work and, from browsers,
   `hooks.client.ts`, which posts to `/site/errors` (rate-limited; extension and cross-origin noise
@@ -545,8 +545,11 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
     `utm_source` or `ref` tag wins.
   - Returning clients are matched on the job's client name, lowercased.
   - Admin views and downloads are never counted or notified.
-  - Notifications go through `notify()` in `discord.ts`, which sends to the Discord webhook and to
-    push devices (`push.ts`). Single-photo downloads are batched per album for 60s.
+  - Notifications go through `notify(kind, …)` in `discord.ts`, which sends to the Discord webhook
+    and to push devices (`push.ts`) when that kind is on (`notificationOn()`). The kinds are in
+    `src/lib/notifications.ts`, each switched on or off under Settings → Notifications
+    (`SiteSettings.notifications`); a new kind of notification goes there. Single-photo downloads
+    are batched per album for 60s.
 - **Push notifications and the Home Screen app.** The admin area links a web app manifest
   (`/site/manifest.webmanifest`) and registers `src/service-worker.ts` itself
   (`push-client.ts`; automatic registration is off, so public pages never get it). The worker only

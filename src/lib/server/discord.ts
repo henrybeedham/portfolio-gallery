@@ -1,6 +1,7 @@
 import { serverless } from './runtime.js';
 import { hasPushDevices, sendPush } from './push.js';
-import { getSettings } from './settings.js';
+import { getSettings, notificationOn } from './settings.js';
+import type { NotificationKind } from '#lib/notifications.js';
 
 interface Embed {
 	title: string;
@@ -42,8 +43,12 @@ export async function sendDiscord(embed: Embed, webhook = getSettings().discordW
 	}
 }
 
-/** Sends to Discord, if a webhook is set, and to any devices subscribed to push notifications. */
-export function notify(embed: Embed) {
+/**
+ * Sends to Discord, if a webhook is set, and to any devices subscribed to push notifications,
+ * unless this kind is switched off under Settings → Notifications.
+ */
+export function notify(kind: NotificationKind, embed: Embed) {
+	if (!notificationOn(kind)) return;
 	void sendDiscord(embed);
 	void sendPush({
 		title: embed.title,
@@ -63,10 +68,11 @@ export async function notifyPhotoDownload(
 	album: { id: number; title: string; url: string },
 	name: string
 ) {
+	if (!notificationOn('photoDownload')) return;
 	if (!getSettings().discordWebhook && !(await hasPushDevices())) return;
 	// Serverless instances don't stay around to send a batch a minute later.
 	if (serverless) {
-		notify({
+		notify('photoDownload', {
 			title: 'Photo downloaded',
 			description: `**${album.title}**\n• ${name}`,
 			url: album.url
@@ -84,7 +90,7 @@ export async function notifyPhotoDownload(
 		if (!batch) return;
 		const list = batch.names.slice(0, 10).map((n) => `• ${n}`);
 		if (batch.names.length > 10) list.push(`…and ${batch.names.length - 10} more`);
-		notify({
+		notify('photoDownload', {
 			title: `${batch.names.length} photo${batch.names.length === 1 ? '' : 's'} downloaded`,
 			description: `**${batch.title}**\n${list.join('\n')}`,
 			url: batch.url

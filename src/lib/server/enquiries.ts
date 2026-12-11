@@ -103,7 +103,7 @@ export async function createEnquiry(input: EnquiryInput, origin: string): Promis
 	);
 
 	const details = [input.eventDate, input.location].filter(Boolean).join(' · ');
-	notify({
+	notify('enquiry', {
 		title: `New enquiry from ${input.name}`.slice(0, 250),
 		description: `${details ? `${details}\n\n` : ''}${input.message}`.slice(0, 1000),
 		url: `${origin}/admin/enquiries#enquiry-${id}`

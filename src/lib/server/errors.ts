@@ -11,7 +11,7 @@ import { all, get, insert, run } from './db.js';
 import { notify } from './discord.js';
 import { rateLimit } from './ratelimit.js';
 import { sendToSentry } from './sentry.js';
-import { getSettings } from './settings.js';
+import { notificationOn } from './settings.js';
 
 export type ErrorSource = 'server' | 'browser';
 
@@ -171,10 +171,10 @@ export async function recordError(input: ErrorInput): Promise<void> {
 		const fresh = !before || before.resolved_at !== null;
 		if (
 			fresh &&
-			getSettings().errorNotifications &&
+			notificationOn('error') &&
 			(await rateLimit('error-notify', NOTIFY_PER_HOUR, 60 * 60 * 1000))
 		) {
-			notify({
+			notify('error', {
 				title: before ? 'An error came back' : 'Something went wrong',
 				description: `**${name}: ${message.slice(0, 200)}**\n${input.source === 'browser' ? 'In a browser' : 'On the server'}${input.path ? `, at ${input.path.slice(0, 200)}` : ''}`,
 				url: input.origin ? `${input.origin}/admin/settings/errors` : undefined
