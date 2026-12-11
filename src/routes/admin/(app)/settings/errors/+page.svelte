@@ -50,23 +50,17 @@
 		{
 			label: 'Sentry-compatible reporting',
 			on: data.observability.sentry,
-			detail: data.observability.sentry
-				? 'Every error is also sent to the service at SENTRY_DSN.'
-				: 'Set SENTRY_DSN to send errors to Sentry, GlitchTip or Bugsink as well.'
+			detail: data.observability.sentry ? '' : 'Set SENTRY_DSN.'
 		},
 		{
 			label: 'OpenTelemetry tracing',
 			on: Boolean(data.observability.tracing),
-			detail: data.observability.tracing
-				? `Requests, page loads and form actions are traced to ${data.observability.tracing}.`
-				: 'Set OTEL_EXPORTER_OTLP_ENDPOINT to send traces to any OpenTelemetry collector.'
+			detail: data.observability.tracing || 'Set OTEL_EXPORTER_OTLP_ENDPOINT.'
 		},
 		{
 			label: 'JSON logs',
 			on: data.observability.jsonLogs,
-			detail: data.observability.jsonLogs
-				? 'The server’s log is written as JSON lines.'
-				: 'Set LOG_FORMAT=json to write the server’s log as JSON lines for a log collector.'
+			detail: data.observability.jsonLogs ? '' : 'Set LOG_FORMAT=json.'
 		}
 	]);
 </script>
@@ -78,11 +72,7 @@
 <header class="mb-8 flex max-w-[860px] flex-wrap items-end justify-between gap-4">
 	<div>
 		<p class="eyebrow">Settings</p>
-		<h1 class="mt-2 mb-4 text-page-title">Errors</h1>
-		<p class="muted max-w-[62ch] leading-[1.7]">
-			Anything that went wrong, on the server or in a visitor’s browser, grouped by kind. Mark one
-			fixed once you’ve dealt with it; it comes back if it happens again.
-		</p>
+		<h1 class="mt-2 text-page-title">Errors</h1>
 	</div>
 	<div class="flex items-center gap-1">
 		{#if open.length}
@@ -208,30 +198,19 @@
 			<h2 class="text-[1.5rem] text-foreground">
 				{showFixed ? 'Nothing marked fixed' : 'Nothing has gone wrong'}
 			</h2>
-			<p>
-				{showFixed
-					? 'Errors you mark fixed are kept here until they happen again.'
-					: 'Errors on the server or in visitors’ browsers will show here.'}
-			</p>
 		</div>
 	{/if}
 
 	<Card.Root tag="section" variant="panel">
 		<Card.Header>
-			<div>
-				<h2>Observability</h2>
-				<p class="hint">
-					Sending errors, traces and logs to other tools, turned on with environment variables. See
-					the README for each.
-				</p>
-			</div>
+			<h2>Observability</h2>
 		</Card.Header>
 		<ul class="m-0 list-none p-0">
 			{#each observability as item (item.label)}
 				<li class="flex items-start gap-4 border-b px-6 py-4 last:border-b-0 max-[520px]:px-4">
 					<div class="grid min-w-0 flex-1 gap-[0.2rem]">
 						<span class="text-[0.92rem]">{item.label}</span>
-						<span class="hint m-0">{item.detail}</span>
+						{#if item.detail}<span class="hint m-0">{item.detail}</span>{/if}
 					</div>
 					<Badge variant={item.on ? 'success' : 'outline'}>{item.on ? 'On' : 'Off'}</Badge>
 				</li>

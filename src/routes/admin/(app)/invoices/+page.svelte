@@ -276,9 +276,6 @@
 		>
 			<Receipt size={28} strokeWidth={1} />
 			<h3 class="text-[1.6rem] text-foreground">No invoices yet</h3>
-			<p>
-				{linkJobs ? 'Create one from a job, or start a blank invoice.' : 'Start your first one.'}
-			</p>
 			<div class="flex flex-wrap items-center gap-2">
 				{#if linkJobs}<Button href="/admin/jobs" variant="secondary">Go to Jobs</Button>{/if}
 				<Button href="/admin/invoices/new" variant="default"><Plus size={14} /> New Invoice</Button>

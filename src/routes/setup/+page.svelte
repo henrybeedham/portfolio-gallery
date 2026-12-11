@@ -110,9 +110,7 @@
 
 		{#if data.step === 'code'}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">Welcome</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				To show it’s you setting this site up, enter the setup code from the server’s log.
-			</p>
+			<p class="muted mt-3 leading-[1.7]">Enter the setup code from the server’s log.</p>
 			<p class="muted mt-3 text-[0.92rem] leading-[1.7]">
 				{#if data.serverless}
 					Find it in your host’s runtime logs (on Vercel, the project’s <strong>Logs</strong> tab). Reload
@@ -144,16 +142,10 @@
 			</form>
 		{:else if data.step === 'start'}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">A new site, or one you have?</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				Start empty, or bring a site across from somewhere else with one of its backups.
-			</p>
 			<div class="mt-8 grid gap-3">
 				<a href="/setup?step=account" class={[choice, 'no-underline']}>
 					<span class="flex items-center gap-2 text-foreground">
 						<Sparkles size={16} strokeWidth={1.5} /> Start Fresh
-					</span>
-					<span class="text-[0.92rem] text-muted-foreground">
-						Create your account, then add albums and photos.
 					</span>
 				</a>
 				<input
@@ -174,8 +166,7 @@
 							/>{/if} Restore a Backup
 					</span>
 					<span class="text-[0.92rem] text-muted-foreground">
-						Albums, settings and everything else come across. Photos move separately, under Settings
-						→ Storage.
+						Photos aren’t in backups; move them under Settings → Storage.
 					</span>
 				</button>
 				{#if restoreError}<Alert.Root role="alert" variant="destructive">
@@ -184,9 +175,6 @@
 			</div>
 		{:else if data.step === 'account'}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">Your account</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				The one you’ll sign in to the admin area with. You can add a passkey next.
-			</p>
 			<form class="mt-8 grid gap-5" method="POST" action="?/account" use:enhance={submit}>
 				<Field.Field>
 					<Field.Label for="username">Username</Field.Label>
@@ -231,8 +219,7 @@
 		{:else if data.step === 'storage' && 'storage' in data && data.storage}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">Where photos live</h1>
 			<p class="muted mt-3 leading-[1.7]">
-				Originals, thumbnails and backups. You can move them somewhere else later under Settings →
-				Storage; if you restored a backup, point this at the bucket its photos were copied to.
+				If you restored a backup, point this at the bucket its photos were copied to.
 			</p>
 			<form
 				class="mt-8 grid gap-6"
@@ -269,10 +256,6 @@
 			</form>
 		{:else if data.step === 'passkey' && 'passkeys' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">Add a passkey</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				Sign in with Face ID, Touch ID, Windows Hello or a password manager instead of typing your
-				password. You can add more, or remove this one, under Settings → Sign-in.
-			</p>
 			<div class="mt-8">
 				<PasskeySettings passkeys={data.passkeys} />
 			</div>
@@ -284,10 +267,7 @@
 			</div>
 		{:else if data.step === 'features' && 'features' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">What you’ll use</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				Galleries are always on. Turn off anything you won’t use, and it’s left out of the admin and
-				the site. Change your mind any time under Settings → Features.
-			</p>
+			<p class="muted mt-3 leading-[1.7]">Galleries are always on.</p>
 			<form class="mt-8 grid gap-8" method="POST" action="?/features" use:enhance={submit}>
 				<FeatureToggles bind:features />
 				<div class="flex flex-wrap justify-end gap-2">
@@ -298,14 +278,10 @@
 			</form>
 		{:else if data.step === 'site' && 'site' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">About the site</h1>
-			<p class="muted mt-3 leading-[1.7]">All of this can be changed later under Settings.</p>
 			<form class="mt-8 grid gap-5" method="POST" action="?/site" use:enhance={submit}>
 				<Field.Field>
 					<Field.Label for="siteTitle">Site name</Field.Label>
 					<Input id="siteTitle" name="siteTitle" value={data.site.siteTitle} required />
-					<Field.Description>
-						Shown in the header and page titles; its initials become the site’s icon.
-					</Field.Description>
 				</Field.Field>
 				{#if data.features.invoices}
 					<Field.Field>
@@ -316,7 +292,6 @@
 							autocomplete="name"
 							value={data.site.ownerName}
 						/>
-						<Field.Description>Put on the invoices you send.</Field.Description>
 					</Field.Field>
 				{/if}
 				<Field.Field>
@@ -328,9 +303,6 @@
 						autocomplete="email"
 						value={data.site.contactEmail}
 					/>
-					<Field.Description>
-						For visitors, on the homepage. Leave it empty to keep it off.
-					</Field.Description>
 				</Field.Field>
 				{#if form?.error}<Alert.Root role="alert" variant="destructive">
 						{form.error}
@@ -344,10 +316,6 @@
 			</form>
 		{:else if data.step === 'look' && 'look' in data}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">How it looks</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				Pick a theme. Fonts, colours and spacing can be fine-tuned under Settings → Appearance, and
-				any album can have a look of its own.
-			</p>
 			<form class="mt-8 grid gap-6" method="POST" action="?/look" use:enhance={submit}>
 				<ThemePicker
 					themes={data.look.themes}
@@ -372,11 +340,6 @@
 			</form>
 		{:else if data.step === 'done'}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">You’re all set</h1>
-			<p class="muted mt-3 leading-[1.7]">
-				Next, make your first album and upload some photos. Albums listed on the homepage make up
-				your portfolio; the rest are private galleries you share by link, with a password or an
-				expiry date if you like.
-			</p>
 			<form class="mt-8 grid" method="POST" action="?/finish" use:enhance={submit}>
 				<Button type="submit" disabled={busy} variant="default">
 					{#if busy}<span class="spinner"></span>{/if} Open the Admin <ArrowRight size={14} />

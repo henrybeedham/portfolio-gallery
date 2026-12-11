@@ -122,10 +122,7 @@
 		class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
 	>
 		<RefreshCw size={18} strokeWidth={1.4} />
-		<div>
-			<h4>Regenerate thumbnails</h4>
-			<p>Rebuild the thumbnail and medium-sized versions of every photo from the originals.</p>
-		</div>
+		<h4>Regenerate thumbnails</h4>
 		<Button
 			disabled={running || !photoCount}
 			onclick={() =>
@@ -144,10 +141,7 @@
 		class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4 border-b p-5 last:border-b-0 max-sm:grid-cols-1 [&>svg]:mt-[0.15rem] [&>svg]:text-muted-foreground max-sm:[&>svg]:hidden"
 	>
 		<Camera size={18} strokeWidth={1.4} />
-		<div>
-			<h4>Re-extract metadata</h4>
-			<p>Read dimensions, file size, capture date and keywords again.</p>
-		</div>
+		<h4>Re-extract metadata</h4>
 		<Button
 			disabled={running || !photoCount}
 			onclick={() => start('refresh-metadata')}
@@ -166,11 +160,9 @@
 			<div>
 				<h4>Import from server folder</h4>
 				<p>
-					Imports JPEG, PNG, WebP and GIF files from
 					<code class="bg-surface px-[0.35rem] py-[0.05rem] text-[0.8rem] break-all">
 						{scan?.dir ?? '…'}
-					</code>. Use a sub-folder named after this album's slug to keep imports separate. Imported
-					files are moved out of the folder.
+					</code>
 				</p>
 				{#if scan}
 					<p class="flex flex-wrap items-baseline gap-2 [&_[data-variant=link]]:text-[0.6875rem]">

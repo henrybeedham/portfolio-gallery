@@ -29,49 +29,16 @@
 	/** '' is the site's theme, which the widget uses when the parameter doesn't name one. */
 	let theme = $state('');
 
-	const allKinds: { id: WidgetKind; name: string; description: string }[] = [
-		{
-			id: 'overview',
-			name: 'Overview',
-			description: 'The next job, money outstanding and this week’s gallery activity.'
-		},
-		{
-			id: 'jobs',
-			name: 'Jobs',
-			description: 'What’s coming up, with dates, times and places. Tap a job to open it.'
-		},
-		{
-			id: 'money',
-			name: 'Money',
-			description: 'Outstanding and overdue invoices, and what’s been paid this month and tax year.'
-		},
-		{
-			id: 'activity',
-			name: 'Activity',
-			description: 'Views and downloads this week against last, by day, and the busiest galleries.'
-		},
-		{
-			id: 'todo',
-			name: 'To do',
-			description: 'Overdue invoices, jobs to deliver and jobs to invoice, as on the dashboard.'
-		}
+	const allKinds: { id: WidgetKind; name: string }[] = [
+		{ id: 'overview', name: 'Overview' },
+		{ id: 'jobs', name: 'Jobs' },
+		{ id: 'money', name: 'Money' },
+		{ id: 'activity', name: 'Activity' },
+		{ id: 'todo', name: 'To do' }
 	];
 	/** Only the kinds whose features are on (Settings → Features). */
 	const kinds = $derived(
-		allKinds
-			.filter((kind) => shownKind(kind.id, data.widget.features) === kind.id)
-			.map((kind) =>
-				kind.id === 'todo'
-					? {
-							...kind,
-							description: data.widget.features.invoices
-								? data.widget.features.jobs
-									? kind.description
-									: 'Overdue invoices, as on the dashboard.'
-								: 'Jobs to deliver, as on the dashboard.'
-						}
-					: kind
-			)
+		allKinds.filter((kind) => shownKind(kind.id, data.widget.features) === kind.id)
 	);
 
 	const sizes: { id: WidgetFamily | 'lock'; label: string }[] = [
@@ -145,18 +112,7 @@
 
 <header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Apps</p>
-	<h1 class="mt-2 mb-4 text-page-title">Widgets</h1>
-	<p class="muted leading-[1.7]">
-		Put your {[
-			data.widget.features.jobs && 'jobs',
-			data.widget.features.invoices && 'money',
-			'gallery activity'
-		]
-			.filter(Boolean)
-			.join(', ')
-			.replace(/, ([^,]*)$/, ' and $1')} on your iPhone’s Home Screen and Lock Screen. The widgets run
-		in Scriptable, a free app, and refresh every 15 minutes or so.
-	</p>
+	<h1 class="mt-2 text-page-title">Widgets</h1>
 </header>
 
 <div class="grid max-w-[980px] grid-cols-1 gap-6">
@@ -170,17 +126,12 @@
 				<ExternalLink size={14} strokeWidth={1.5} /> Get Scriptable
 			</Button>
 		</div>
-		<p class="hint">It’s free on the App Store and runs small scripts as widgets.</p>
 	</Card.Root>
 
 	<Card.Root tag="section">
 		<Card.Header>
 			<p class="eyebrow">Step 2</p>
 			<h2>Make a token and copy the script</h2>
-			<p class="hint">
-				A widget token can only read the summary the widgets show. It can’t change anything, see
-				client galleries or publish.
-			</p>
 		</Card.Header>
 
 		{#if fresh}
@@ -188,7 +139,6 @@
 				<span class="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
 					Ready to paste
 				</span>
-				<p>The script below has your new token in it, so there’s nothing else to enter.</p>
 				<div class="flex flex-wrap gap-2">
 					<Button onclick={() => copy(fresh!.script, 'Script')} variant="default">
 						<Copy size={14} strokeWidth={1.5} /> Copy Script
@@ -197,10 +147,7 @@
 						<Copy size={14} strokeWidth={1.5} /> Copy Token Only
 					</Button>
 				</div>
-				<p class="hint">
-					The token won’t be shown again. If you lose it, make another; the script asks for it when
-					it’s missing.
-				</p>
+				<p class="hint">The token won’t be shown again.</p>
 			</div>
 		{/if}
 
@@ -228,9 +175,7 @@
 				In Scriptable, tap <strong>+</strong>, paste, and tap the title at the top to name it
 				<code class="bg-surface px-[0.3rem] font-mono text-[0.86em]">Gallery</code>.
 			</li>
-			<li>
-				Tap ▶ to run it once. It checks it can reach the site and lets you preview every widget.
-			</li>
+			<li>Tap ▶ to run it once.</li>
 		</ol>
 
 		{#if data.tokens.length}
@@ -280,10 +225,7 @@
 			>
 				The script without a token
 			</summary>
-			<p class="hint">
-				For a second phone, or after a site update changes the widgets: paste this over the old
-				script. It uses the token already saved on the phone, or asks for one.
-			</p>
+			<p class="hint">For a second phone, or to update the script after a site update.</p>
 			<div>
 				<Button onclick={() => copy(data.script, 'Script')} variant="secondary" size="sm">
 					<Copy size={14} strokeWidth={1.5} /> Copy Script
@@ -323,18 +265,11 @@
 				</ol>
 			</div>
 		</div>
-		<p class="hint">
-			Add as many as you like, each with its own parameter. Tapping a widget opens the matching page
-			here in Safari.
-		</p>
 	</Card.Root>
 
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Widget options</h2>
-			<p class="hint">
-				Previews use your live data. Type the parameter shown under each one into Edit Widget.
-			</p>
 		</Card.Header>
 
 		<div class="grid grid-cols-1 gap-3">
@@ -354,17 +289,10 @@
 				wrap
 			/>
 			{#if theme === 'auto'}
-				<p class="hint">
-					Auto is your site’s theme following the phone: its light side in Light Mode and its dark
-					side in Dark Mode. A named theme does the same; add “-light” or “-dark” to the parameter
-					to keep one side.
-				</p>
+				<p class="hint">Add “-light” or “-dark” to a theme’s parameter to keep one side.</p>
 			{/if}
 			{#if family === 'lock'}
-				<p class="hint">
-					The Lock Screen tints widgets itself, so colours don’t apply there. Rectangular, round and
-					inline (above the clock) are shown.
-				</p>
+				<p class="hint">The Lock Screen tints widgets itself.</p>
 			{/if}
 		</div>
 
@@ -403,8 +331,7 @@
 						{/if}
 					</div>
 					<div>
-						<h3 class="mb-1 text-[1.15rem]">{kind.name}</h3>
-						<p class="hint m-0 mb-[0.6rem]">{kind.description}</p>
+						<h3 class="mb-[0.6rem] text-[1.15rem]">{kind.name}</h3>
 						<div class="flex items-center gap-[0.6rem]">
 							<span
 								class="text-[0.7rem] font-medium tracking-[0.16em] text-muted-foreground uppercase"

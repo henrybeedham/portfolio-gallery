@@ -265,10 +265,7 @@
 
 			{#if !current}
 				<div class="grid justify-items-start gap-4 text-muted-foreground">
-					<p>
-						This side is generated from the {other} side, so it changes when that side does. Design it
-						yourself to choose its colours.
-					</p>
+					<p>Generated from the {other} side.</p>
 					<Button type="button" onclick={designSide} size="sm">Design This Side</Button>
 				</div>
 			{:else}
@@ -282,10 +279,6 @@
 						/>
 					{/each}
 				</div>
-				<p class="hint">
-					Everything else is worked out from these three. Use an accent the same as the text for a
-					quiet, monochrome theme.
-				</p>
 				{#if sources[other]}
 					<Button type="button" onclick={generateSide} variant="link">
 						Generate this side from the {other} side instead
@@ -320,11 +313,7 @@
 				>
 					<span class="grid gap-[0.2rem]">
 						<span class="text-[0.95rem]">Advanced</span>
-						<span class="hint">
-							{handSetCount
-								? `${handSetCount} of the ${side} colours set by hand; they don’t follow the seeds.`
-								: 'Set any single colour by hand.'}
-						</span>
+						{#if handSetCount}<span class="hint">{handSetCount} set by hand</span>{/if}
 					</span>
 					<span
 						class={[
@@ -356,10 +345,6 @@
 							{/each}
 						</div>
 					{/each}
-					<p class="hint">
-						Charts{data.settings.features.jobs ? ' and job stages' : ''} have sensible colours when left
-						empty. Highlight is the colour of solid buttons, labels and focus rings.
-					</p>
 				{/if}
 			</Card.Root>
 		{/if}

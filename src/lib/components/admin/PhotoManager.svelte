@@ -560,11 +560,6 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}
-		<p class="subtle text-[0.82rem]">
-			Tags let visitors filter the gallery (for example “Ceremony”, “Portraits”). Create one, select
-			photos, then apply it.
-		</p>
 	{/if}
 {/snippet}
 
@@ -683,15 +678,9 @@
 		</ol>
 		{#if unsectioned}
 			<p class="subtle text-[0.82rem]">
-				{unsectioned} photo{unsectioned === 1 ? ' isn’t' : 's aren’t'} in a section yet. Visitors see
-				{unsectioned === 1 ? 'it' : 'them'} first, above the sections.
+				{unsectioned} photo{unsectioned === 1 ? ' isn’t' : 's aren’t'} in a section.
 			</p>
 		{/if}
-	{:else}
-		<p class="subtle text-[0.82rem]">
-			Sections split one gallery into parts, such as the days of a shoot. Visitors see each under
-			its own heading and can download it on its own. Create one, select photos, then move them in.
-		</p>
 	{/if}
 {/snippet}
 
@@ -979,11 +968,7 @@
 									</Button>
 								{/if}
 							</div>
-							{#if !section}
-								<p class="subtle col-span-full m-0 pl-[calc(16px+0.6rem)] text-[0.82rem]">
-									Visitors see these first, above the sections.
-								</p>
-							{:else if section.description && !closed}
+							{#if section?.description && !closed}
 								<p class="subtle col-span-full m-0 pl-[calc(16px+0.6rem)] text-[0.82rem]">
 									{section.description}
 								</p>
@@ -1008,8 +993,7 @@
 							<p
 								class="subtle m-0 rounded-md border border-dashed border-border-strong p-5 text-center text-[0.82rem]"
 							>
-								No photos in this section yet. Select photos and move them here, or upload straight
-								into it.
+								No photos in this section yet.
 							</p>
 						{/if}
 					{/if}
@@ -1050,9 +1034,7 @@
 					</h3>
 					{@render sectionsBody()}
 				</section>
-				<p class="subtle text-[0.82rem]">
-					Click a photo to select it. Shift-click to select a range.
-				</p>
+				<p class="subtle text-[0.82rem]">Shift-click to select a range.</p>
 			</aside>
 		{/if}
 	</div>

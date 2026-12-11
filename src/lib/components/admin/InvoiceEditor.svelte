@@ -393,10 +393,9 @@
 						}))}
 						onselect={addJob}
 					/>
-					<Field.Description>
-						{#if mode === 'create'}Choosing a job fills in the client, address and hours.{/if}
-						With more than one job, the amount is split evenly between them.
-					</Field.Description>
+					{#if linkedJobs.length > 1}
+						<Field.Description>Split evenly between these jobs.</Field.Description>
+					{/if}
 				</Field.Field>
 			{/if}
 			<Field.Field>
@@ -473,11 +472,6 @@
 					<Input id="due" type="date" bind:value={dueDate} />
 				</Field.Field>
 			</div>
-			{#if draft}
-				<p class="hint -mt-2">
-					When you issue this draft, it’s dated that day. The due date stays as it is.
-				</p>
-			{/if}
 
 			<Field.Field>
 				<span class="label">Items</span>
@@ -530,11 +524,6 @@
 						</div>
 					{/each}
 				</div>
-				{#if hoursFromJobs}
-					<Field.Description>
-						Hours are worked out from the start and end times of the jobs.
-					</Field.Description>
-				{/if}
 				<div class="mt-2 flex items-center justify-between gap-4">
 					<Button type="button" onclick={addItem} variant="link">
 						<Plus size={13} /> Add item
@@ -615,12 +604,7 @@
 		{#if !imported}
 			<Card.Root tag="section">
 				<Card.Header class="flex items-start justify-between gap-4">
-					<div>
-						<h2>Your details</h2>
-						<p class="hint">
-							Saved on this invoice, so changing your defaults later won’t alter it.
-						</p>
-					</div>
+					<h2>Your details</h2>
 					<Button type="button" onclick={resetSender} variant="link">
 						<RotateCcw size={13} /> Use defaults
 					</Button>
@@ -672,13 +656,7 @@
 				<p class="hint">Issue the invoice before marking it paid.</p>
 			{:else}
 				<div class="flex flex-wrap items-center justify-between gap-4">
-					<Toggle
-						label="Paid"
-						description={imported
-							? 'When it was paid, if you know.'
-							: 'Shows a paid stamp and a balance of £0.00.'}
-						bind:checked={paid}
-					/>
+					<Toggle label="Paid" bind:checked={paid} />
 					{#if paid}
 						<Input type="date" bind:value={paidAt} aria-label="Date paid" class="w-auto" />
 					{/if}

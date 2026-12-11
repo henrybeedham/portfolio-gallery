@@ -24,7 +24,7 @@ export const ALL_NOTIFICATIONS: Notifications = Object.fromEntries(
 export interface NotificationInfo {
 	id: NotificationKind;
 	label: string;
-	description: string;
+	description?: string;
 	/** Only offered (and only sent) while this feature is on. */
 	feature?: Feature;
 }
@@ -33,39 +33,32 @@ export const NOTIFICATION_INFO: NotificationInfo[] = [
 	{
 		id: 'enquiry',
 		label: 'New enquiries',
-		description: 'When someone sends the enquiry form on the homepage.',
 		feature: 'enquiries'
 	},
 	{
 		id: 'albumDownload',
-		label: 'Full album downloads',
-		description: 'When a client downloads a whole album as a ZIP.'
+		label: 'Full album downloads'
 	},
 	{
 		id: 'sectionDownload',
-		label: 'Section downloads',
-		description: 'When a client downloads one section of an album.'
+		label: 'Section downloads'
 	},
 	{
 		id: 'selectionDownload',
-		label: 'Selected photos downloaded',
-		description: 'When a client downloads photos they’ve picked as a ZIP.'
+		label: 'Selected photos downloaded'
 	},
 	{
 		id: 'photoDownload',
 		label: 'Single photo downloads',
-		description: 'Gathered into one notification per album each minute.'
+		description: 'Batched per album, once a minute.'
 	},
 	{
 		id: 'error',
-		label: 'Errors',
-		description:
-			'The first time each kind of error happens, and if one comes back after you’ve marked it fixed. At most a few an hour.'
+		label: 'Errors'
 	},
 	{
 		id: 'update',
-		label: 'Back online after an update',
-		description: 'When a new version of the app has started and the site is up again.'
+		label: 'Back online after an update'
 	}
 ];
 

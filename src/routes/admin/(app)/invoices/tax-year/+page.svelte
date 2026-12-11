@@ -34,9 +34,7 @@
 		<p class="eyebrow">Invoices</p>
 		<h1 class="mt-2 text-page-title">Tax year {data.label}</h1>
 		<p class="muted mt-3 max-w-[62ch] leading-[1.7]">
-			6 April {data.year} to 5 April {data.year + 1}. “Paid in the year” is the cash basis, which
-			most sole traders use for Self Assessment; “Issued in the year” goes by invoice date instead.
-			Drafts are left out.
+			6 April {data.year} to 5 April {data.year + 1}. Drafts are left out.
 		</p>
 	</div>
 	<div class="flex flex-wrap gap-2">

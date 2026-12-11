@@ -19,11 +19,7 @@
 <header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Settings</p>
 	<h1 class="mt-2 mb-4 text-page-title">Features</h1>
-	<p class="muted leading-[1.7]">
-		Turn off what you don’t use. A feature that’s off leaves the admin, the site, search, widgets
-		and connected apps altogether. Nothing is deleted: turn it back on and everything is as you left
-		it.
-	</p>
+	<p class="muted leading-[1.7]">Nothing is deleted when a feature is off.</p>
 </header>
 
 <form

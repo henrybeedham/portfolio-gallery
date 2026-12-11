@@ -276,10 +276,9 @@
 					<div class="border-t px-6 pt-4 pb-5">
 						{#if external}
 							<form class="grid gap-4" onsubmit={recordExternal}>
-								<p class="hint">
-									For an invoice you sent from another platform.
-									{#if draft}This replaces draft {invoiceLabel(draft.number)}.{/if}
-								</p>
+								{#if draft}
+									<p class="hint">This replaces draft {invoiceLabel(draft.number)}.</p>
+								{/if}
 								<Field.Field>
 									<Field.Label for="external-number">
 										Invoice number <span
@@ -313,7 +312,6 @@
 										</span>
 									</Field.Label>
 									<Input id="external-paid" type="date" bind:value={external.paidAt} />
-									<Field.Description>Leave this blank if it’s still unpaid.</Field.Description>
 								</Field.Field>
 								<div class="flex flex-wrap items-center gap-2">
 									<Button type="submit" disabled={recording} variant="default" size="sm">

@@ -328,9 +328,7 @@
 				browse files
 			</button>
 		</p>
-		<p class="subtle text-[0.8rem]">
-			JPEG, PNG, WebP, GIF, MP4, MOV or WebM · multiple files supported
-		</p>
+		<p class="subtle text-[0.8rem]">JPEG, PNG, WebP, GIF, MP4, MOV or WebM</p>
 	</div>
 {/if}
 <input

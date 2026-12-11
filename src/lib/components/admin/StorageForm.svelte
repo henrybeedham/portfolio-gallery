@@ -113,7 +113,7 @@
 			endpoint: 'https://s3.example.com',
 			region: 'us-east-1',
 			pathStyle: true,
-			keys: 'Use keys that can read, write, list and delete in this bucket.'
+			keys: 'Keys need read, write, list and delete on this bucket.'
 		}
 	};
 	const preset = $derived(PRESETS[value.preset] ?? PRESETS.other);
@@ -139,16 +139,8 @@
 		class="max-[640px]:w-full"
 	/>
 
-	{#if value.kind === 'local'}
-		<p class="hint">
-			Photos and videos stay in the data folder (<code>/data</code> in Docker) on this server. Back it
-			up with Backups → Download Everything, or copy the folder.
-		</p>
-	{:else if value.kind === 's3'}
-		<p class="hint">
-			Any service that speaks the S3 API. Make a private bucket for the gallery: visitors are sent
-			short-lived links to each file, so nothing in it needs to be public.
-		</p>
+	{#if value.kind === 's3'}
+		<p class="hint">Use a private bucket.</p>
 		<Field.Field>
 			<Field.Label for="storage-preset">Service</Field.Label>
 			<NativeSelect
@@ -212,11 +204,7 @@
 			</Field.Field>
 		</div>
 		<p class="hint">{preset.keys}</p>
-		<Toggle
-			label="Bucket in the path"
-			description="Off puts the bucket in the host name (bucket.s3…), as Amazon S3 prefers."
-			bind:checked={value.pathStyle}
-		/>
+		<Toggle label="Bucket in the path" bind:checked={value.pathStyle} />
 	{:else}
 		<p class="hint">
 			{#if blobInEnvironment}

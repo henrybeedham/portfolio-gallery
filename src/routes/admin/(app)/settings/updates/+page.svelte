@@ -84,8 +84,7 @@
 			<Card.Header>
 				<h2>Deployed from the original repository</h2>
 				<p class="hint">
-					This site deploys from {status.repo} itself, so every push to it is deployed. There’s nothing
-					to update here.
+					Every push to {status.repo} is deployed.
 				</p>
 			</Card.Header>
 		</Card.Root>
@@ -93,10 +92,6 @@
 		<Card.Root tag="section">
 			<Card.Header>
 				<h2>Connect to GitHub</h2>
-				<p class="hint">
-					This site was deployed from {status.repo}, a copy of the gallery’s code. To bring it up to
-					date, the site needs a GitHub token that can change that repository. It’s set up once.
-				</p>
 			</Card.Header>
 			<ol class="mb-6 grid list-decimal gap-3 pl-5 leading-[1.7]">
 				<li>
@@ -118,9 +113,6 @@
 						spellcheck="false"
 						aria-invalid={problem ? true : undefined}
 					/>
-					<Field.Description>
-						Kept in the database. Backups leave it out. It can only reach the repositories you pick.
-					</Field.Description>
 				</Field.Field>
 				{#if problem}<p class="error-text" role="alert">{problem}</p>{/if}
 				<div class="flex justify-end">
@@ -136,16 +128,14 @@
 				<Card.Header>
 					<h2>A new version is available</h2>
 					<p class="hint">
-						The latest version is from {formatDateTime(status.latest.date)}. To update, pull the new
-						image and restart, in the folder with <code>docker-compose.yml</code>:
+						From {formatDateTime(status.latest.date)}. Run this in the folder with
+						<code>docker-compose.yml</code>:
 					</p>
 				</Card.Header>
 				<pre class="mb-5 overflow-x-auto rounded-sm border bg-muted px-4 py-3 text-[0.8rem]"><code
 						>docker compose pull && docker compose up -d</code
 					></pre>
-				<p class="hint mb-5">
-					The database is backed up before anything in it changes. What’s new:
-				</p>
+				<p class="hint mb-5">What’s new:</p>
 				<ul class="mb-2 grid list-none gap-[0.6rem] pl-0">
 					{#each status.changes as change (change.sha)}
 						<li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -163,8 +153,8 @@
 				<Card.Header>
 					<h2>An update is available</h2>
 					<p class="hint">
-						The latest version is from {formatDateTime(status.latest.date)}. Updating changes {status.files}
-						{status.files === 1 ? 'file' : 'files'} in {status.repo}, and Vercel deploys it.
+						From {formatDateTime(status.latest.date)}. Changes {status.files}
+						{status.files === 1 ? 'file' : 'files'} in {status.repo}.
 					</p>
 				</Card.Header>
 				<ul class="mb-2 grid list-none gap-[0.6rem] pl-0">
@@ -184,8 +174,7 @@
 				<Card.Header>
 					<h2>Deploying</h2>
 					<p class="hint">
-						{status.repo} is up to date, and Vercel is building it. It goes live in a few minutes; this
-						page checks every 20 seconds. If it doesn’t, look at the project’s Deployments on Vercel.
+						Vercel is building {status.repo}. This page checks every 20 seconds.
 					</p>
 				</Card.Header>
 			{:else if status.state === 'current'}

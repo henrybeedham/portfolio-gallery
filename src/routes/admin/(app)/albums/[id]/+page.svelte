@@ -394,11 +394,9 @@
 					</Button>
 				</div>
 				{#if !album.isPublic}
-					<p class="hint">
-						This album is private — only you can open the link until you make it public.
-					</p>
+					<p class="hint">Private: only you can open this link.</p>
 				{:else if album.hasPassword}
-					<p class="hint">Visitors will need the album password. Share it alongside the link.</p>
+					<p class="hint">Visitors need the album password.</p>
 				{/if}
 			</section>
 
@@ -502,11 +500,7 @@
 							</ol>
 						</div>
 					{/if}
-					<p class="hint">
-						Visits and downloads made while you're signed in aren't counted. Created {formatDateTime(
-							album.createdAt
-						)}.
-					</p>
+					<p class="hint">Created {formatDateTime(album.createdAt)}.</p>
 				</section>
 			{/if}
 		</Tabs.Content>
@@ -522,10 +516,7 @@
 			<section
 				class="{card} mt-5 grid-cols-[minmax(0,1fr)_auto] items-center border-destructive/45 [&_h3]:text-destructive"
 			>
-				<div>
-					<h3>Delete album</h3>
-					<p class="hint">Permanently removes the album, its photos and all original files.</p>
-				</div>
+				<h3>Delete album</h3>
 				<Button onclick={deleteAlbum} variant="destructive" size="sm">
 					<Trash2 size={13} /> Delete album
 				</Button>
