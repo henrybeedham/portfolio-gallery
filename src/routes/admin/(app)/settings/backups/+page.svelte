@@ -124,22 +124,11 @@
 	</div>
 </header>
 
-<div class="muted mb-8 grid max-w-[68ch] gap-3 leading-[1.7]">
-	<p>
-		The database (albums, settings and everything else in the admin) is backed up here automatically
-		before every update, and the last ten of those are kept. Photos and videos aren’t in these
-		backups.
-	</p>
-	<p>
-		These backups sit on the same disk as everything else. Now and then, use Download Everything for
-		a full copy to keep somewhere else: the database plus {formatBytes(data.originalBytes)} of original
-		photos and videos.
-	</p>
-	<p>
-		A backup restores into any installation of the app, whatever database it uses, so it’s also how
-		to move a site. Restore From a File takes one downloaded here or elsewhere.
-	</p>
-</div>
+<p class="muted mb-8 max-w-[68ch] leading-[1.7]">
+	Photos and videos aren’t in these backups. Download Everything includes them ({formatBytes(
+		data.originalBytes
+	)} of originals).
+</p>
 
 <Card.Root tag="section" variant="panel">
 	{#if data.backups.length}
@@ -211,7 +200,6 @@
 		>
 			<DatabaseBackup size={28} strokeWidth={1} />
 			<h3 class="text-[1.6rem] text-foreground">No backups yet</h3>
-			<p>One is made automatically before the next update, or you can make one now.</p>
 		</div>
 	{/if}
 </Card.Root>

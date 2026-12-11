@@ -319,7 +319,6 @@
 		>
 			<Images size={28} strokeWidth={1} />
 			<h3 class="text-[1.6rem] text-foreground">No albums yet</h3>
-			<p>Create your first album to start uploading photos.</p>
 			<div class="flex flex-wrap items-center gap-2">
 				<Button href="/admin/albums/new" variant="default"><Plus size={14} /> New Album</Button>
 			</div>

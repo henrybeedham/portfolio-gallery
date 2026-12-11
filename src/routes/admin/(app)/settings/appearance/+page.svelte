@@ -294,10 +294,6 @@
 	<section class="grid grid-cols-1 gap-5">
 		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Colour scheme</h2>
-			<p class="hint">
-				How visitors see the site. System follows each visitor’s device, switching with its light or
-				dark setting.
-			</p>
 		</div>
 		<SchemePicker
 			name="scheme"
@@ -313,10 +309,6 @@
 		>
 			<div>
 				<h2>Themes</h2>
-				<p class="hint">
-					Every theme has a light and a dark side. Albums can choose their own under Details →
-					Appearance.
-				</p>
 			</div>
 			<div class="flex flex-wrap gap-2">
 				<Button href="/admin/settings/appearance/themes/new" variant="secondary" size="sm">
@@ -362,24 +354,18 @@
 				<ActionMenu label="More for {theme.name}" items={themeActions(theme)} />
 			{/snippet}
 		</ThemePicker>
-		<p class="hint">
-			Built-in themes can’t be edited; duplicate one to make it your own.
-			{#if data.settings.features.invoices}
-				Invoices choose their style under <a href="/admin/invoices/settings">Invoices → Settings</a>
-				and always print on its light side.
-			{/if}
-			{#if data.hiddenBuiltIns}
+		{#if data.hiddenBuiltIns}
+			<div>
 				<Button type="button" onclick={restoreBuiltIns} variant="link">
 					Restore Built-in Themes ({data.hiddenBuiltIns})
 				</Button>
-			{/if}
-		</p>
+			</div>
+		{/if}
 	</section>
 
 	<section class="grid grid-cols-1 gap-5">
 		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Interface</h2>
-			<p class="hint">These apply to every theme, on the public site and here.</p>
 		</div>
 		<div class="rounded-md border bg-card">
 			<div
@@ -387,7 +373,6 @@
 			>
 				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
 					<span class="text-[0.95rem] text-foreground">Contrast</span>
-					<span class="hint">How far muted text and lines stand out from the background.</span>
 				</div>
 				<div
 					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
@@ -409,7 +394,6 @@
 			>
 				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
 					<span class="text-[0.95rem] text-foreground">Corner rounding</span>
-					<span class="hint"> For buttons, fields, panels, the admin sidebar and photos. </span>
 				</div>
 				<div
 					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
@@ -431,10 +415,6 @@
 			>
 				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
 					<span class="text-[0.95rem] text-foreground">Glass opacity</span>
-					<span class="hint">
-						Higher values make the header, toolbars, menus and dialogs more solid. Devices set to
-						reduce transparency always get solid ones.
-					</span>
 				</div>
 				<div
 					class="flex flex-[0_1_300px] items-center justify-end gap-[0.9rem] max-[520px]:basis-full [&_output]:min-w-[3.6rem] [&_output]:rounded-sm [&_output]:bg-surface [&_output]:px-2 [&_output]:py-[0.3rem] [&_output]:text-center [&_output]:text-[0.82rem] [&_output]:tabular-nums"
@@ -456,7 +436,6 @@
 			>
 				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
 					<label class="text-[0.95rem] text-foreground" for="textSize">Text size</label>
-					<span class="hint">Everything sized with the text scales with it.</span>
 				</div>
 				<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 					<NativeSelect
@@ -474,8 +453,7 @@
 				class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
 			>
 				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
-					<label class="text-[0.95rem] text-foreground" for="density">Page spacing</label>
-					<span class="hint">The margins around pages.</span>
+					<label class="text-[0.95rem] text-foreground" for="density">Page margins</label>
 				</div>
 				<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 					<NativeSelect
@@ -494,7 +472,6 @@
 			>
 				<div class="grid flex-[1_1_260px] gap-[0.2rem]">
 					<span class="text-[0.95rem] text-foreground">Space between photos</span>
-					<span class="hint">The gap between photos in every gallery and on the homepage.</span>
 					<!-- A strip of photo-shaped tiles, to see the spacing as it changes. -->
 					<span
 						class="mt-[0.6rem] grid max-w-[300px] grid-cols-6 gap-(--photo-gap)"
@@ -529,7 +506,6 @@
 		>
 			<div>
 				<h2>Typography</h2>
-				<p class="hint">Self-hosted, so visitors’ browsers never contact a font service.</p>
 			</div>
 			<div class="flex flex-wrap gap-2">
 				<input
@@ -555,14 +531,13 @@
 			</div>
 		</div>
 		<div class="rounded-md border bg-card">
-			{#each [{ key: 'headingFont', label: 'Headings', hint: 'Titles, the hero and big numbers.' }, { key: 'bodyFont', label: 'Text', hint: 'Everything else: paragraphs, labels and buttons.' }] as role (role.key)}
+			{#each [{ key: 'headingFont', label: 'Headings' }, { key: 'bodyFont', label: 'Text' }] as role (role.key)}
 				{@const value = a[role.key as 'headingFont' | 'bodyFont']}
 				<div
 					class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-b px-[1.4rem] py-[1.1rem] last:border-b-0"
 				>
 					<div class="grid flex-[1_1_260px] gap-[0.2rem]">
 						<label class="text-[0.95rem] text-foreground" for={role.key}>{role.label}</label>
-						<span class="hint">{role.hint}</span>
 					</div>
 					<div class="flex flex-[0_1_300px] justify-end max-[520px]:basis-full">
 						<NativeSelect
@@ -638,21 +613,14 @@
 				{/each}
 			</ul>
 		{/if}
-		<p class="hint">
-			Upload .woff2, .woff, .ttf or .otf files; files of one family are grouped together, so upload
-			its regular, italic and bold styles.{data.settings.features.invoices
-				? ' Invoices need a .woff, .ttf or .otf file of a family.'
-				: ''}
-		</p>
+		{#if data.settings.features.invoices}
+			<p class="hint">Invoices need a .woff, .ttf or .otf file of a family.</p>
+		{/if}
 	</section>
 
 	<section class="grid grid-cols-1 gap-5">
 		<div class="grid gap-[0.35rem] [&_h2]:text-[1.6rem]">
 			<h2>Admin</h2>
-			<p class="hint">
-				This dashboard can look different from the public site. Fonts and the interface settings
-				above are shared.
-			</p>
 		</div>
 		<div class="rounded-md border bg-card">
 			<div

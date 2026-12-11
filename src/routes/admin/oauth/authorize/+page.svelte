@@ -28,8 +28,7 @@
 		{#if form?.location}
 			<h1>Returning to the app</h1>
 			<p class="muted mt-[0.85rem] text-[0.92rem]">
-				If nothing happens, <a href={form.location}>continue to the app</a>. You can close this tab
-				once it has connected.
+				If nothing happens, <a href={form.location}>continue to the app</a>.
 			</p>
 		{:else if problem}
 			<h1>Can’t connect</h1>

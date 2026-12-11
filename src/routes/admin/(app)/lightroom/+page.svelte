@@ -74,11 +74,7 @@
 
 <header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Apps</p>
-	<h1 class="mt-2 mb-4 text-page-title">Lightroom Classic</h1>
-	<p class="muted leading-[1.7]">
-		Publish straight from Lightroom. Each collection in the Gallery publish service becomes an album
-		here, and edits you make later go up with one click on Publish.
-	</p>
+	<h1 class="mt-2 text-page-title">Lightroom Classic</h1>
 </header>
 
 <div class="grid max-w-[760px] gap-6">
@@ -95,29 +91,17 @@
 		<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 			<li>
 				Unzip it and move <code class="font-mono text-[0.86em]">GalleryPublisher.lrplugin</code> somewhere
-				it can stay, such as your Documents folder. Lightroom loads it from there each time.
+				permanent, such as Documents.
 			</li>
 			<li>In Lightroom Classic, choose File → Plug-in Manager, click Add and choose the folder.</li>
 		</ol>
-		<p class="hint">
-			This site’s address is already filled in. It works with Lightroom Classic 6 and later.
-		</p>
-		<p class="hint">
-			Once it’s installed, the plugin keeps itself up to date. When the site has a newer version,
-			its publish service settings offer Install Update, and Lightroom asks once after a publish.
-			Restart Lightroom afterwards to use it. Copies downloaded before this was added need
-			downloading again once.
-		</p>
+		<p class="hint">Needs Lightroom Classic 6 or later.</p>
 	</Card.Root>
 
 	<Card.Root tag="section">
 		<Card.Header>
 			<p class="eyebrow">Step 2</p>
 			<h2>Make a token</h2>
-			<p class="hint">
-				A token lets Lightroom publish without your password. It can do anything you can, so make
-				one for each computer and revoke any you stop using.
-			</p>
 		</Card.Header>
 
 		{#if fresh}
@@ -140,9 +124,7 @@
 						<Copy size={14} /> Copy
 					</Button>
 				</div>
-				<p class="hint">
-					Paste it into Lightroom now. It won’t be shown again; if you lose it, make another.
-				</p>
+				<p class="hint">It won’t be shown again.</p>
 			</div>
 		{/if}
 
@@ -210,16 +192,8 @@
 		</Card.Header>
 		<ol class="m-0 grid gap-[0.6rem] pl-[1.2rem] leading-[1.6] text-muted-foreground">
 			<li>In the Library’s Publish Services panel, click Set Up next to Gallery.</li>
-			<li>
-				Check the site address, paste your token and click Test Connection. Choose the JPEG quality
-				and size you want clients to download, then Save.
-			</li>
-			<li>
-				Right-click Gallery and choose Create Album. {data.settings.features.jobs
-					? 'Pick a job to link it to, or an album that’s already here.'
-					: 'Pick an album that’s already here, or leave it to make a new one.'} Drag photos in and click
-				Publish.
-			</li>
+			<li>Paste your token, click Test Connection, then Save.</li>
+			<li>Right-click Gallery, choose Create Album, drag photos in and click Publish.</li>
 		</ol>
 		<Field.Field>
 			<Field.Label for="address">Site address</Field.Label>

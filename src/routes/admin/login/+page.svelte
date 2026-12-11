@@ -58,7 +58,6 @@
 	<div class="fade-up w-[min(100vw-2rem,420px)] rounded-md border bg-card p-[clamp(2rem,6vw,3rem)]">
 		<p class="eyebrow">{data.settings.siteTitle}</p>
 		<h1 class="mt-[0.85rem] text-[2.6rem]">Sign in</h1>
-		<p class="muted mt-2 text-[0.92rem]">Manage albums, photos and settings.</p>
 
 		<form
 			class="mt-8 grid gap-5"

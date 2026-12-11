@@ -76,11 +76,7 @@
 
 <header class="mt-6 mb-8 max-w-[760px]">
 	<p class="eyebrow">Invoices</p>
-	<h1 class="mt-2 mb-3 text-page-title">Invoice settings</h1>
-	<p class="muted">
-		Defaults for new invoices. Each invoice keeps its own copy, so changes here never alter invoices
-		you’ve already made.
-	</p>
+	<h1 class="mt-2 text-page-title">Invoice settings</h1>
 </header>
 
 <div class="grid max-w-[860px] gap-6">
@@ -88,7 +84,6 @@
 		<Card.Root id="details" tag="section">
 			<Card.Header>
 				<h2>Your details</h2>
-				<p class="hint">Printed at the top of every invoice.</p>
 			</Card.Header>
 			<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 				<Field.Field>
@@ -141,7 +136,6 @@
 				<Field.Field>
 					<Field.Label for="hourlyRate">Hourly rate</Field.Label>
 					<MoneyInput id="hourlyRate" name="hourlyRate" value={data.rate} inputmode="decimal" />
-					<Field.Description>Also the starting rate for new jobs.</Field.Description>
 				</Field.Field>
 			</div>
 			<Field.Field>
@@ -151,10 +145,6 @@
 			<Field.Field>
 				<span class="label">Style</span>
 				<ThemePicker themes={data.themes} name="style" bind:value={style} scheme="light" compact />
-				<Field.Description>
-					Independent of the site theme, and can be changed on each invoice. Invoices use the
-					theme’s light side, in the site’s fonts; themes are made under Appearance.
-				</Field.Description>
 			</Field.Field>
 		</Card.Root>
 
@@ -170,10 +160,6 @@
 	<Card.Root id="addresses" tag="section">
 		<Card.Header>
 			<h2>Saved addresses</h2>
-			<p class="hint">
-				Save the addresses of clients you bill often, then pick one when you bill them. The short
-				name is what you click; the organisation and address are printed under the client’s name.
-			</p>
 		</Card.Header>
 
 		{#each data.addresses as address (address.id)}

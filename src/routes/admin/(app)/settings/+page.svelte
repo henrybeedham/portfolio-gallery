@@ -171,7 +171,6 @@
 			<Card.Root tag="section" id="branding">
 				<Card.Header>
 					<h2>Branding</h2>
-					<p class="hint">How your site is named across every page.</p>
 				</Card.Header>
 
 				<Field.Field>
@@ -199,9 +198,7 @@
 								onchange={onfile}
 								class="max-w-full text-[0.85rem] file:mr-[0.85rem] file:cursor-pointer file:rounded-md file:border file:border-foreground file:bg-transparent file:px-4 file:py-[0.55rem] file:text-[0.6875rem] file:tracking-[0.15em] file:text-foreground file:uppercase"
 							/>
-							<Field.Description>
-								Recommended around 2400 × 1600 pixels, landscape. Saved with the form.
-							</Field.Description>
+							<Field.Description>Around 2400 × 1600, landscape.</Field.Description>
 							{#if data.current.heroImage && !preview}
 								<Button
 									type="submit"
@@ -221,18 +218,13 @@
 					<Field.Field>
 						<Field.Label for="siteTitle">Site title</Field.Label>
 						<Input id="siteTitle" name="siteTitle" value={data.current.siteTitle} required />
-						<Field.Description>
-							Its initials make the site’s icon, leaving out words like “Photography”.
-						</Field.Description>
 					</Field.Field>
 					<Field.Field>
 						<Field.Label for="copyright">Copyright text</Field.Label>
 						<Input id="copyright" name="copyright" value={data.current.copyright} />
 						<Field.Description>
-							<code class="bg-surface px-[0.3rem]">{'{year}'}</code> is replaced with the current
-							year, and
-							<code class="bg-surface px-[0.3rem]">{'{title}'}</code>
-							with the site title.
+							<code class="bg-surface px-[0.3rem]">{'{year}'}</code> and
+							<code class="bg-surface px-[0.3rem]">{'{title}'}</code> are filled in.
 						</Field.Description>
 					</Field.Field>
 				</div>
@@ -241,7 +233,6 @@
 			<Card.Root tag="section" id="homepage">
 				<Card.Header>
 					<h2>Homepage content</h2>
-					<p class="hint">Line breaks are kept — use them to shape headings and paragraphs.</p>
 				</Card.Header>
 				<Field.Field>
 					<Field.Label for="heroTitle">Hero title</Field.Label>
@@ -252,9 +243,7 @@
 						value={data.current.heroTitle}
 						class="min-h-[80px]"
 					/>
-					<Field.Description>
-						Each line becomes a line of the headline; alternate lines are set in italics.
-					</Field.Description>
+					<Field.Description>Alternate lines are set in italics.</Field.Description>
 				</Field.Field>
 				<Field.Field>
 					<Field.Label for="heroDescription">Hero description</Field.Label>
@@ -276,10 +265,6 @@
 							</option>
 						{/each}
 					</NativeSelect>
-					<Field.Description>
-						Its photos are shown in full beneath the hero, above the other homepage galleries. Only
-						public albums can be featured.
-					</Field.Description>
 				</Field.Field>
 				<Field.Field>
 					<Field.Label for="galleriesIntro">Galleries introduction</Field.Label>
@@ -290,7 +275,6 @@
 						value={data.current.galleriesIntro}
 						class="min-h-[80px]"
 					/>
-					<Field.Description>Shown above the list of galleries on the homepage.</Field.Description>
 				</Field.Field>
 				<Field.Field>
 					<Field.Label for="aboutTitle">About section title</Field.Label>
@@ -299,9 +283,6 @@
 				<Field.Field>
 					<Field.Label for="aboutText">About section text</Field.Label>
 					<Textarea id="aboutText" name="aboutText" rows={7} value={data.current.aboutText} />
-					<Field.Description>
-						Separate paragraphs with a blank line. The first paragraph is shown larger.
-					</Field.Description>
 				</Field.Field>
 			</Card.Root>
 		</Tabs.Content>
@@ -314,7 +295,6 @@
 			<Card.Root tag="section" id="contact">
 				<Card.Header>
 					<h2>Contact</h2>
-					<p class="hint">Contact details also appear on expired galleries.</p>
 				</Card.Header>
 				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
@@ -339,7 +319,6 @@
 				<Toggle
 					name="showContactOnHome"
 					label="Show contact details on the homepage"
-					description="Displayed beneath the About section."
 					bind:checked={showContactOnHome}
 				/>
 			</Card.Root>
@@ -353,10 +332,6 @@
 			<Card.Root tag="section" id="notifications">
 				<Card.Header>
 					<h2>Push notifications</h2>
-					<p class="hint">
-						Alerts on your phone or computer. Each device is turned on from that device; choose
-						below what they’re told about.
-					</p>
 				</Card.Header>
 				<PushSettings publicKey={data.push.publicKey} devices={data.push.devices} />
 			</Card.Root>
@@ -364,10 +339,6 @@
 			<Card.Root tag="section" id="notification-kinds">
 				<Card.Header>
 					<h2>Notify me about</h2>
-					<p class="hint">
-						These apply to every device and to Discord. Errors are listed under
-						<a href="/admin/settings/errors">Settings → Errors</a> either way.
-					</p>
 				</Card.Header>
 				<div class="grid gap-5">
 					{#each notificationKinds as kind (kind.id)}
@@ -388,7 +359,6 @@
 			<Card.Root tag="section" id="discord">
 				<Card.Header>
 					<h2>Discord</h2>
-					<p class="hint">The same alerts, posted to a Discord channel.</p>
 				</Card.Header>
 				<Field.Field>
 					<Field.Label for="discordWebhook">Webhook URL</Field.Label>
@@ -410,9 +380,7 @@
 							Send test
 						</Button>
 					</div>
-					<Field.Description>
-						From the channel’s settings, under Integrations → Webhooks. Leave blank to turn it off.
-					</Field.Description>
+					<Field.Description>Channel settings → Integrations → Webhooks.</Field.Description>
 				</Field.Field>
 			</Card.Root>
 		</Tabs.Content>
@@ -424,12 +392,7 @@
 		>
 			<Card.Root tag="section" id="sign-in">
 				<Card.Header>
-					<h2>Sign-in</h2>
-					<p class="hint">
-						Sign in with a passkey (Face ID, Touch ID, Windows Hello or a password manager) instead
-						of typing the password. The password still works, so it’s there if you lose your
-						devices.
-					</p>
+					<h2>Passkeys</h2>
 				</Card.Header>
 				<PasskeySettings passkeys={data.passkeys} />
 			</Card.Root>
@@ -437,8 +400,7 @@
 				<Card.Header>
 					<h2>Username and password</h2>
 					<p class="hint">
-						Changing them signs out every other device. Locked out? Start the app with
-						<code>RESET_ADMIN_PASSWORD</code> set to a new password, then remove it.
+						Locked out? Start the app with <code>RESET_ADMIN_PASSWORD</code> set to a new password.
 					</p>
 				</Card.Header>
 				<AccountSettings username={data.username} />
@@ -453,7 +415,6 @@
 			<Card.Root tag="section" id="defaults">
 				<Card.Header>
 					<h2>Album defaults</h2>
-					<p class="hint">Starting values for newly created albums.</p>
 				</Card.Header>
 				<Field.Field>
 					<Field.Label for="defaultDescription">Default description</Field.Label>
@@ -485,10 +446,6 @@
 						inherit="Site ({schemeNames[data.current.scheme]})"
 						compact
 					/>
-					<Field.Description>
-						Albums following the site change with it. Each album can pick its own. The site’s theme
-						is set under <a href="/admin/settings/appearance">Appearance</a>.
-					</Field.Description>
 				</Field.Field>
 				<div class="grid gap-5 min-[720px]:grid-cols-[1fr_1fr]">
 					<Field.Field>
@@ -520,10 +477,7 @@
 						value={data.current.defaultExpiryDays || ''}
 						placeholder="Never"
 					/>
-					<Field.Description>
-						Counted from the day the album is created, not its album date. Leave blank to never
-						expire. Each album’s expiry can be changed afterwards.
-					</Field.Description>
+					<Field.Description>Counted from the day the album is created.</Field.Description>
 				</Field.Field>
 				<div class="grid gap-4">
 					<Toggle name="defaultPublic" label="Public by default" bind:checked={defaultPublic} />

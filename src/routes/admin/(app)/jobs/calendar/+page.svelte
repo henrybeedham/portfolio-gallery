@@ -55,12 +55,7 @@
 
 <header class="mt-6 mb-8 max-w-[760px]">
 	<p class="eyebrow">Jobs</p>
-	<h1 class="mt-2 mb-4 text-page-title">Calendar Subscription</h1>
-	<p class="muted leading-[1.7]">
-		Subscribe once and your jobs appear in Apple Calendar, with new jobs and changes following on
-		their own. Tentative jobs are marked as such, cancelled jobs drop off, and jobs without a date
-		wait until they have one. Fees are never included.
-	</p>
+	<h1 class="mt-2 text-page-title">Calendar Subscription</h1>
 </header>
 
 <Card.Root tag="section" class="max-w-[760px]">
@@ -72,9 +67,7 @@
 			value={data.feedUrl}
 			onfocus={(event) => event.currentTarget.select()}
 		/>
-		<Field.Description>
-			Anyone with this link can see your jobs, including their notes, so keep it to yourself.
-		</Field.Description>
+		<Field.Description>Anyone with this link can see your jobs.</Field.Description>
 	</Field.Field>
 	<div class="flex flex-wrap items-center gap-2">
 		<Button href={subscribeUrl} variant="default" class="whitespace-normal">
@@ -84,17 +77,12 @@
 			<Copy size={14} /> Copy Link
 		</Button>
 	</div>
-	<p class="hint">
-		On a Mac, the button opens Calendar. If it doesn’t, choose File → New Calendar Subscription and
-		paste the link. In Calendar’s subscription settings, choose how often it refreshes and set the
-		location to iCloud if you want your jobs on your iPhone too.
-	</p>
+	<p class="hint">Set the subscription’s location to iCloud to see jobs on your iPhone.</p>
 </Card.Root>
 
 <Card.Root tag="section" class="mt-6 max-w-[760px]">
 	<Card.Header>
 		<h2>Reset the link</h2>
-		<p class="hint">If the link has been shared by mistake, replace it with a new one.</p>
 	</Card.Header>
 	<div>
 		<Button onclick={reset} disabled={resetting} variant="destructive" class="whitespace-normal">

@@ -410,7 +410,6 @@
 		>
 			<Briefcase size={28} strokeWidth={1} />
 			<h3 class="text-[1.6rem] text-foreground">No jobs yet</h3>
-			<p>Add your first job to start tracking your work.</p>
 			<div class="flex flex-wrap items-center gap-2">
 				<Button href="/admin/jobs/new" variant="default"><Plus size={14} /> New Job</Button>
 			</div>

@@ -83,9 +83,9 @@
 		if (start.expiresAt) expiresLocal = toLocalInput(start.expiresAt);
 	});
 
-	const layouts: { value: Layout; label: string; hint: string; icon: typeof Grid2x2 }[] = [
-		{ value: 'grid', label: 'Grid', hint: 'Uniform square thumbnails', icon: Grid2x2 },
-		{ value: 'masonry', label: 'Masonry', hint: 'Natural aspect ratios', icon: LayoutGrid }
+	const layouts: { value: Layout; label: string; icon: typeof Grid2x2 }[] = [
+		{ value: 'grid', label: 'Grid', icon: Grid2x2 },
+		{ value: 'masonry', label: 'Masonry', icon: LayoutGrid }
 	];
 
 	const sorts: { value: SortOrder; label: string }[] = [
@@ -166,9 +166,8 @@
 				name="description"
 				rows={5}
 				bind:value={description}
-				placeholder="A few words about the session. Markdown is supported: **bold**, *italic*, [links](https://…), lists and quotes."
+				placeholder="Markdown supported"
 			/>
-			<Field.Description>Supports Markdown formatting.</Field.Description>
 		</Field.Field>
 
 		{#if mode === 'edit'}
@@ -182,30 +181,15 @@
 	<section class="grid gap-[1.4rem]">
 		<h3 class="border-b pb-3 text-[1.35rem]">Visibility</h3>
 		<div class="grid gap-[1.1rem]">
-			<Toggle
-				name="is_public"
-				label="Public"
-				description="Anyone with the link can view. Private albums are only visible to you."
-				bind:checked={isPublic}
-			/>
-			<Toggle
-				name="show_on_home"
-				label="Show on homepage"
-				description="List this album on the homepage, where search engines can find it unless it has a password. Albums that aren’t listed are only for people with the link."
-				bind:checked={showOnHome}
-			/>
+			<Toggle name="is_public" label="Public" bind:checked={isPublic} />
+			<Toggle name="show_on_home" label="Show on homepage" bind:checked={showOnHome} />
 		</div>
 	</section>
 
 	<section class="grid gap-[1.4rem]">
 		<h3 class="border-b pb-3 text-[1.35rem]">Access</h3>
 		<div class="grid gap-[1.1rem]">
-			<Toggle
-				name="password_enabled"
-				label="Password protection"
-				description="Visitors must enter a password to view and download."
-				bind:checked={passwordEnabled}
-			/>
+			<Toggle name="password_enabled" label="Password protection" bind:checked={passwordEnabled} />
 		</div>
 		{#if passwordEnabled}
 			<Field.Field class="max-w-[420px]">
@@ -234,9 +218,6 @@
 					{/if}
 				</div>
 				<input type="hidden" name="expires_at" value={expiresIso} />
-				<Field.Description>
-					After this date visitors see an “expired” notice. You can still view it.
-				</Field.Description>
 			</Field.Field>
 		{/if}
 	</section>
@@ -263,9 +244,6 @@
 				inherit="Site ({schemeNames[siteScheme]})"
 				compact
 			/>
-			<Field.Description>
-				The album’s pages, photo pages and password screen use these instead of the site’s.
-			</Field.Description>
 		</Field.Field>
 
 		<Field.Field>
@@ -286,10 +264,7 @@
 							bind:group={layout}
 						/>
 						<option.icon size={18} strokeWidth={1.4} />
-						<span class="grid">
-							<strong class="text-[0.92rem] font-medium">{option.label}</strong>
-							<small class="text-[0.78rem] text-subtle">{option.hint}</small>
-						</span>
+						<strong class="text-[0.92rem] font-medium">{option.label}</strong>
 					</label>
 				{/each}
 			</div>
@@ -309,7 +284,6 @@
 			<Toggle
 				name="sections_collapsed"
 				label="Start sections collapsed"
-				description="Each section opens as a row of small previews, and visitors click to see all of it. Only applies once the photos are split between two or more sections."
 				bind:checked={sectionsCollapsed}
 			/>
 		</div>

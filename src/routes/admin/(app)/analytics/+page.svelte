@@ -326,9 +326,7 @@
 						<div>
 							<h2>Income by month</h2>
 							<p class="hint">
-								{features.jobs
-									? 'By shoot date. Invoices without a job count from their invoice date.'
-									: 'By invoice date.'}
+								{features.jobs ? 'By shoot date.' : 'By invoice date.'}
 							</p>
 						</div>
 					</Card.Header>
@@ -442,7 +440,6 @@
 								<div>
 									<h2>Enquiries</h2>
 									<p class="hint">
-										Enquiries received in this period, and how far each got.
 										{#if business.enquiries.hoursToRead !== null}
 											Typically opened {duration(business.enquiries.hoursToRead).toLowerCase()} after
 											arriving.
@@ -466,12 +463,7 @@
 					{/if}
 					<Card.Root tag="section" variant="panel">
 						<Card.Header>
-							<div>
-								<h2>How far ahead</h2>
-								<p class="hint">
-									From the day a job was added to its date. Jobs added afterwards are left out.
-								</p>
-							</div>
+							<h2>How far ahead</h2>
 						</Card.Header>
 						<Card.Content>
 							<BarList
@@ -486,10 +478,7 @@
 
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
-						<div>
-							<h2>Busiest times</h2>
-							<p class="hint">Confirmed jobs in this period, by month and by day of the week.</p>
-						</div>
+						<h2>Busiest times</h2>
 					</Card.Header>
 					<Card.Content>
 						<div class="grid gap-8 min-[1000px]:grid-cols-[1fr_1fr]">
@@ -529,8 +518,8 @@
 									<h2>Per hour, by client</h2>
 									<p class="hint">
 										{business.hourly.hours
-											? `${business.hourly.hours} hours of work with a fee in this period.`
-											: 'Give jobs an end time to see what they earn per hour.'}
+											? `${business.hourly.hours} hours`
+											: 'Give jobs an end time to see this.'}
 									</p>
 								</div>
 							</Card.Header>
@@ -547,10 +536,7 @@
 					{/if}
 					<Card.Root tag="section" variant="panel">
 						<Card.Header>
-							<div>
-								<h2>New and returning clients</h2>
-								<p class="hint">Clients each academic year, all time. Matched by client name.</p>
-							</div>
+							<h2>New and returning clients</h2>
 						</Card.Header>
 						<Card.Content>
 							<ColumnChart
@@ -606,10 +592,7 @@
 			{#if audience.delivery.unopened.length}
 				<Card.Root tag="section" variant="panel">
 					<Card.Header>
-						<div>
-							<h2>Not opened yet</h2>
-							<p class="hint">Published at least three days ago, and nobody has looked.</p>
-						</div>
+						<h2>Not opened yet</h2>
 					</Card.Header>
 					<Card.Content>
 						<ul
@@ -632,16 +615,9 @@
 				<Card.Header>
 					<div>
 						<h2>Galleries</h2>
-						<p class="hint [&_a]:text-inherit [&_a]:underline-offset-3">
-							{#if info.gallery.trackingSince}
-								Weekly views and photo downloads, recorded since {formatShortDay(
-									info.gallery.trackingSince
-								)}. All-time totals are on the <a href="/admin">dashboard</a>.
-							{:else}
-								Views and downloads are recorded from now on. All-time totals are on the
-								<a href="/admin">dashboard</a>.
-							{/if}
-						</p>
+						{#if info.gallery.trackingSince}
+							<p class="hint">Since {formatShortDay(info.gallery.trackingSince)}</p>
+						{/if}
 					</div>
 					<div
 						class="flex flex-wrap gap-x-5 gap-y-[0.4rem] text-[0.82rem] text-muted-foreground [&_strong]:font-semibold [&_strong]:text-foreground"
@@ -700,9 +676,7 @@
 						<div>
 							<h2>Where visits come from</h2>
 							<p class="hint">
-								Links opened in Instagram, WhatsApp and other apps often arrive without saying where
-								from, so they count as direct. Add <code>?ref=instagram</code> to a link you share to
-								name it.
+								Add <code>?ref=instagram</code> to a link to name its source.
 							</p>
 						</div>
 					</Card.Header>
@@ -739,9 +713,7 @@
 				<Card.Header>
 					<div>
 						<h2>Favourite photos</h2>
-						<p class="hint">
-							Opened in the viewer most, then downloaded most. All time, across every gallery.
-						</p>
+						<p class="hint">All time</p>
 					</div>
 				</Card.Header>
 				<Card.Content>
@@ -807,12 +779,7 @@
 
 			<Card.Root tag="section" variant="panel">
 				<Card.Header>
-					<div>
-						<h2>Homepage views</h2>
-						<p class="hint">
-							{features.enquiries ? 'By month, with the enquiries that came in.' : 'By month.'}
-						</p>
-					</div>
+					<h2>Homepage views</h2>
 				</Card.Header>
 				<Card.Content>
 					<ColumnChart

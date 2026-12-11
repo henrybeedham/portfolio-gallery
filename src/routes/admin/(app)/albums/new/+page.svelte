@@ -15,12 +15,11 @@
 	<header class="mt-6 mb-10 [&_a]:text-foreground [&_a]:underline-offset-3">
 		<p class="eyebrow">Albums</p>
 		<h1 class="mt-2 mb-3 text-page-title">New album</h1>
-		<p class="muted">
-			Set up the album, then upload photos on the next screen.
-			{#if data.job}It will be linked to <a href="/admin/jobs/{data.job.id}">
-					{data.job.title}
-				</a>.{/if}
-		</p>
+		{#if data.job}
+			<p class="muted">
+				Linked to <a href="/admin/jobs/{data.job.id}">{data.job.title}</a>.
+			</p>
+		{/if}
 	</header>
 
 	<AlbumForm

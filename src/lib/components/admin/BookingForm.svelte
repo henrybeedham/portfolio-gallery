@@ -175,12 +175,7 @@
 				/>
 			</Field.Field>
 		</div>
-		<p class="hint">
-			An end time sets the length in your calendar{invoicing
-				? ' and the hours on new invoices'
-				: ''}.
-			{#if time && endTime && endTime < time}This job finishes the next day.{/if}
-		</p>
+		{#if time && endTime && endTime < time}<p class="hint">This job finishes the next day.</p>{/if}
 		{#if clashes.length}
 			{@const overlapping = clashes.filter((clash) => clash.overlap)}
 			{@const sameDay = clashes.filter((clash) => !clash.overlap)}
@@ -229,7 +224,6 @@
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Client</h2>
-			{#if invoicing}<p class="hint">Used to fill in “Bill to” on this job’s invoices.</p>{/if}
 		</Card.Header>
 		<Field.Field>
 			<Field.Label for="client">Client</Field.Label>
@@ -288,8 +282,6 @@
 				<Field.Description>
 					{#if selectedAddress}
 						{selectedAddress.organisation}, {selectedAddress.address.split('\n').join(', ')}
-					{:else}
-						Type the address on the invoice instead.
 					{/if}
 					<a
 						href="/admin/invoices/settings#addresses"
@@ -327,12 +319,7 @@
 			</div>
 		</Field.Field>
 		<div class="grid gap-4">
-			<Toggle
-				name="delivered"
-				label="Delivered"
-				description="Ticks itself once a linked gallery is public and has photos in it."
-				bind:checked={delivered}
-			/>
+			<Toggle name="delivered" label="Delivered" bind:checked={delivered} />
 		</div>
 		<Field.Field>
 			<Field.Label for="notes">

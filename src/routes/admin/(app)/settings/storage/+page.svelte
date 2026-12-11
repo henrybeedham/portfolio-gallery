@@ -120,13 +120,12 @@
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Where photos are kept</h2>
-			<p class="hint">Originals, thumbnails, video previews, the hero image and backups.</p>
 		</Card.Header>
 		<div class="flex items-center gap-4">
 			<HardDrive size={22} strokeWidth={1.25} class="text-muted-foreground" />
 			<div>
 				<p class="text-[1.05rem]">{data.description}</p>
-				<p class="hint">{formatBytes(data.bytes)} of original photos and videos</p>
+				<p class="hint">{formatBytes(data.bytes)} of originals</p>
 			</div>
 		</div>
 	</Card.Root>
@@ -158,10 +157,6 @@
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Change storage</h2>
-			<p class="hint">
-				Test the new settings first. Switching copies everything across before anything is read from
-				the new place.
-			</p>
 		</Card.Header>
 		<StorageForm
 			bind:value

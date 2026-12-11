@@ -28,17 +28,15 @@
 	/** How to add the server to each kind of app, with the token filled in once there is one. */
 	const setup = $derived<Record<Client, { intro: string; code: string }>>({
 		claude: {
-			intro: 'Run this in a terminal. It adds the server for every project.',
+			intro: 'Run this in a terminal.',
 			code: `claude mcp add --transport http --scope user gallery ${data.endpoint} \\\n  --header "Authorization: Bearer ${token}"`
 		},
 		codex: {
-			intro:
-				'Add this to ~/.codex/config.toml, and set GALLERY_MCP_TOKEN in your shell profile so the token stays out of the file.',
+			intro: 'Add this to ~/.codex/config.toml and your shell profile.',
 			code: `[mcp_servers.gallery]\nurl = "${data.endpoint}"\nbearer_token_env_var = "GALLERY_MCP_TOKEN"\n\n# In ~/.zshrc or similar:\nexport GALLERY_MCP_TOKEN="${token}"`
 		},
 		json: {
-			intro:
-				'Most other apps (Cursor, VS Code, Windsurf, Zed and so on) read a JSON file like this. Check where your app keeps it.',
+			intro: 'Add this to your app’s MCP config.',
 			code: JSON.stringify(
 				{
 					mcpServers: {
@@ -106,21 +104,13 @@
 <header class="mb-8 max-w-[760px]">
 	<p class="eyebrow">Apps</p>
 	<h1 class="mt-2 mb-4 text-page-title">MCP</h1>
-	<p class="muted leading-[1.7]">
-		Use the site from AI assistants that support MCP, the Model Context Protocol: Claude, ChatGPT,
-		Codex, Cursor and others. They can look things up and make changes for you, such as {data
-			.settings.features.invoices
-			? 'finding unpaid invoices, '
-			: ''}{data.settings.features.jobs ? 'making a gallery for a new job' : 'making a gallery'} or sorting
-		photos into sections. They can’t delete anything.
-	</p>
+	<p class="muted leading-[1.7]">Connected apps can’t delete anything.</p>
 </header>
 
 <div class="grid max-w-[980px] grid-cols-1 gap-6">
 	<Card.Root tag="section">
 		<Card.Header>
 			<h2>Server address</h2>
-			<p class="hint">Every app needs this. It must be reachable from the app, so use https.</p>
 		</Card.Header>
 		<div class="flex gap-2 max-[560px]:flex-wrap [&_input]:min-w-0 [&_input]:flex-1">
 			<Input value={data.endpoint} readonly aria-label="Server address" />
@@ -136,10 +126,8 @@
 			<h2>Add it as a connector</h2>
 		</Card.Header>
 		<p class="muted">
-			Apps such as Claude (on the web, desktop and phone) and ChatGPT add a server as a custom
-			connector: give it the address above and nothing else. The app sends you here to sign in and
-			allow it, and appears under Connected apps below. Codex can do the same with
-			<code>codex mcp login gallery</code> once the server is in its config.
+			In Claude or ChatGPT, add a custom connector with the address above. In Codex, run
+			<code>codex mcp login gallery</code>.
 		</p>
 	</Card.Root>
 
@@ -147,10 +135,6 @@
 		<Card.Header>
 			<p class="eyebrow">Apps that take a token</p>
 			<h2>Make a token</h2>
-			<p class="hint">
-				For terminal and editor apps such as Claude Code, Codex and Cursor. A token can do what the
-				connector can; make one for each app, so you can disconnect them separately.
-			</p>
 		</Card.Header>
 
 		<form
@@ -182,7 +166,7 @@
 						<Copy size={14} strokeWidth={1.5} /> Copy Token
 					</Button>
 				</div>
-				<p class="hint">It won’t be shown again. The setup below has it filled in.</p>
+				<p class="hint">It won’t be shown again.</p>
 			</div>
 		{/if}
 
@@ -270,10 +254,7 @@
 
 	<Card.Root tag="section" variant="panel">
 		<Card.Header>
-			<div>
-				<h2>What apps can do</h2>
-				<p class="hint">{data.tools.length} tools. Apps choose among them as they need.</p>
-			</div>
+			<h2>What apps can do</h2>
 		</Card.Header>
 		<Card.Content>
 			<dl class="m-0 grid gap-4">

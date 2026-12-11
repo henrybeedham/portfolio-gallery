@@ -9,18 +9,15 @@
 	let { features = $bindable() }: { features: Features } = $props();
 
 	const groups = [
-		{ id: 'work', label: 'Work', hint: 'Beside the galleries, which are always on.' },
-		{ id: 'apps', label: 'Apps', hint: 'Ways in from other apps.' }
+		{ id: 'work', label: 'Work' },
+		{ id: 'apps', label: 'Apps' }
 	] as const;
 </script>
 
 <div class="grid gap-8">
 	{#each groups as group (group.id)}
 		<fieldset class="grid gap-5">
-			<legend class="mb-3 grid gap-1">
-				<span class="label-caps text-muted-foreground">{group.label}</span>
-				<span class="hint">{group.hint}</span>
-			</legend>
+			<legend class="mb-3 label-caps text-muted-foreground">{group.label}</legend>
 			{#each FEATURE_INFO.filter((info) => info.group === group.id) as info (info.id)}
 				<Toggle
 					name={info.id}

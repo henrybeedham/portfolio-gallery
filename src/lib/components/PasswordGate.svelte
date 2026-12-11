@@ -30,10 +30,6 @@
 		</span>
 		<p class="eyebrow">Private gallery</p>
 		<h1 class="text-[clamp(1.9rem,5vw,2.6rem)]">{title}</h1>
-		<p class="muted text-[0.92rem]">
-			This gallery is password protected. Please enter the password you were given to view and
-			download the photos.
-		</p>
 		<form
 			class="mt-3 grid w-full gap-3"
 			method="POST"
