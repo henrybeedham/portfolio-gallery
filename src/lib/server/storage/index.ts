@@ -17,6 +17,7 @@ import { BLOB_ORIGINS, blobStorage, blobToken } from './blob.js';
 import { localStorage } from './local.js';
 import { s3Origins, s3Storage } from './s3.js';
 import type { Storage, StorageConfig } from './types.js';
+import type { ImageRef } from '#lib/types.js';
 
 export type { Storage, StorageConfig, StorageKind } from './types.js';
 
@@ -45,6 +46,33 @@ export const keys = {
 	/** A file uploaded straight to the storage, before it's taken in as a photo. */
 	upload: (id: string, name: string) => `uploads/${id}/${name.replace(/[^\w.-]/g, '_').slice(-80)}`
 };
+
+const IMAGE_VARIANTS: Variant[] = ['tiny', 'small', 'thumb', 'medium'];
+
+/**
+ * Adds signed URLs for each photo's thumbnails and medium size when the storage is a bucket or
+ * Blob store, so pages load them from there rather than asking /media/… for a redirect to the same
+ * place: one request per image instead of two, and none to the app (on serverless hosting, each of
+ * those was a function call). Only for photos the page may show; the URLs last six hours or more.
+ */
+export async function withImageUrls<T extends ImageRef>(refs: T[]): Promise<T[]> {
+	if (!refs.length) return refs;
+	const store = storage();
+	if (store.local) return refs;
+	// Matches what the media route serves them with; signed in, so the URL stays the same.
+	const options = { type: 'image/webp', cacheControl: 'private, max-age=31536000, immutable' };
+	return Promise.all(
+		refs.map(async (ref) => {
+			const urls = await Promise.all(
+				IMAGE_VARIANTS.map((variant) => store.url(keys.variant(ref.key, variant), options))
+			);
+			const src = Object.fromEntries(
+				IMAGE_VARIANTS.map((variant, i) => [variant, urls[i]]).filter(([, url]) => url)
+			);
+			return { ...ref, src };
+		})
+	);
+}
 
 /** Every file a photo has: its original, thumbnails and any video preview. */
 export function photoKeys(key: string, ext: string) {
@@ -120,11 +148,6 @@ export function storage(): Storage {
 	const config = storageConfig();
 	if (!config) throw new StorageMissingError();
 	return storageFor(config);
-}
-
-/** The local storage, for files that only ever live on this machine. */
-export function diskStorage() {
-	return localStorage(dataDir);
 }
 
 /** A file's path on this machine, when the storage is local; otherwise null. */

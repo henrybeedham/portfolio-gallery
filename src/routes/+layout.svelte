@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
+	import { readAdminHint } from '#lib/admin-hint.svelte.js';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
@@ -17,6 +18,7 @@
 	// (the uploader's Blob or bucket address is only allowed for the admin), so reload to get the
 	// new policy rather than have uploads refused.
 	const loadedWith = untrack(() => data.storageCsp);
+	onMount(readAdminHint);
 	$effect(() => {
 		if (data.storageCsp !== loadedWith) location.reload();
 	});

@@ -8,7 +8,7 @@ import fsp from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { AwsClient } from 'aws4fetch';
 import type { DirectUpload, ObjectInfo, ServeOptions, Storage, StorageConfig } from './types.js';
-import { signedUrlWindow } from './window.js';
+import { signedUrlCache, signedUrlWindow } from './window.js';
 
 type S3Config = Extract<StorageConfig, { kind: 's3' }>;
 
@@ -149,6 +149,18 @@ export function s3Storage(
 		return signed.url;
 	}
 
+	const signed = signedUrlCache();
+
+	function signedGet(key: string, options: ServeOptions, window = signedUrlWindow()) {
+		const query: Record<string, string> = {
+			'response-content-type': options.type,
+			'response-cache-control': options.cacheControl
+		};
+		if (options.disposition) query['response-content-disposition'] = options.disposition;
+		const id = `${key}\n${options.type}\n${options.cacheControl}\n${options.disposition ?? ''}`;
+		return signed(id, window.datetime, () => presign(key, 'GET', query, window));
+	}
+
 	return {
 		kind: 's3',
 		local: false,
@@ -236,14 +248,11 @@ export function s3Storage(
 			} while (token);
 		},
 
+		url: (key, options) => signedGet(key, options),
+
 		async serve(_request, key, options: ServeOptions) {
 			const window = signedUrlWindow();
-			const query: Record<string, string> = {
-				'response-content-type': options.type,
-				'response-cache-control': options.cacheControl
-			};
-			if (options.disposition) query['response-content-disposition'] = options.disposition;
-			const location = await presign(key, 'GET', query, window);
+			const location = await signedGet(key, options, window);
 			return new Response(null, {
 				status: 302,
 				headers: {

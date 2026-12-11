@@ -30,6 +30,8 @@ export function unsign(signed: string | undefined): string | null {
 	return safeEqual(hmac(value), signed.slice(index + 1)) ? value : null;
 }
 
+const ADMIN_HINT_COOKIE = 'gallery_admin';
+
 function cookieOptions(event: Pick<RequestEvent, 'url'>) {
 	return {
 		path: '/',
@@ -66,10 +68,17 @@ export function createAdminSession(event: Pick<RequestEvent, 'cookies' | 'url'>)
 		...cookieOptions(event),
 		maxAge: SESSION_DAYS * 86400
 	});
+	// Readable by the page, for public pages served from a CDN (admin-hint.svelte.ts). Not a secret.
+	event.cookies.set(ADMIN_HINT_COOKIE, '1', {
+		...cookieOptions(event),
+		httpOnly: false,
+		maxAge: SESSION_DAYS * 86400
+	});
 }
 
 export function destroyAdminSession(event: Pick<RequestEvent, 'cookies' | 'url'>) {
 	event.cookies.delete(SESSION_COOKIE, cookieOptions(event));
+	event.cookies.delete(ADMIN_HINT_COOKIE, { ...cookieOptions(event), httpOnly: false });
 }
 
 export function isAdminSession(cookies: Cookies): boolean {

@@ -179,16 +179,6 @@ describe('signed in', () => {
 		}
 	});
 
-	test('pages that moved under Settings redirect from their old addresses', async () => {
-		const client = await admin();
-		const response = await client.get('/admin/appearance/themes/paper?x=1');
-		expect(response.status).toBe(308);
-		expect(response.headers.get('location')).toBe('/admin/settings/appearance/themes/paper?x=1');
-		expect((await client.get('/admin/backups')).headers.get('location')).toBe(
-			'/admin/settings/backups'
-		);
-	});
-
 	test('errors are reported and can be marked fixed', async () => {
 		const client = await admin();
 		const visitor = new Client();

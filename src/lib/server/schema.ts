@@ -372,25 +372,6 @@ export const fontFiles = pgTable(
 );
 
 /**
- * Links from the gallery that came before this app (/album/<slug>), only filled in on sites that
- * were imported from it.
- */
-export const legacyImportMap = pgTable(
-	'legacy_import_map',
-	{
-		kind: text().notNull(),
-		old_id: integer().notNull(),
-		new_id: integer().notNull(),
-		old_slug: text(),
-		imported_at: now()
-	},
-	(t) => [
-		primaryKey({ columns: [t.kind, t.old_id] }),
-		index('legacy_import_map_slug').on(t.old_slug)
-	]
-);
-
-/**
  * Short-lived state shared between server instances when the app runs serverless (ephemeral.ts):
  * rate limits, one-time codes, job progress. A long-running server keeps it in memory instead.
  */

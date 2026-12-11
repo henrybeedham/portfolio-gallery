@@ -26,8 +26,7 @@ const TYPES: Record<string, string> = {
 	'.m4v': 'video/mp4',
 	'.mov': 'video/quicktime',
 	'.webm': 'video/webm',
-	'.gz': 'application/gzip',
-	'.db': 'application/vnd.sqlite3'
+	'.gz': 'application/gzip'
 };
 
 export function contentType(key: string) {

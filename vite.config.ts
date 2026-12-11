@@ -38,7 +38,8 @@ export default defineConfig({
 			// check, with that one exception, is in hooks.server.ts.
 			csrf: { trustedOrigins: ['*'] },
 			csp: {
-				mode: 'auto',
+				// Hashes rather than a nonce, so a page kept by a CDN (cdn.ts) doesn't reuse one.
+				mode: 'hash',
 				directives: {
 					'default-src': ['self'],
 					// SvelteKit adds a nonce for its own inline bootstrap script.

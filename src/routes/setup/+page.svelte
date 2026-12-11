@@ -145,8 +145,7 @@
 		{:else if data.step === 'start'}
 			<h1 class="mt-[0.85rem] text-[2.4rem]">A new site, or one you have?</h1>
 			<p class="muted mt-3 leading-[1.7]">
-				Start empty, or bring a site across from somewhere else with one of its backups. A
-				<code>gallery.db</code> from the earlier version of the app works too.
+				Start empty, or bring a site across from somewhere else with one of its backups.
 			</p>
 			<div class="mt-8 grid gap-3">
 				<a href="/setup?step=account" class={[choice, 'no-underline']}>

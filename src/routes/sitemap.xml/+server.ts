@@ -1,6 +1,6 @@
 import { listIndexableAlbums } from '#lib/server/albums.js';
 import { all, placeholders } from '#lib/server/db.js';
-import { mediaUrl } from '#lib/utils.js';
+import { mediaPath } from '#lib/utils.js';
 import type { RequestHandler } from './$types';
 
 /** Google reads at most this many images per page. */
@@ -29,7 +29,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		const list = images.get(photo.slug) ?? [];
 		if (list.length < IMAGES_PER_PAGE) {
 			list.push(
-				`${url.origin}${mediaUrl({ key: photo.key, v: photo.version, w: 0, h: 0 }, 'medium')}`
+				`${url.origin}${mediaPath({ key: photo.key, v: photo.version, w: 0, h: 0 }, 'medium')}`
 			);
 		}
 		images.set(photo.slug, list);

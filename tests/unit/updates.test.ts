@@ -10,6 +10,8 @@ import {
 	connect,
 	deployedFrom,
 	disconnect,
+	imageCommit,
+	updatesOffered,
 	updateStatus,
 	UPSTREAM
 } from '#lib/server/updates.js';
@@ -140,7 +142,9 @@ class FakeGitHub {
 		const method = init.method ?? 'GET';
 		this.log.push(`${method} ${url.pathname}`);
 		const auth = new Headers(init.headers).get('Authorization');
-		if (auth !== `Bearer ${this.token}`) {
+		// Comparing public commits needs no token; everything else here does.
+		const isPublic = !auth && method === 'GET' && /\/compare\//.test(url.pathname);
+		if (!isPublic && auth !== `Bearer ${this.token}`) {
 			return Response.json({ message: 'Bad credentials' }, { status: 401 });
 		}
 		const match = /^\/repos\/([^/]+\/[^/]+)(\/.*)?$/.exec(url.pathname);
@@ -218,8 +222,9 @@ class FakeGitHub {
 			return Response.json(commits.map(this.listed));
 		}
 		if ((m = /^\/compare\/(\w+)\.\.\.(\w+)$/.exec(rest))) {
+			if (!repo.commits.has(m[1])) return Response.json({ message: 'Not Found' }, { status: 404 });
 			const commits: Commit[] = [];
-			for (const commit of this.history(repo, m[2])) {
+			for (const commit of this.history(repo, repo.refs.get(m[2]) ?? m[2])) {
 				if (commit.sha === m[1]) break;
 				commits.unshift(commit);
 			}
@@ -325,6 +330,46 @@ describe('updateStatus', () => {
 		expect(url.searchParams.get('contents')).toBe('write');
 		expect(url.searchParams.get('target_name')).toBe('someone');
 		expect(url.searchParams.get('expires_in')).toBe('none');
+	});
+});
+
+describe('a published Docker image', () => {
+	test('knows its commit only when the image was built with one, and never on Vercel', () => {
+		expect(imageCommit({ GALLERY_COMMIT: 'ABC1234' })).toBe('abc1234');
+		expect(imageCommit({ GALLERY_COMMIT: '' })).toBeNull();
+		expect(imageCommit({ GALLERY_COMMIT: 'not a sha' })).toBeNull();
+		expect(imageCommit({ GALLERY_COMMIT: 'abc1234', VERCEL: '1' })).toBeNull();
+	});
+
+	test('lists what’s been published since, without a token', async () => {
+		const first = github.commit(UP, v1, 'First');
+		github.commit(UP, v2, 'Second');
+		const third = github.commit(UP, { ...v2, 'README.md': '# Gallery 3\n' }, 'Third');
+		vi.stubEnv('GALLERY_COMMIT', first);
+		expect(updatesOffered()).toBe(true);
+		const status = await updateStatus(true);
+		expect(status?.state).toBe('pull');
+		if (status?.state !== 'pull') return;
+		expect(status.latest.sha).toBe(third);
+		expect(status.changes.map((change) => change.message)).toEqual(['Third', 'Second']);
+		expect(
+			github.log.every((line) => line.startsWith('GET /repos/') && line.includes('/compare/'))
+		).toBe(true);
+
+		vi.stubEnv('GALLERY_COMMIT', third);
+		expect((await updateStatus(true))?.state).toBe('current');
+	});
+
+	test('says when its commit isn’t upstream', async () => {
+		github.commit(UP, v1, 'First');
+		vi.stubEnv('GALLERY_COMMIT', 'abcdef1');
+		const status = await updateStatus(true);
+		expect(status?.state).toBe('error');
+	});
+
+	test('isn’t offered for a build from a checkout', async () => {
+		expect(updatesOffered()).toBe(false);
+		expect(await updateStatus()).toBeNull();
 	});
 });
 

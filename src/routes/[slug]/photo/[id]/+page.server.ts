@@ -1,12 +1,14 @@
 import { error, redirect } from '@sveltejs/kit';
 import { getAlbumBySlug, isIndexable } from '#lib/server/albums.js';
 import { albumAccess } from '#lib/server/access.js';
+import { shareWithVisitors } from '#lib/server/cdn.js';
 import { albumTags, getPhoto, orderedPhotoIds, photoItems } from '#lib/server/photos.js';
 import { albumPageTheme } from '#lib/server/themes.js';
 import { parseView } from '#lib/server/view.js';
 import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params, url, cookies, locals, setHeaders }) => {
+export const load: PageServerLoad = async (event) => {
+	const { params, url, cookies, locals, setHeaders } = event;
 	const album = await getAlbumBySlug(params.slug);
 	if (!album) error(404, 'Gallery not found');
 
@@ -19,6 +21,7 @@ export const load: PageServerLoad = async ({ params, url, cookies, locals, setHe
 
 	const indexable = isIndexable(album);
 	if (!indexable) setHeaders({ 'x-robots-tag': 'noindex' });
+	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
 
 	const view = parseView(url, album, await albumTags(album.id));
 	let ids = await orderedPhotoIds(album.id, view);

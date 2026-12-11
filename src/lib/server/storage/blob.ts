@@ -7,25 +7,17 @@
 import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
-import {
-	BlobNotFoundError,
-	copy,
-	del,
-	get,
-	head,
-	issueSignedToken,
-	list,
-	presignUrl,
-	put,
-	type IssuedSignedToken
-} from '@vercel/blob';
+import type { IssuedSignedToken } from '@vercel/blob';
 import { requestedRange } from '../files.js';
 import type { ObjectInfo, Storage, StorageConfig } from './types.js';
-import { signedUrlWindow } from './window.js';
+import { signedUrlCache, signedUrlWindow } from './window.js';
 
 type BlobConfig = Extract<StorageConfig, { kind: 'blob' }>;
 
 const ACCESS = 'private' as const;
+
+/** The SDK, loaded when the store is first used, so other storage (and cold starts) skip it. */
+const sdk = () => import('@vercel/blob');
 
 /** Large files go up in parts. */
 const MULTIPART_OVER = 64 * 1024 * 1024;
@@ -34,11 +26,9 @@ export function blobToken(config: BlobConfig): string | undefined {
 	return config.token || process.env.BLOB_READ_WRITE_TOKEN || undefined;
 }
 
+/** BlobNotFoundError, or a 404 from the API. */
 function isNotFound(error: unknown) {
-	return (
-		error instanceof BlobNotFoundError ||
-		(error instanceof Error && /not found|does not exist/i.test(error.message))
-	);
+	return error instanceof Error && /not found|does not exist/i.test(error.message);
 }
 
 export function blobStorage(config: BlobConfig): Storage {
@@ -50,18 +40,20 @@ export function blobStorage(config: BlobConfig): Storage {
 	async function readToken(): Promise<IssuedSignedToken> {
 		const current = signing && (await signing.catch(() => undefined));
 		if (current && current.validUntil - Date.now() > 24 * 60 * 60 * 1000) return current;
-		signing = issueSignedToken({
-			...auth,
-			pathname: '*',
-			operations: ['get'],
-			validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 - 60_000
-		});
+		signing = sdk().then(({ issueSignedToken }) =>
+			issueSignedToken({
+				...auth,
+				pathname: '*',
+				operations: ['get'],
+				validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 - 60_000
+			})
+		);
 		return signing;
 	}
 
 	async function stat(key: string): Promise<ObjectInfo | null> {
 		try {
-			const info = await head(key, auth);
+			const info = await (await sdk()).head(key, auth);
 			return { size: info.size, modified: new Date(info.uploadedAt) };
 		} catch (error) {
 			if (isNotFound(error)) return null;
@@ -71,7 +63,7 @@ export function blobStorage(config: BlobConfig): Storage {
 
 	async function open(key: string, headers: Record<string, string> = {}) {
 		try {
-			const result = await get(key, { ...auth, access: ACCESS, headers });
+			const result = await (await sdk()).get(key, { ...auth, access: ACCESS, headers });
 			return result && result.statusCode === 200 ? result : null;
 		} catch (error) {
 			if (isNotFound(error)) return null;
@@ -79,8 +71,26 @@ export function blobStorage(config: BlobConfig): Storage {
 		}
 	}
 
+	const signed = signedUrlCache();
+
+	function signedGet(key: string, window = signedUrlWindow()) {
+		return signed(key, window.datetime, async () => {
+			const { presignedUrl } = await (
+				await sdk()
+			).presignUrl(await readToken(), {
+				operation: 'get',
+				pathname: key,
+				access: ACCESS,
+				validUntil: window.until
+			});
+			return presignedUrl;
+		});
+	}
+
 	return {
 		kind: 'blob',
+
+		url: (key) => signedGet(key),
 		local: false,
 
 		async put(key, body, { contentType }) {
@@ -93,11 +103,13 @@ export function blobStorage(config: BlobConfig): Storage {
 				cacheControlMaxAge: 60 * 60 * 24 * 365
 			};
 			if (Buffer.isBuffer(body)) {
-				await put(key, body, options);
+				await (await sdk()).put(key, body, options);
 				return;
 			}
 			const { size } = await fs.promises.stat(body.file);
-			await put(key, fs.createReadStream(body.file), {
+			await (
+				await sdk()
+			).put(key, fs.createReadStream(body.file), {
 				...options,
 				multipart: size > MULTIPART_OVER
 			});
@@ -119,11 +131,14 @@ export function blobStorage(config: BlobConfig): Storage {
 		stat,
 
 		async delete(keys) {
-			for (let i = 0; i < keys.length; i += 100) await del(keys.slice(i, i + 100), auth);
+			for (let i = 0; i < keys.length; i += 100)
+				await (await sdk()).del(keys.slice(i, i + 100), auth);
 		},
 
 		async copy(from, to) {
-			await copy(from, to, {
+			await (
+				await sdk()
+			).copy(from, to, {
 				...auth,
 				access: ACCESS,
 				addRandomSuffix: false,
@@ -134,7 +149,7 @@ export function blobStorage(config: BlobConfig): Storage {
 		async *list(prefix) {
 			let cursor: string | undefined;
 			do {
-				const page = await list({ ...auth, prefix, cursor, limit: 1000 });
+				const page = await (await sdk()).list({ ...auth, prefix, cursor, limit: 1000 });
 				for (const blob of page.blobs) {
 					yield { key: blob.pathname, size: blob.size, modified: new Date(blob.uploadedAt) };
 				}
@@ -168,12 +183,7 @@ export function blobStorage(config: BlobConfig): Storage {
 				return new Response(result.stream, { status: range ? 206 : 200, headers });
 			}
 			const window = signedUrlWindow();
-			const { presignedUrl } = await presignUrl(await readToken(), {
-				operation: 'get',
-				pathname: key,
-				access: ACCESS,
-				validUntil: window.until
-			});
+			const presignedUrl = await signedGet(key, window);
 			return new Response(null, {
 				status: 302,
 				headers: {

@@ -70,6 +70,16 @@ Pick whichever suits you. They all run the same app.
 On Vercel there’s no ffmpeg, so videos play as uploaded, and maintenance tasks move along while
 their page is open. Everything else is the same.
 
+It’s built to fit Vercel’s free plan. Public pages are kept by Vercel’s CDN until you change
+something, and photos load straight from storage, so a visit costs one small function call. Two
+things to know:
+
+- Vercel Blob’s free allowance is 1 GB, and each photo is stored as about five files. For more
+  than a few hundred photos, use a [Cloudflare R2](https://developers.cloudflare.com/r2/) bucket
+  (10 GB free, no charge for downloads) under **Settings → Storage**.
+- Whole-album ZIP downloads pass through the app, so they count towards Vercel’s data transfer.
+  Single photos don’t.
+
 ### Railway (one click, usage-based)
 
 1. Click **Deploy on Railway** above, sign in and choose **Deploy**.
@@ -124,6 +134,7 @@ out? Start the app with `RESET_ADMIN_PASSWORD` set, sign in, then remove it.
 ## Updating
 
 - **Docker**: `docker compose pull && docker compose up -d` (or pull and recreate the container).
+  The admin says when a new image is out, under **Settings → Updates**.
 - **Railway**: redeploy the service.
 - **Vercel**: the Deploy button makes a copy rather than a fork, so open **Settings → Updates** in
   the admin and choose **Update Now**. The first time, it asks for a GitHub token that can write to
@@ -204,7 +215,7 @@ the database and every original as one ZIP.
 
 ## Local development
 
-Node 22.17+ and [Bun](https://bun.sh). Without `DATABASE_URL`, an embedded Postgres is used, so
+Node 22+ and [Bun](https://bun.sh). Without `DATABASE_URL`, an embedded Postgres is used, so
 nothing else is needed.
 
 ```sh
@@ -241,12 +252,6 @@ Drizzle, sharp for images and PDFKit for invoices. [AGENTS.md](AGENTS.md) explai
 > Point both sites at the same photos (on the old one, **Settings → Storage**, choose the new
 > bucket or Blob store, then **Copy and Switch**), make a backup under **Settings → Backups**, and
 > on the new site choose **Restore a Backup** in the setup wizard. Then move your domain.
-
-#### I ran the earlier SQLite version. Will my data come across?
-
-> Yes. The first time this version starts with an empty database and finds `/data/gallery.db`, it
-> imports everything (albums, photos, jobs, invoices, settings, passkeys) and leaves the file as it
-> was.
 
 #### Are private galleries hidden from search engines?
 
