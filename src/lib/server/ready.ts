@@ -3,13 +3,16 @@
  * migrates it (a backup is taken first if that changes existing data), and loads the
  * configuration (snapshot.ts). The handle hook awaits it before every request.
  */
-import { version } from '$app/env';
+import { dev, version } from '$app/env';
 import './backups.js';
 import { writeBackup } from './backups.js';
 import { ensureDirs } from './config.js';
 import { openDatabase, run } from './db.js';
 import { prepareAccount } from './account.js';
+import { notify } from './discord.js';
 import { background, serverless } from './runtime.js';
+import { deployedFrom, imageCommit } from './updates.js';
+import { getSettings } from './settings.js';
 import { loadSnapshot, setting } from './snapshot.js';
 
 let starting: Promise<void> | undefined;
@@ -31,8 +34,8 @@ async function start() {
 }
 
 /**
- * Saves a backup the first time a new version of the app starts (after every deploy). Only one
- * instance does it, whichever records the new version first.
+ * Saves a backup the first time a new version of the app starts (after every deploy), then says
+ * the site is back up. Only one instance does it, whichever records the new version first.
  */
 async function recordVersion() {
 	const stored = setting('app-version');
@@ -56,4 +59,19 @@ async function recordVersion() {
 		else await backup;
 	}
 	await loadSnapshot();
+	// The database is migrated and the configuration loaded, so requests are being answered.
+	if (changes && stored && !dev) background(announceUpdate());
+}
+
+async function announceUpdate() {
+	// Only a published image or a GitHub deployment has an Updates page.
+	const source = deployedFrom();
+	const commit = imageCommit() ?? source?.sha;
+	await notify('update', {
+		title: 'Back online after an update',
+		description: commit
+			? `**${getSettings().siteTitle}** is running version ${commit.slice(0, 7)}.`
+			: `**${getSettings().siteTitle}** is running the new version.`,
+		url: imageCommit() || source ? '/admin/settings/updates' : '/admin'
+	});
 }

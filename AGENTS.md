@@ -548,7 +548,9 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   - Notifications go through `notify(kind, …)` in `discord.ts`, which sends to the Discord webhook
     and to push devices (`push.ts`) when that kind is on (`notificationOn()`). The kinds are in
     `src/lib/notifications.ts`, each switched on or off under Settings → Notifications
-    (`SiteSettings.notifications`); a new kind of notification goes there. Single-photo downloads
+    (`SiteSettings.notifications`); a new kind of notification goes there. A path as the `url` opens
+    on the site from push and is left off Discord. `update` is sent once a new app version has
+    started (`recordVersion` in `ready.ts`). Single-photo downloads
     are batched per album for 60s.
 - **Push notifications and the Home Screen app.** The admin area links a web app manifest
   (`/site/manifest.webmanifest`) and registers `src/service-worker.ts` itself

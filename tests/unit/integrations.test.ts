@@ -35,6 +35,7 @@ import {
 	updateSettings
 } from '#lib/server/settings.js';
 import { saveSetting } from '#lib/server/snapshot.js';
+import { notify } from '#lib/server/discord.js';
 import {
 	encryptPayload,
 	generateVapidJwk,
@@ -309,6 +310,31 @@ describe('settings', () => {
 		expect(notificationOn('enquiry')).toBe(false);
 		await updateSettings({ features: { ...getSettings().features, enquiries: true } });
 		expect(notificationOn('enquiry')).toBe(true);
+	});
+
+	test('a notification that’s switched off isn’t sent', async () => {
+		const sent: string[] = [];
+		const realFetch = globalThis.fetch;
+		globalThis.fetch = (async (_url: string, init: RequestInit) => {
+			sent.push(String(init.body));
+			return new Response(null, { status: 204 });
+		}) as typeof fetch;
+		try {
+			await updateSettings({
+				discordWebhook: 'https://discord.com/api/webhooks/1/x',
+				notifications: { ...getSettings().notifications, update: true }
+			});
+			await notify('update', { title: 'Back online', url: '/admin' });
+			expect(sent).toHaveLength(1);
+			// Discord only takes a full address.
+			expect(JSON.parse(sent[0]).embeds[0].url).toBeUndefined();
+			await updateSettings({ notifications: { ...getSettings().notifications, update: false } });
+			await notify('update', { title: 'Back online' });
+			expect(sent).toHaveLength(1);
+		} finally {
+			globalThis.fetch = realFetch;
+			await updateSettings({ discordWebhook: '' });
+		}
 	});
 
 	test('unknown stored keys are dropped', async () => {
