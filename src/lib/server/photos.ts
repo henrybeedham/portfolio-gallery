@@ -16,7 +16,7 @@ import {
 import { splitJpeg, withMetadata } from './jpeg.js';
 import { detectVideo, prepareVideo, probeVideo } from './video.js';
 import { queuePlaceholder } from './placeholders.js';
-import { keys, storage } from './storage/index.js';
+import { keys, storage, withImageUrls } from './storage/index.js';
 import { queuePreview } from './video-preview.js';
 import { seededShuffle } from '#lib/sort.js';
 import type { AdminPhoto, PhotoItem, SortOrder, Tag } from '#lib/types.js';
@@ -140,7 +140,10 @@ function photoItem(row: PhotoRow & { album_title?: string }): PhotoItem {
 	return item;
 }
 
-/** Loads photos by id, preserving the order of `ids`. */
+/**
+ * Loads photos by id, preserving the order of `ids`, for pages that show them (with their storage
+ * URLs, `withImageUrls`): only call it for photos the visitor may see.
+ */
 export async function photoItems(ids: number[]): Promise<PhotoItem[]> {
 	if (!ids.length) return [];
 	const rows = await all<PhotoRow & { album_title: string }>(
@@ -149,10 +152,12 @@ export async function photoItems(ids: number[]): Promise<PhotoItem[]> {
 		...ids
 	);
 	const byId = new Map(rows.map((row) => [row.id, row]));
-	return ids
-		.map((id) => byId.get(id))
-		.filter((row) => !!row)
-		.map(toItem);
+	return withImageUrls(
+		ids
+			.map((id) => byId.get(id))
+			.filter((row) => !!row)
+			.map(toItem)
+	);
 }
 
 export async function adminPhotos(albumId: number): Promise<AdminPhoto[]> {

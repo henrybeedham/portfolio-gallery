@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { adminHint } from '#lib/admin-hint.svelte.js';
 	import { onMount } from 'svelte';
 	import { afterNavigate, goto } from '$app/navigation';
 	import { sendBeacon, visitDetails } from '#lib/beacon.js';
@@ -20,6 +21,8 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data, form }: PageProps = $props();
+	// From the server, or the sign-in hint when the page came from a CDN (admin-hint.svelte.ts).
+	const isAdmin = $derived(data.isAdmin || adminHint.value);
 
 	const settings = $derived(data.settings);
 	const heroLines = $derived(settings.heroTitle.split('\n').filter((line) => line.trim()));
@@ -63,7 +66,7 @@
 
 	// Portfolio traffic: counted once the homepage is shown, with where the visit came from.
 	afterNavigate(({ from, to }) => {
-		if (data.isAdmin || from?.url.pathname === to?.url.pathname) return;
+		if (isAdmin || from?.url.pathname === to?.url.pathname) return;
 		sendBeacon('/site/view', visitDetails(from?.url));
 	});
 
@@ -94,7 +97,7 @@
 	{/if}
 </svelte:head>
 
-<SiteHeader title={settings.siteTitle} mode="overlay" isAdmin={data.isAdmin} />
+<SiteHeader title={settings.siteTitle} mode="overlay" {isAdmin} />
 
 <main>
 	<section
@@ -282,7 +285,7 @@
 	</section>
 </main>
 
-<SiteFooter copyright={settings.copyright} title={settings.siteTitle} isAdmin={data.isAdmin} />
+<SiteFooter copyright={settings.copyright} title={settings.siteTitle} {isAdmin} />
 
 {#if lightboxIndex >= 0}
 	<Lightbox

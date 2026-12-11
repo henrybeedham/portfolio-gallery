@@ -4,18 +4,18 @@
  * its pages. PNGs are rendered from the same SVG with sharp and kept in memory; the version in the
  * URL (`iconUrl` in themes.ts) changes when the colours, the font or the initials do.
  */
-import * as fontkit from 'fontkit';
-import sharp from 'sharp';
+import type * as Fontkit from 'fontkit';
 import { getSettings } from './settings.js';
 import { DEFAULT_HEADING_FONT, defaultFontForPdf, fontForPdf, fontsStamp } from './fonts.js';
+import { loadSharp } from './images.js';
 import { appearanceVersion, type Theme } from './themes.js';
 import type { Scheme, Variant } from '#lib/types.js';
 import { siteInitials } from '#lib/utils.js';
 
 /** The heading font as fontkit can read it (not WOFF2), or the default when an upload is only WOFF2. */
-const fonts = new Map<string, fontkit.Font>();
+const fonts = new Map<string, Fontkit.Font>();
 
-async function headingFont(): Promise<{ id: string; font: fontkit.Font }> {
+async function headingFont(): Promise<{ id: string; font: Fontkit.Font }> {
 	// Uploaded fonts can be replaced under the same id, so the stamp is part of the key.
 	const id = `${getSettings().headingFont}:${fontsStamp()}`;
 	let font = fonts.get(id);
@@ -24,7 +24,8 @@ async function headingFont(): Promise<{ id: string; font: fontkit.Font }> {
 		const data =
 			(await fontForPdf(getSettings().headingFont, 400, DEFAULT_HEADING_FONT)) ??
 			(await defaultFontForPdf('heading', 400));
-		font = fontkit.create(data) as fontkit.Font;
+		const fontkit = await import('fontkit');
+		font = fontkit.create(data) as Fontkit.Font;
 		fonts.set(id, font);
 	}
 	return { id, font };
@@ -121,6 +122,7 @@ export async function iconPng(theme: Theme, variant: Variant, size: number): Pro
 	if (!png) {
 		// Old versions of a theme are never asked for again once pages reload, so start afresh.
 		if (pngs.size > 60) pngs.clear();
+		const sharp = await loadSharp();
 		png = sharp(Buffer.from(await iconSvg(theme, variant, false)), { density: (72 * size) / 64 })
 			.resize(size, size)
 			.flatten({ background: theme.colors[variant].bg ?? '#ffffff' })

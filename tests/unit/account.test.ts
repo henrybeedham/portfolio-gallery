@@ -68,7 +68,7 @@ describe('secrets', () => {
 		expect(JSON.stringify(vapidJwk())).toBe(vapid);
 	});
 
-	test('a backup without an account or secrets (from the SQLite version) keeps them', async () => {
+	test('a backup without an account or secrets keeps them', async () => {
 		const before = setting('admin');
 		const secrets = setting('secrets');
 		const data = decodeExport(encodeExport(await exportData()));

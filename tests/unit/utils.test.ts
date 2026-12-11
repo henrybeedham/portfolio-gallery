@@ -15,6 +15,7 @@ import {
 	jobEndFromHours,
 	jobHours,
 	matchesSearch,
+	mediaPath,
 	mediaUrl,
 	paragraphs,
 	plural,
@@ -79,6 +80,14 @@ describe('thumbnails', () => {
 
 	test('mediaUrl carries the version for cache busting', () => {
 		expect(mediaUrl({ key: 'abc', v: 3, w: 1, h: 1 }, 'original')).toBe('/media/abc/original?v=3');
+	});
+
+	test('mediaUrl prefers a signed storage URL; mediaPath is always the app’s', () => {
+		const image = { key: 'abc', v: 3, w: 1, h: 1, src: { thumb: 'https://bucket.example/t' } };
+		expect(mediaUrl(image, 'thumb')).toBe('https://bucket.example/t');
+		expect(mediaUrl(image, 'small')).toBe('/media/abc/small?v=3');
+		expect(mediaUrl(image, 'original')).toBe('/media/abc/original?v=3');
+		expect(mediaPath(image, 'thumb')).toBe('/media/abc/thumb?v=3');
 	});
 });
 

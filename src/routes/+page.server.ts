@@ -4,45 +4,53 @@ import { renderMarkdown } from '#lib/server/markdown.js';
 import { createEnquiry, parseEnquiry } from '#lib/server/enquiries.js';
 import { orderedPhotoIds, photoItems, randomSeed } from '#lib/server/photos.js';
 import { clientIp, rateLimit } from '#lib/server/ratelimit.js';
+import { shareWithVisitors } from '#lib/server/cdn.js';
 import { getSettings } from '#lib/server/settings.js';
-import { fail } from '@sveltejs/kit';
+import { fail, type Cookies } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 const FEATURED_LIMIT = 24;
 
-export const load: PageServerLoad = async ({ cookies, locals }) => {
-	const album = await getFeaturedAlbum();
-	let featured = null;
-
-	if (album) {
-		const locked = !locals.isAdmin && !!album.passwordHash && !isAlbumUnlocked(cookies, album);
-		const view = {
-			sort: album.sortOrder,
-			tag: null,
-			seed: album.sortOrder === 'random' ? randomSeed() : null
-		};
-		const ids = await orderedPhotoIds(album.id, view);
-		const coverId = await effectiveCoverId(album.id);
-		featured = {
-			slug: album.slug,
-			title: album.title,
-			descriptionHtml: renderMarkdown(album.description),
-			layout: album.layout,
-			sortOrder: album.sortOrder,
-			// Don't reveal how many photos a locked album holds.
-			total: locked ? 0 : ids.length,
-			locked,
-			view,
-			photos: locked ? [] : await photoItems(ids.slice(0, FEATURED_LIMIT)),
-			cover: locked && coverId ? ((await photoItems([coverId]))[0] ?? null) : null
-		};
-	}
-
-	return {
-		featured,
-		albums: await listHomeAlbums()
-	};
+export const load: PageServerLoad = async (event) => {
+	const { cookies, locals } = event;
+	// The listing doesn't depend on the featured album, so the two are fetched side by side.
+	const [featured, albums] = await Promise.all([
+		featuredAlbum(cookies, locals.isAdmin),
+		listHomeAlbums()
+	]);
+	// The same for every visitor, unless a password-protected album is featured (it can be unlocked).
+	if (!featured?.passwordProtected) shareWithVisitors(event);
+	return { featured, albums };
 };
+
+async function featuredAlbum(cookies: Cookies, isAdmin: boolean) {
+	const album = await getFeaturedAlbum();
+	if (!album) return null;
+	const locked = !isAdmin && !!album.passwordHash && !isAlbumUnlocked(cookies, album);
+	const view = {
+		sort: album.sortOrder,
+		tag: null,
+		seed: album.sortOrder === 'random' ? randomSeed() : null
+	};
+	const [ids, coverId] = await Promise.all([
+		orderedPhotoIds(album.id, view),
+		locked ? effectiveCoverId(album.id) : null
+	]);
+	return {
+		slug: album.slug,
+		title: album.title,
+		descriptionHtml: renderMarkdown(album.description),
+		layout: album.layout,
+		sortOrder: album.sortOrder,
+		// Don't reveal how many photos a locked album holds.
+		total: locked ? 0 : ids.length,
+		locked,
+		view,
+		photos: locked ? [] : await photoItems(ids.slice(0, FEATURED_LIMIT)),
+		cover: locked && coverId ? ((await photoItems([coverId]))[0] ?? null) : null,
+		passwordProtected: !!album.passwordHash
+	};
+}
 
 export const actions: Actions = {
 	enquire: async (event) => {

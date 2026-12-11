@@ -1,6 +1,7 @@
 import { all, get, run, transaction, insert } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import { getSettings } from './settings.js';
+import { withImageUrls } from './storage/index.js';
 import type { AlbumCardData, ImageRef, Layout, Scheme, SortOrder } from '#lib/types.js';
 import { isExpired } from '#lib/utils.js';
 
@@ -89,10 +90,7 @@ function mapAlbum(row: AlbumRow): Album {
 
 const RESERVED_SLUGS = new Set([
 	'admin',
-	// Used for redirects from the previous gallery's /album/<slug> links.
-	'album',
 	'api',
-	'galleries',
 	'media',
 	'site',
 	'healthz',
@@ -298,14 +296,16 @@ function sortByDate(a: ListingRow, b: ListingRow) {
 export async function listHomeAlbums(): Promise<AlbumCardData[]> {
 	const featuredId = getSettings().featuredAlbumId;
 	const rows = await all<ListingRow>(`${LISTING_SQL} WHERE a.is_public = 1 AND a.show_on_home = 1`);
-	return (
-		rows
-			.filter((row) => !isExpired(row.expires_at) && row.id !== featuredId)
-			.sort(sortByDate)
-			.map(toCard)
-			// Don't reveal how many photos a password-protected album holds.
-			.map((card) => (card.locked ? { ...card, count: null } : card))
-	);
+	const cards = rows
+		.filter((row) => !isExpired(row.expires_at) && row.id !== featuredId)
+		.sort(sortByDate)
+		.map(toCard)
+		// Don't reveal how many photos a password-protected album holds.
+		.map((card) => (card.locked ? { ...card, count: null } : card));
+	// Covers show even on locked albums (as the media route allows).
+	const covers = await withImageUrls(cards.flatMap((card) => (card.cover ? [card.cover] : [])));
+	let next = 0;
+	return cards.map((card) => (card.cover ? { ...card, cover: covers[next++] } : card));
 }
 
 /** The album chosen under Settings → Homepage, if it's public and hasn't expired. */

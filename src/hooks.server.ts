@@ -2,12 +2,13 @@ import crypto from 'node:crypto';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { announceSetupCode, isSetUp } from '#lib/server/account.js';
 import { isAdminSession } from '#lib/server/auth.js';
+import { purgeAfterChange } from '#lib/server/cdn.js';
 import { recordError } from '#lib/server/errors.js';
 import { disabledFeatureFor } from '#lib/server/features.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { ready } from '#lib/server/ready.js';
-import { background, serverless, setWaitUntil } from '#lib/server/runtime.js';
+import { background, serverless } from '#lib/server/runtime.js';
 import { openBeforeSetup } from '#lib/server/setup.js';
 import { refreshIfStale } from '#lib/server/snapshot.js';
 import { storageCsp } from '#lib/server/storage/index.js';
@@ -83,14 +84,28 @@ function allowStorage(response: Response, admin: boolean) {
 	);
 }
 
-/** Admin pages that moved under Settings; bookmarks to their old addresses still land there. */
-const MOVED = /^\/admin\/(appearance|storage|backups|updates)(\/.*)?$/;
+/**
+ * Fonts and icons are the same for everyone and versioned in their URLs, so a CDN in front of the
+ * app (Vercel's, Cloudflare…) may keep them too, and answer for the app. `public, max-age` alone
+ * only reaches browsers on some CDNs, Vercel's among them.
+ */
+function shareWithCdn(path: string, response: Response) {
+	if (!path.startsWith('/site/fonts/') && !path.startsWith('/site/icon/')) return;
+	const cacheControl = response.headers.get('cache-control') ?? '';
+	if (/\bpublic\b/.test(cacheControl) && !response.headers.has('cdn-cache-control')) {
+		response.headers.set('cdn-cache-control', cacheControl);
+	}
+}
 
 const COMPRESSIBLE = /^(?:text\/html|application\/json)\b/;
 
-/** Gzips pages and JSON. Static assets are precompressed at build time; images and ZIPs don't shrink. */
+/**
+ * Gzips pages and JSON. Static assets are precompressed at build time; images and ZIPs don't shrink.
+ * Vercel's CDN compresses responses itself (with Brotli, too), so there it's left to that.
+ */
 function gzip(request: Request, response: Response) {
 	if (
+		process.env.VERCEL ||
 		!response.body ||
 		response.headers.has('content-encoding') ||
 		!COMPRESSIBLE.test(response.headers.get('content-type') ?? '') ||
@@ -107,12 +122,6 @@ function gzip(request: Request, response: Response) {
 		statusText: response.statusText,
 		headers
 	});
-}
-
-if (process.env.VERCEL) {
-	// Lets background work (placeholders, the backup after a deploy) finish after the response.
-	const { waitUntil } = await import('@vercel/functions');
-	setWaitUntil(waitUntil);
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -164,12 +173,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	const moved = event.request.method === 'GET' && MOVED.exec(event.url.pathname);
-	if (moved) {
-		const to = `/admin/settings/${moved[1]}${moved[2] ?? ''}${event.url.search}`;
-		return new Response(null, { status: 308, headers: { location: to } });
-	}
-
 	// A feature turned off under Settings → Features has no endpoints. Its admin pages answer with
 	// the themed 404 from their layout (requireFeature), so those are let through to it.
 	if (disabledFeatureFor(event.url.pathname)) {
@@ -187,6 +190,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
 
 	allowStorage(response, event.locals.isAdmin);
+	shareWithCdn(event.url.pathname, response);
+	purgeAfterChange(event.request, event.url.pathname, response.status);
 	response.headers.set('x-frame-options', 'SAMEORIGIN');
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');

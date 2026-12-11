@@ -10,7 +10,7 @@ export const GET: RequestHandler = async ({ params, request, locals }) => {
 	const key = backupKey(params.name);
 	if (!key || !(await storage().stat(key))) error(404, 'Backup not found');
 	const response = await storage().serve(request, key, {
-		type: params.name.endsWith('.db') ? 'application/vnd.sqlite3' : 'application/gzip',
+		type: 'application/gzip',
 		cacheControl: 'private, no-store',
 		disposition: contentDisposition(params.name)
 	});

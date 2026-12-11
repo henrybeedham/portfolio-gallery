@@ -4,14 +4,24 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
-import sharp from 'sharp';
-import exifr from 'exifr';
+import type { Sharp } from 'sharp';
 import { paths } from './config.js';
 import { serverless } from './runtime.js';
 import { keys, photoKeys, storage, type Variant } from './storage/index.js';
 import { thumbnailSize, type Thumbnail } from '#lib/utils.js';
 
-sharp.cache(false);
+let sharpLoading: Promise<typeof import('sharp').default> | undefined;
+
+/**
+ * sharp, loaded the first time an image is processed. Its native library is slow to load, and most
+ * requests (pages, and on serverless hosting each cold start) never need it.
+ */
+export function loadSharp() {
+	return (sharpLoading ??= import('sharp').then(({ default: sharp }) => {
+		sharp.cache(false);
+		return sharp;
+	}));
+}
 
 const SUPPORTED_TYPES: Record<string, string> = {
 	'image/jpeg': 'jpg',
@@ -50,7 +60,7 @@ export async function detectType(
 	file: string | Buffer
 ): Promise<{ mime: string; ext: string } | null> {
 	try {
-		const meta = await sharp(file, { failOn: 'none' }).metadata();
+		const meta = await (await loadSharp())(file, { failOn: 'none' }).metadata();
 		const mime = meta.format ? FORMAT_TYPES[meta.format] : undefined;
 		return mime ? { mime, ext: SUPPORTED_TYPES[mime] } : null;
 	} catch {
@@ -86,7 +96,7 @@ class Limiter {
 export const processing = new Limiter(Math.max(1, Math.min(4, os.availableParallelism() - 1)));
 
 export async function orientedSize(source: string | Buffer) {
-	const meta = await sharp(source, { failOn: 'none' }).metadata();
+	const meta = await (await loadSharp())(source, { failOn: 'none' }).metadata();
 	const swap = (meta.orientation ?? 1) >= 5;
 	const width = (swap ? meta.height : meta.width) ?? 0;
 	const height = (swap ? meta.width : meta.height) ?? 0;
@@ -97,7 +107,7 @@ export async function orientedSize(source: string | Buffer) {
  * The smaller thumbnails are only ever looked at small, so they're compressed harder (and more
  * slowly, which costs little at these sizes) than the 720px one.
  */
-function encodeThumbnail(image: ReturnType<typeof sharp>, variant: Thumbnail) {
+function encodeThumbnail(image: Sharp, variant: Thumbnail) {
 	return variant === 'thumb'
 		? image.webp({ quality: 80, effort: 4 })
 		: image.webp({ quality: 74, effort: 6 });
@@ -108,7 +118,9 @@ const PLACEHOLDER_SIZE = 16;
 
 /** A tiny WebP of a thumbnail, as a data URL, shown while the thumbnail loads (placeholders.ts). */
 export async function placeholderFrom(thumbnail: Buffer): Promise<string> {
-	const buffer = await sharp(thumbnail, { failOn: 'none' })
+	const buffer = await (
+		await loadSharp()
+	)(thumbnail, { failOn: 'none' })
 		.resize(PLACEHOLDER_SIZE, PLACEHOLDER_SIZE, { fit: 'inside' })
 		.webp({ quality: 40 })
 		.toBuffer();
@@ -124,7 +136,7 @@ export async function generateVariants(source: string | Buffer, key: string) {
 		const { width, height } = await orientedSize(source);
 		if (!width || !height) throw new Error('Could not read image dimensions');
 
-		const base = sharp(source, { failOn: 'none' }).autoOrient();
+		const base = (await loadSharp())(source, { failOn: 'none' }).autoOrient();
 		const thumbnails = await Promise.all(
 			(['thumb', ...SMALL_THUMBNAILS] as const).map(async (variant) => {
 				const size = thumbnailSize(width, height, variant);
@@ -180,7 +192,7 @@ async function makeSmallThumbnails(key: string, width: number, height: number) {
 	if (!source) return false;
 	try {
 		await processing.run(async () => {
-			const base = sharp(source, { failOn: 'none' });
+			const base = (await loadSharp())(source, { failOn: 'none' });
 			await Promise.all(
 				missing.map(async (variant) => {
 					const size = thumbnailSize(width, height, variant);
@@ -326,7 +338,9 @@ async function metadataBytes(source: string | Buffer): Promise<Buffer> {
 export async function extractMetadata(source: string | Buffer): Promise<PhotoMetadata> {
 	let exif: Record<string, unknown> | undefined;
 	try {
-		exif = await exifr.parse(await metadataBytes(source), {
+		exif = await (
+			await import('exifr')
+		).default.parse(await metadataBytes(source), {
 			tiff: true,
 			exif: true,
 			gps: false,
@@ -356,18 +370,6 @@ export async function extractMetadata(source: string | Buffer): Promise<PhotoMet
 
 export async function removePhotoFiles(key: string, ext: string) {
 	await storage().delete(photoKeys(key, ext));
-}
-
-/** Moves a file, falling back to copy + delete across devices. */
-export async function moveFile(from: string, to: string) {
-	await fsp.mkdir(path.dirname(to), { recursive: true });
-	try {
-		await fsp.rename(from, to);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error;
-		await fsp.copyFile(from, to);
-		await fsp.rm(from, { force: true });
-	}
 }
 
 /** Where files being worked on are kept for a moment: DATA_DIR/tmp, or the system's on serverless. */
@@ -405,7 +407,7 @@ export async function withLocalFile<T>(
 /* ---------------------------------------------------------------- hero image */
 
 export async function saveHeroImage(source: string) {
-	const base = sharp(source, { failOn: 'none' }).autoOrient();
+	const base = (await loadSharp())(source, { failOn: 'none' }).autoOrient();
 	const [large, small] = await Promise.all([
 		base
 			.clone()

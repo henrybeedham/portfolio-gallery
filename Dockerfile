@@ -33,6 +33,11 @@ COPY --from=build /app/build ./build
 COPY package.json server.js ./
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/gallery-entrypoint
 
+# The commit the published image is built from (docker.yml), so Settings → Updates can say when a
+# newer one is out. Builds from a checkout leave it empty, and aren't checked.
+ARG GALLERY_COMMIT=""
+ENV GALLERY_COMMIT=$GALLERY_COMMIT
+
 RUN mkdir -p /data/import && chown -R node:node /data
 VOLUME ["/data"]
 EXPOSE 3000
@@ -43,4 +48,4 @@ ENTRYPOINT ["gallery-entrypoint"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 	CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-CMD ["node", "--disable-warning=ExperimentalWarning", "server.js"]
+CMD ["node", "server.js"]

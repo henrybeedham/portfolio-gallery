@@ -2,18 +2,14 @@
  * Database backups: listed, made by hand, downloaded, restored and deleted from the Backups page.
  * One is saved automatically before migrations change the database and after each update
  * (ready.ts). A backup is the database as portable data (data-export.ts), so it restores into any
- * Postgres the app runs on. Backups from the SQLite version of the app (`.db`) still restore,
- * through the importer.
+ * Postgres the app runs on.
  *
  * A full copy with the original photos and videos is only ever streamed as a download, never
  * stored, so it doesn't double the disk space.
  */
-import fsp from 'node:fs/promises';
 import { all } from './db.js';
 import { onBeforeMigrating } from './db.js';
 import { decodeExport, encodeExport, exportData, importData, isGzip } from './data-export.js';
-import { tempFile } from './images.js';
-import { importSqliteDatabase, isSqlite } from './legacy/import.js';
 import { hasSnapshot, loadSnapshot } from './snapshot.js';
 import { keys, storage } from './storage/index.js';
 import { photoZipFiles, zipResponse, type ZipFile } from './zip.js';
@@ -27,12 +23,10 @@ export interface Backup {
 	reason: BackupReason;
 	createdAt: string;
 	size: number;
-	/** From the SQLite version of the app. */
-	legacy: boolean;
 }
 
 export const BACKUP_NAME =
-	/^gallery-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)-(update|manual|restore|upload)\.(json\.gz|db)$/;
+	/^gallery-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)-(update|manual|restore|upload)\.json\.gz$/;
 
 /** Backups taken automatically (before an update or a restore); older ones are deleted. */
 const KEEP_AUTOMATIC = 10;
@@ -48,8 +42,7 @@ export async function listBackups(): Promise<Backup[]> {
 			name,
 			reason: match[2] as BackupReason,
 			createdAt,
-			size: object.size,
-			legacy: match[3] === 'db'
+			size: object.size
 		});
 	}
 	return found.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -60,8 +53,8 @@ export function backupKey(name: string): string | null {
 	return BACKUP_NAME.test(name) ? keys.backup(name) : null;
 }
 
-function newName(reason: BackupReason, ext = 'json.gz') {
-	return `gallery-${new Date().toISOString().replace(/[:.]/g, '-')}-${reason}.${ext}`;
+function newName(reason: BackupReason) {
+	return `gallery-${new Date().toISOString().replace(/[:.]/g, '-')}-${reason}.json.gz`;
 }
 
 /** Saves the database as it is now. Returns the backup's name. */
@@ -102,29 +95,15 @@ export async function deleteBackup(name: string): Promise<boolean> {
 }
 
 /**
- * Replaces the database with a backup's contents (a backup from this version, or a `.db` from the
- * SQLite version), after backing up the database as it is. Returns why it couldn't, if it couldn't.
+ * Replaces the database with a backup's contents, after backing up the database as it is. Returns
+ * why it couldn't, if it couldn't.
  */
 async function restoreData(data: Buffer): Promise<string | null> {
-	const head = data.subarray(0, 16);
+	if (!isGzip(data)) return 'That file isn’t a gallery backup.';
 	try {
-		if (isGzip(head)) {
-			const decoded = decodeExport(data);
-			await writeBackup('restore');
-			await importData(decoded);
-		} else if (isSqlite(head)) {
-			await writeBackup('restore');
-			// SQLite opens files, not buffers.
-			const file = tempFile('db');
-			try {
-				await fsp.writeFile(file, data);
-				await importSqliteDatabase(file);
-			} finally {
-				await fsp.rm(file, { force: true });
-			}
-		} else {
-			return 'That file isn’t a gallery backup.';
-		}
+		const decoded = decodeExport(data);
+		await writeBackup('restore');
+		await importData(decoded);
 	} catch (error) {
 		console.warn('[gallery] Restore failed:', error);
 		return (error as Error).message || 'That backup couldn’t be restored.';
@@ -143,14 +122,10 @@ export async function restoreBackup(name: string): Promise<string | null> {
 
 /** Keeps an uploaded backup file with the others, so it can be restored. Returns its name. */
 export async function saveUploadedBackup(data: Buffer): Promise<string> {
-	const head = data.subarray(0, 16);
-	const ext = isGzip(head) ? 'json.gz' : isSqlite(head) ? 'db' : null;
-	if (!ext) throw new Error('That file isn’t a gallery backup.');
-	if (ext === 'json.gz') decodeExport(data);
-	const name = newName('upload', ext);
-	await storage().put(keys.backup(name), data, {
-		contentType: ext === 'db' ? 'application/vnd.sqlite3' : 'application/gzip'
-	});
+	if (!isGzip(data)) throw new Error('That file isn’t a gallery backup.');
+	decodeExport(data);
+	const name = newName('upload');
+	await storage().put(keys.backup(name), data, { contentType: 'application/gzip' });
 	return name;
 }
 

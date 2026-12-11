@@ -50,10 +50,13 @@ describe('admin sign-in', () => {
 		const { cookies, jar } = fakeCookies();
 		expect(isAdminSession(cookies)).toBe(false);
 		createAdminSession({ cookies, url: httpsUrl });
-		expect(jar.size).toBe(1);
+		// The session, and the readable hint public pages use when they come from a CDN.
+		expect([...jar.keys()].sort()).toEqual(['gallery_admin', 'gallery_session']);
+		expect(jar.get('gallery_admin')).toBe('1');
 		expect(isAdminSession(cookies)).toBe(true);
 		destroyAdminSession({ cookies, url: httpsUrl });
 		expect(isAdminSession(cookies)).toBe(false);
+		expect(jar.has('gallery_admin')).toBe(false);
 	});
 
 	test('a forged or edited session is refused', () => {

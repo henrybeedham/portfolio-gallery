@@ -7,7 +7,6 @@
  * are kept in the database (`fonts`, `font_files`), so backups include them.
  */
 import crypto from 'node:crypto';
-import * as fontkit from 'fontkit';
 import { get, insert, run, transaction } from './db.js';
 import { configChanged, snapshot, type FontFileRow, type FontRow } from './snapshot.js';
 import type { FontCategory, FontSummary } from '#lib/types.js';
@@ -365,7 +364,7 @@ export async function addFontFile(name: string, data: Buffer): Promise<FontUploa
 
 	let parsed: FontInfo;
 	try {
-		const created = fontkit.create(data);
+		const created = (await import('fontkit')).create(data);
 		if ('fonts' in created) throw new Error('collection');
 		parsed = created as unknown as FontInfo;
 	} catch {

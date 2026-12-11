@@ -1,8 +1,7 @@
 /**
  * The whole database as portable data: every table's rows, which any Postgres the app runs on (or
- * the embedded one) can load. Backups are this, gzipped JSON, and so is the import of a database
- * from the SQLite version of the app (legacy/import.ts), so moving between hosts or databases is a
- * backup and a restore.
+ * the embedded one) can load. Backups are this, gzipped JSON, so moving between hosts or databases
+ * is a backup and a restore.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { all, MIGRATIONS, run, transaction } from './db.js';
@@ -29,8 +28,7 @@ export const TABLES = [
 	'passkeys',
 	'themes',
 	'fonts',
-	'font_files',
-	'legacy_import_map'
+	'font_files'
 ] as const;
 
 /** Tables whose `id` is generated, whose counters must carry on after the highest one loaded. */
@@ -64,7 +62,7 @@ export const LOCAL_SETTINGS = new Set([
 
 /**
  * Settings rows a restore takes from the backup when it has them, and otherwise keeps: the admin
- * account and the site's secrets (account.ts), which backups from the SQLite version lack.
+ * account and the site's secrets (account.ts).
  */
 const KEPT_IF_MISSING = new Set(['admin', 'secrets', 'setup-complete']);
 
@@ -242,7 +240,7 @@ export function decodeExport(file: Buffer): DataExport {
 	return parsed;
 }
 
-/** Whether a file is gzipped (a backup) rather than a SQLite database. */
+/** Whether a file is gzipped, as a backup is. */
 export function isGzip(head: Buffer) {
 	return head[0] === 0x1f && head[1] === 0x8b;
 }

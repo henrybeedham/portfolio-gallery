@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, test } from 'vitest';
 import {
 	listBackups,
@@ -27,33 +26,8 @@ import {
 	toPostgres,
 	transaction
 } from '#lib/server/db.js';
-import { importLegacyDatabaseIfPresent, importSqliteDatabase } from '#lib/server/legacy/import.js';
-import { BASELINE, BASELINE_VERSION } from '#lib/server/legacy/sqlite-schema.js';
 import { getSettings } from '#lib/server/settings.js';
 import { setting } from '#lib/server/snapshot.js';
-
-/** A SQLite database from the previous version of the app, at its baseline, with some data in it. */
-function legacyDatabase(file: string) {
-	fs.rmSync(file, { force: true });
-	const db = new DatabaseSync(file);
-	db.exec(BASELINE);
-	db.exec(`PRAGMA user_version = ${BASELINE_VERSION}`);
-	db.exec(`
-		INSERT INTO albums (title, slug, show_on_home, show_on_galleries) VALUES
-			('Listed', 'listed', 0, 1), ('Hidden', 'hidden', 0, 0);
-		INSERT INTO photos (album_id, key, ext, original_name, mime, width, height, size)
-			VALUES (1, 'aaaaaaaaaaaaaaaa', 'jpg', 'a.jpg', 'image/jpeg', 10, 10, 3000000000);
-		INSERT INTO tags (album_id, name) VALUES (1, 'Portraits');
-		INSERT INTO photo_tags (photo_id, tag_id) VALUES (1, 1);
-		INSERT INTO bookings (title, client, starts_at, status) VALUES ('Ball', 'Client', '2026-03-01', 'confirmed');
-		INSERT INTO invoices (number, issue_date, bill_to_name, items, total)
-			VALUES ('12345678', '2026-03-02', 'Client', '[]', 1000);
-		INSERT INTO invoice_bookings (invoice_id, booking_id) VALUES (1, 1);
-		INSERT INTO settings (key, value) VALUES ('site', '{"siteTitle":"Old Site"}');
-	`);
-	db.close();
-	return file;
-}
 
 describe('a new database', () => {
 	test('has run every migration', async () => {
@@ -203,62 +177,5 @@ describe('backups', () => {
 			/isn’t a gallery backup/
 		);
 		expect(() => decodeExport(Buffer.from('nope'))).toThrow(/isn’t a gallery backup/);
-	});
-});
-
-describe('moving from the SQLite version', () => {
-	test('a SQLite database is upgraded and imported, keeping its ids', async () => {
-		const file = legacyDatabase(path.join(paths.tmp, 'legacy.db'));
-		await importSqliteDatabase(file);
-		expect(
-			await all<{ id: number; slug: string; show_on_home: number }>(
-				'SELECT id, slug, show_on_home FROM albums ORDER BY id'
-			)
-		).toEqual([
-			// Migration 19: an album listed on the galleries page moved to the homepage.
-			{ id: 1, slug: 'listed', show_on_home: 1 },
-			{ id: 2, slug: 'hidden', show_on_home: 0 }
-		]);
-		expect(await get('SELECT size FROM photos WHERE id = 1')).toEqual({ size: 3_000_000_000 });
-		expect(await get('SELECT tag_id FROM photo_tags WHERE photo_id = 1')).toEqual({ tag_id: 1 });
-		expect(await get('SELECT booking_id FROM invoice_bookings')).toEqual({ booking_id: 1 });
-		expect(getSettings().siteTitle).toBe('Old Site');
-		// New rows don't collide with imported ids.
-		expect(await insert("INSERT INTO albums (title, slug) VALUES ('New', 'new')")).toBe(3);
-	});
-
-	test('a SQLite backup restores like any other', async () => {
-		const file = legacyDatabase(path.join(paths.tmp, 'legacy-backup.db'));
-		const name = await saveUploadedBackup(fs.readFileSync(file));
-		expect(name).toMatch(/\.db$/);
-		await run('DELETE FROM albums');
-		expect(await restoreBackup(name)).toBeNull();
-		expect((await get<{ n: number }>('SELECT COUNT(*) AS n FROM albums'))?.n).toBe(2);
-	});
-
-	test('gallery.db in DATA_DIR is imported on start, but only into an empty database', async () => {
-		legacyDatabase(path.join(dataDir, 'gallery.db'));
-		// This database already has data, so it's left alone.
-		expect(await importLegacyDatabaseIfPresent()).toBe(false);
-
-		await run(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
-		expect(await importLegacyDatabaseIfPresent()).toBe(true);
-		expect((await get<{ n: number }>('SELECT COUNT(*) AS n FROM albums'))?.n).toBe(2);
-		expect(await get(`SELECT 1 AS ok FROM settings WHERE key = 'imported-from-sqlite'`)).toEqual({
-			ok: 1
-		});
-		// The file is left where it was.
-		expect(fs.existsSync(path.join(dataDir, 'gallery.db'))).toBe(true);
-		expect(await importLegacyDatabaseIfPresent()).toBe(false);
-	});
-
-	test('a database older than the SQLite baseline is refused', async () => {
-		const file = path.join(paths.tmp, 'ancient.db');
-		fs.rmSync(file, { force: true });
-		const db = new DatabaseSync(file);
-		db.exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
-		db.exec('PRAGMA user_version = 5');
-		db.close();
-		await expect(importSqliteDatabase(file)).rejects.toThrow(/older than can be imported/);
 	});
 });
