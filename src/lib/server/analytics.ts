@@ -211,7 +211,7 @@ export async function recordZipDownload(
 			await bumpDaily(album.id, 'album_downloads');
 			await noteDownloader(album, visit);
 		});
-		notify({
+		notify('albumDownload', {
 			title: 'Full album downloaded',
 			description: `**${album.title}** was downloaded as a ZIP archive.`,
 			url: `${origin}/${album.slug}`
@@ -235,6 +235,7 @@ export async function recordZipDownload(
 	});
 	const s = photoIds.length === 1 ? '' : 's';
 	notify(
+		sectionTitle ? 'sectionDownload' : 'selectionDownload',
 		sectionTitle
 			? {
 					title: `Section downloaded (${photoIds.length} photo${s})`,

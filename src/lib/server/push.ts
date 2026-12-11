@@ -1,5 +1,6 @@
 /**
- * Push notifications to the admin's devices: the same events as the Discord webhook (downloads),
+ * Push notifications to the admin’s devices: the same events as the Discord webhook (the kinds in
+ * notifications.ts that are switched on),
  * delivered by the browser's push service. On an iPhone this needs the site added to the Home
  * Screen. The VAPID key pair is generated once and kept in DATA_DIR/.vapid-key.json.
  */

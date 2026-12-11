@@ -9,6 +9,7 @@
 	import AccountSettings from '#lib/components/admin/AccountSettings.svelte';
 	import PasskeySettings from '#lib/components/admin/PasskeySettings.svelte';
 	import { feedback } from '#lib/components/admin/feedback.svelte.js';
+	import { NOTIFICATION_INFO } from '#lib/notifications.js';
 	import type { Layout, Scheme, SortOrder } from '#lib/types.js';
 	import type { PageProps } from './$types';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -29,7 +30,14 @@
 	let showContactOnHome = $state(initial.showContactOnHome);
 	let defaultPublic = $state(initial.defaultPublic);
 	let defaultShowOnHome = $state(initial.defaultShowOnHome);
-	let errorNotifications = $state(initial.errorNotifications);
+	let notifications = $state({ ...initial.notifications });
+	/** Kinds whose feature is off aren't shown, but keep their setting (a hidden input). */
+	const notificationKinds = $derived(
+		NOTIFICATION_INFO.map((info) => ({
+			...info,
+			shown: !info.feature || data.settings.features[info.feature]
+		}))
+	);
 	let featuredAlbumId = $state(String(initial.featuredAlbumId ?? ''));
 	let preview = $state<string | null>(null);
 	let fileInput = $state<HTMLInputElement>();
@@ -346,29 +354,35 @@
 				<Card.Header>
 					<h2>Push notifications</h2>
 					<p class="hint">
-						Alerts on your phone or computer when clients download photos or full albums{data
-							.settings.features.enquiries
-							? ', or send an enquiry'
-							: ''}. Each device is turned on from that device.
+						Alerts on your phone or computer. Each device is turned on from that device; choose
+						below what they’re told about.
 					</p>
 				</Card.Header>
 				<PushSettings publicKey={data.push.publicKey} devices={data.push.devices} />
 			</Card.Root>
 
-			<Card.Root tag="section" id="error-alerts">
+			<Card.Root tag="section" id="notification-kinds">
 				<Card.Header>
-					<h2>Errors</h2>
+					<h2>Notify me about</h2>
 					<p class="hint">
-						When something goes wrong on the site, it’s listed under
-						<a href="/admin/settings/errors">Settings → Errors</a>.
+						These apply to every device and to Discord. Errors are listed under
+						<a href="/admin/settings/errors">Settings → Errors</a> either way.
 					</p>
 				</Card.Header>
-				<Toggle
-					name="errorNotifications"
-					label="Notify me about errors"
-					description="The first time each kind of error happens, and if one comes back after you’ve marked it fixed. At most a few an hour."
-					bind:checked={errorNotifications}
-				/>
+				<div class="grid gap-5">
+					{#each notificationKinds as kind (kind.id)}
+						{#if kind.shown}
+							<Toggle
+								name="notify-{kind.id}"
+								label={kind.label}
+								description={kind.description}
+								bind:checked={notifications[kind.id]}
+							/>
+						{:else if notifications[kind.id]}
+							<input type="hidden" name="notify-{kind.id}" value="on" />
+						{/if}
+					{/each}
+				</div>
 			</Card.Root>
 
 			<Card.Root tag="section" id="discord">

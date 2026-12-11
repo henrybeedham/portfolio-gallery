@@ -28,7 +28,13 @@ import {
 	unreadEnquiryCount
 } from '#lib/server/enquiries.js';
 import { pluginBuild, pluginZip } from '#lib/server/lightroom-plugin.js';
-import { getSettings, publicSettings, updateSettings } from '#lib/server/settings.js';
+import {
+	getSettings,
+	notificationOn,
+	publicSettings,
+	updateSettings
+} from '#lib/server/settings.js';
+import { saveSetting } from '#lib/server/snapshot.js';
 import {
 	encryptPayload,
 	generateVapidJwk,
@@ -285,6 +291,24 @@ describe('settings', () => {
 	test('the Discord webhook never reaches the browser', async () => {
 		await updateSettings({ discordWebhook: 'https://discord.com/api/webhooks/secret' });
 		expect(JSON.stringify(publicSettings())).not.toContain('secret');
+	});
+
+	test('each kind of notification can be turned off', async () => {
+		// A row saved before each kind had its own switch.
+		const { notifications: _notifications, ...before } = getSettings();
+		await saveSetting('site', JSON.stringify({ ...before, errorNotifications: false }));
+		expect(getSettings().notifications.error).toBe(false);
+		expect(getSettings().notifications.enquiry).toBe(true);
+		expect(Object.keys(getSettings())).not.toContain('errorNotifications');
+		await updateSettings({
+			notifications: { ...getSettings().notifications, error: true, photoDownload: false }
+		});
+		expect(notificationOn('error')).toBe(true);
+		expect(notificationOn('photoDownload')).toBe(false);
+		await updateSettings({ features: { ...getSettings().features, enquiries: false } });
+		expect(notificationOn('enquiry')).toBe(false);
+		await updateSettings({ features: { ...getSettings().features, enquiries: true } });
+		expect(notificationOn('enquiry')).toBe(true);
 	});
 
 	test('unknown stored keys are dropped', async () => {

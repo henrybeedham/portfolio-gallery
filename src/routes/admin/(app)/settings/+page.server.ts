@@ -6,6 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { fail } from '@sveltejs/kit';
 import { sendDiscord } from '#lib/server/discord.js';
+import { notificationsFromForm } from '#lib/notifications.js';
 import { requireAdmin } from '#lib/server/guard.js';
 import { detectType, removeHeroImage, saveHeroImage, tempFile } from '#lib/server/images.js';
 import { getSettings, updateSettings } from '#lib/server/settings.js';
@@ -95,7 +96,7 @@ export const actions: Actions = {
 			contactPhone: text(data, 'contactPhone', 60),
 			showContactOnHome: data.get('showContactOnHome') === 'on',
 			discordWebhook: webhook,
-			errorNotifications: data.get('errorNotifications') === 'on',
+			notifications: notificationsFromForm(data),
 			defaultDescription: text(data, 'defaultDescription', 20000),
 			defaultAlbumTheme: hasTheme(albumTheme) ? albumTheme : '',
 			defaultAlbumScheme: isScheme(albumScheme) ? albumScheme : '',

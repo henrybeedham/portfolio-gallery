@@ -1,5 +1,11 @@
 import { saveSetting, setting } from './snapshot.js';
 import { ALL_FEATURES, parseFeatures, type Feature } from '#lib/features.js';
+import {
+	ALL_NOTIFICATIONS,
+	NOTIFICATION_INFO,
+	parseNotifications,
+	type NotificationKind
+} from '#lib/notifications.js';
 import type { PublicSettings, SiteSettings } from '#lib/types.js';
 
 const defaultSettings: SiteSettings = {
@@ -20,7 +26,7 @@ const defaultSettings: SiteSettings = {
 	showContactOnHome: true,
 	features: ALL_FEATURES,
 	discordWebhook: '',
-	errorNotifications: true,
+	notifications: ALL_NOTIFICATIONS,
 	theme: 'harbour',
 	scheme: 'system',
 	adminTheme: '',
@@ -60,7 +66,7 @@ export function getSettings(): SiteSettings {
 		// Only known keys, so settings that have since been removed (like the old accent colour) drop out.
 		const known = Object.entries(stored).filter(([key]) => key in defaultSettings);
 		// Before Features, the enquiry form had its own switch; it decides whether Enquiries is on.
-		const legacy = stored as { enquiryForm?: unknown };
+		const legacy = stored as { enquiryForm?: unknown; errorNotifications?: unknown };
 		const fallback =
 			typeof legacy.enquiryForm === 'boolean'
 				? { ...ALL_FEATURES, enquiries: legacy.enquiryForm }
@@ -70,7 +76,14 @@ export function getSettings(): SiteSettings {
 			settings: {
 				...defaultSettings,
 				...Object.fromEntries(known),
-				features: parseFeatures(stored.features, fallback)
+				features: parseFeatures(stored.features, fallback),
+				// Before each kind had its own switch, errors had one; it decides them until saved.
+				notifications: parseNotifications(
+					stored.notifications,
+					typeof legacy.errorNotifications === 'boolean'
+						? { ...ALL_NOTIFICATIONS, error: legacy.errorNotifications }
+						: ALL_NOTIFICATIONS
+				)
 			}
 		};
 	}
@@ -80,6 +93,13 @@ export function getSettings(): SiteSettings {
 /** Whether a part of the app is on (Settings → Features). */
 export function featureOn(feature: Feature): boolean {
 	return getSettings().features[feature];
+}
+
+/** Whether a kind of notification is sent: switched on, and its feature (if any) on too. */
+export function notificationOn(kind: NotificationKind): boolean {
+	const settings = getSettings();
+	const feature = NOTIFICATION_INFO.find((info) => info.id === kind)?.feature;
+	return settings.notifications[kind] && (!feature || settings.features[feature]);
 }
 
 export async function updateSettings(patch: Partial<SiteSettings>): Promise<SiteSettings> {

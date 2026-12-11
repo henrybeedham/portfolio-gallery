@@ -1,4 +1,5 @@
 import type { Features } from './features.js';
+import type { Notifications } from './notifications.js';
 import type { Scheme, Variant, VariantSource } from './theme-colors.js';
 
 export type { Scheme, Variant, VariantSource };
@@ -90,8 +91,8 @@ export interface SiteSettings {
 	/** Which parts of the app are on (features.ts). Enquiries also shows the homepage's form. */
 	features: Features;
 	discordWebhook: string;
-	/** Notify (Discord and push) about new kinds of error (errors.ts). */
-	errorNotifications: boolean;
+	/** Which kinds of notification (push and Discord) are sent (notifications.ts). */
+	notifications: Notifications;
 	/** The public site's theme and scheme. */
 	theme: Theme;
 	scheme: Scheme;
