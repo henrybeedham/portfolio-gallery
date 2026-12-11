@@ -96,6 +96,10 @@ export function localStorage(root: string): Storage & { path(key: string): strin
 			}
 		},
 
+		async url() {
+			return null;
+		},
+
 		serve(request, key, options) {
 			return serveFile(request, resolve(key), options);
 		},

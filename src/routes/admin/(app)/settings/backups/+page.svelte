@@ -54,7 +54,7 @@
 
 	let fileInput = $state<HTMLInputElement>();
 
-	/** Adds a backup file from elsewhere (another install, or the SQLite version), then offers to restore it. */
+	/** Adds a backup file from elsewhere (another install), then offers to restore it. */
 	async function upload(file: File) {
 		busy = 'upload';
 		try {
@@ -137,8 +137,7 @@
 	</p>
 	<p>
 		A backup restores into any installation of the app, whatever database it uses, so it’s also how
-		to move a site. Restore From a File takes one downloaded here or elsewhere, or a
-		<code>gallery.db</code> from before the move to Postgres.
+		to move a site. Restore From a File takes one downloaded here or elsewhere.
 	</p>
 </div>
 
@@ -160,8 +159,7 @@
 					<Table.Row>
 						<Table.Cell class="whitespace-nowrap">{formatDateTime(backup.createdAt)}</Table.Cell>
 						<Table.Cell>
-							{REASONS[backup.reason]}{#if backup.legacy}
-								<span class="text-muted-foreground"> · SQLite</span>{/if}
+							{REASONS[backup.reason]}
 						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 							{formatBytes(backup.size)}

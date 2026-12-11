@@ -9,12 +9,14 @@ import {
 	type Album
 } from '#lib/server/albums.js';
 import { albumAccess } from '#lib/server/access.js';
+import { shareWithVisitors } from '#lib/server/cdn.js';
 import { unlockAlbum, verifyPassword } from '#lib/server/auth.js';
 import { markdownSummary, renderMarkdown } from '#lib/server/markdown.js';
 import { albumTags, getPhoto, orderedPhotos, PAGE_SIZE, photoItems } from '#lib/server/photos.js';
 import { clientIp, rateLimit } from '#lib/server/ratelimit.js';
 import { albumSections } from '#lib/server/sections.js';
 import { getSettings } from '#lib/server/settings.js';
+import { withImageUrls } from '#lib/server/storage/index.js';
 import { albumPageTheme } from '#lib/server/themes.js';
 import { parseView } from '#lib/server/view.js';
 import type { ViewSection } from '#lib/types.js';
@@ -72,6 +74,16 @@ async function shareImage(albumId: number) {
 	return photo ? { key: photo.key, v: photo.version, w: photo.width, h: photo.height } : null;
 }
 
+/** The photo shown blurred behind the album's title, if it has one. */
+async function backgroundImage(album: Album) {
+	const row = album.backgroundPhotoId ? await getPhoto(album.backgroundPhotoId) : undefined;
+	if (!row || row.album_id !== album.id) return null;
+	const [image] = await withImageUrls([
+		{ key: row.key, v: row.version, w: row.width, h: row.height }
+	]);
+	return image;
+}
+
 function contact() {
 	const settings = getSettings();
 	return { email: settings.contactEmail, phone: settings.contactPhone };
@@ -91,7 +103,9 @@ export const load: PageServerLoad = async (event) => {
 	const indexable = isIndexable(album);
 	if (!indexable) setHeaders({ 'x-robots-tag': 'noindex' });
 
-	const base = {
+	// Started now, so it runs alongside the queries below.
+	const share = access === 'expired' ? Promise.resolve(null) : shareImage(album.id);
+	const base = async () => ({
 		indexable,
 		summary: access === 'ok' ? markdownSummary(album.description) : '',
 		theme: albumPageTheme(album),
@@ -99,37 +113,43 @@ export const load: PageServerLoad = async (event) => {
 		preview,
 		expired: albumIsExpired(album),
 		origin: url.origin,
-		shareImage: access === 'expired' ? null : await shareImage(album.id)
-	};
+		shareImage: await share
+	});
 
 	if (access === 'expired') {
-		return { ...base, status: 'expired' as const, contact: contact() };
+		return { ...(await base()), status: 'expired' as const, contact: contact() };
 	}
 
 	if (access === 'locked') {
-		return { ...base, status: 'locked' as const };
+		return { ...(await base()), status: 'locked' as const };
 	}
 
-	const tags = await albumTags(album.id);
+	// Independent of each other, so they're asked for at once rather than one after another.
+	const [tags, albumCount, background] = await Promise.all([
+		albumTags(album.id),
+		albumPhotoCount(album.id),
+		backgroundImage(album)
+	]);
 	const view = parseView(url, album, tags);
 	const ordered = await orderedPhotos(album.id, view);
 	const ids = ordered.map((row) => row.id);
-	const background = album.backgroundPhotoId ? await getPhoto(album.backgroundPhotoId) : undefined;
+	const [sections, photos] = await Promise.all([
+		viewSections(album.id, ordered),
+		photoItems(ids.slice(0, PAGE_SIZE))
+	]);
 
+	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
 	return {
-		...base,
+		...(await base()),
 		status: 'ok' as const,
 		descriptionHtml: renderMarkdown(album.description),
 		tags,
-		sections: await viewSections(album.id, ordered),
+		sections,
 		view,
-		photos: await photoItems(ids.slice(0, PAGE_SIZE)),
+		photos,
 		total: ids.length,
-		albumCount: await albumPhotoCount(album.id),
-		background:
-			background && background.album_id === album.id
-				? { key: background.key, v: background.version, w: background.width, h: background.height }
-				: null
+		albumCount,
+		background
 	};
 };
 

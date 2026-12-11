@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto, afterNavigate, preloadData } from '$app/navigation';
 	import Lightbox from '#lib/components/Lightbox.svelte';
-	import { mediaUrl, viewQuery } from '#lib/utils.js';
+	import { mediaPath, viewQuery } from '#lib/utils.js';
 	import { sendBeacon } from '#lib/beacon.js';
 	import type { PhotoItem } from '#lib/types.js';
 	import type { PageProps } from './$types';
@@ -46,7 +46,7 @@
 		}
 	});
 
-	const ogImage = $derived(`${data.origin}${mediaUrl(photo, 'medium')}`);
+	const ogImage = $derived(`${data.origin}${mediaPath(photo, 'medium')}`);
 	// The medium variant fits inside 2048 × 2048.
 	const ogScale = $derived(photo.w && photo.h ? Math.min(1, 2048 / Math.max(photo.w, photo.h)) : 0);
 	const ogTitle = $derived(`${photo.name} — ${album.title}`);

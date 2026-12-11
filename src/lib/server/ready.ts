@@ -1,7 +1,6 @@
 /**
  * Gets the app ready to handle requests, once per server instance: connects to the database and
- * migrates it (a backup is taken first if that changes existing data), imports a SQLite database
- * from the previous version of the app if this is a fresh database beside one, and loads the
+ * migrates it (a backup is taken first if that changes existing data), and loads the
  * configuration (snapshot.ts). The handle hook awaits it before every request.
  */
 import { version } from '$app/env';
@@ -9,7 +8,6 @@ import './backups.js';
 import { writeBackup } from './backups.js';
 import { ensureDirs } from './config.js';
 import { openDatabase, run } from './db.js';
-import { importLegacyDatabaseIfPresent } from './legacy/import.js';
 import { prepareAccount } from './account.js';
 import { background, serverless } from './runtime.js';
 import { loadSnapshot, setting } from './snapshot.js';
@@ -27,7 +25,6 @@ export function ready(): Promise<void> {
 async function start() {
 	if (!serverless) ensureDirs();
 	await openDatabase();
-	await importLegacyDatabaseIfPresent();
 	await loadSnapshot();
 	await prepareAccount();
 	await recordVersion();

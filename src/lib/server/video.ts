@@ -6,8 +6,7 @@
 import { execFile } from 'node:child_process';
 import fsp from 'node:fs/promises';
 import { promisify } from 'node:util';
-import sharp from 'sharp';
-import { generateVariants, processing } from './images.js';
+import { generateVariants, loadSharp, processing } from './images.js';
 
 const exec = promisify(execFile);
 
@@ -144,7 +143,8 @@ async function posterFrame(file: string, duration: number | null): Promise<Buffe
 }
 
 /** A plain dark frame, for videos ffmpeg can't read. */
-function plainPoster(width: number, height: number) {
+async function plainPoster(width: number, height: number) {
+	const sharp = await loadSharp();
 	return sharp({
 		create: {
 			width: Math.min(width || 1600, 3840),

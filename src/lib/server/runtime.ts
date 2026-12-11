@@ -6,13 +6,18 @@
  */
 export const serverless = Boolean(process.env.VERCEL || process.env.GALLERY_SERVERLESS);
 
-type WaitUntil = (promise: Promise<unknown>) => void;
+type RequestContext = { waitUntil?: (promise: Promise<unknown>) => void };
 
-let waitUntil: WaitUntil | undefined;
-
-/** Lets the serverless adapter's `waitUntil` keep an instance alive for work after the response. */
-export function setWaitUntil(fn: WaitUntil) {
-	waitUntil = fn;
+/**
+ * Vercel's context for the request being handled, which is where `waitUntil` from
+ * @vercel/functions comes from too. Read directly, because that package's index loads a few
+ * hundred modules, which every cold start would pay for.
+ */
+function requestContext(): RequestContext | undefined {
+	const store = (globalThis as Record<symbol, { get?: () => RequestContext } | undefined>)[
+		Symbol.for('@vercel/request-context')
+	];
+	return store?.get?.();
 }
 
 /**
@@ -26,5 +31,5 @@ export function background(work: Promise<unknown> | (() => Promise<unknown>)) {
 		const { recordError } = await import('./errors.js');
 		await recordError({ source: 'server', error, path: '(background)' });
 	});
-	waitUntil?.(promise);
+	requestContext()?.waitUntil?.(promise);
 }

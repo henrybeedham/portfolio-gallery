@@ -3,7 +3,7 @@
 	import AlbumView from '#lib/components/AlbumView.svelte';
 	import PasswordGate from '#lib/components/PasswordGate.svelte';
 	import ExpiredNotice from '#lib/components/ExpiredNotice.svelte';
-	import { mediaUrl } from '#lib/utils.js';
+	import { mediaPath, mediaUrl } from '#lib/utils.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -27,13 +27,13 @@
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content="{data.origin}/{album.slug}" />
 	{#if shareImage}
-		<meta property="og:image" content="{data.origin}{mediaUrl(shareImage, 'medium')}" />
+		<meta property="og:image" content="{data.origin}{mediaPath(shareImage, 'medium')}" />
 		{#if shareScale}
 			<meta property="og:image:width" content={String(Math.round(shareImage.w * shareScale))} />
 			<meta property="og:image:height" content={String(Math.round(shareImage.h * shareScale))} />
 		{/if}
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:image" content="{data.origin}{mediaUrl(shareImage, 'medium')}" />
+		<meta name="twitter:image" content="{data.origin}{mediaPath(shareImage, 'medium')}" />
 	{/if}
 	<!-- Link-only albums still get a description, for link previews. -->
 	<meta name="description" content={description} />

@@ -18,6 +18,28 @@ export interface SignedUrlWindow {
 	cacheSeconds: number;
 }
 
+/**
+ * Remembers signed URLs for the window they were made in, since each is the same throughout it:
+ * a page of photos signs a few hundred, and most were signed for the last visitor.
+ */
+export function signedUrlCache() {
+	let window = '';
+	const urls = new Map<string, Promise<string>>();
+	return (id: string, datetime: string, sign: () => Promise<string>) => {
+		if (datetime !== window || urls.size > 20_000) {
+			window = datetime;
+			urls.clear();
+		}
+		let url = urls.get(id);
+		if (!url) {
+			url = sign();
+			url.catch(() => urls.delete(id));
+			urls.set(id, url);
+		}
+		return url;
+	};
+}
+
 export function signedUrlWindow(
 	seconds = WINDOW * 2,
 	step = WINDOW,

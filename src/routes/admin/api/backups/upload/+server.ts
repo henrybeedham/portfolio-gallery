@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 
 /**
  * Adds a backup file to the list, sent in pieces (upload-receiver.ts): one downloaded from this
- * site or another, or a `.db` from the SQLite version of the app. Restoring it is a separate step.
+ * site or another. Restoring it is a separate step.
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	requireAdmin(locals);

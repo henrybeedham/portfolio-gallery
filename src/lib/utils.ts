@@ -33,7 +33,14 @@ export function thumbnailSize(width: number, height: number, variant: Thumbnail)
 	};
 }
 
+/** Where the page loads a photo's file from: its signed storage URL if it has one, or the app. */
 export function mediaUrl(image: ImageRef, variant: Thumbnail | 'medium' | 'preview' | 'original') {
+	const direct = variant === 'preview' || variant === 'original' ? undefined : image.src?.[variant];
+	return direct ?? mediaPath(image, variant);
+}
+
+/** The app's own address for a photo's file, which lasts (for links shared elsewhere). */
+export function mediaPath(image: ImageRef, variant: Thumbnail | 'medium' | 'preview' | 'original') {
 	return `/media/${image.key}/${variant}?v=${image.v}`;
 }
 

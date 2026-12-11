@@ -1,0 +1,1 @@
+DROP TABLE "legacy_import_map" CASCADE;

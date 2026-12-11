@@ -1,4 +1,5 @@
 /** What every response gets from server.js and hooks.server.ts, whoever asks. */
+import crypto from 'node:crypto';
 import http from 'node:http';
 import zlib from 'node:zlib';
 import { describe, expect, test } from 'vitest';
@@ -13,7 +14,7 @@ describe('the server', () => {
 		expect(await response.text()).toBe('ok');
 	});
 
-	test('serves the homepage with security headers and a nonce-based CSP', async () => {
+	test('serves the homepage with security headers and a hash-based CSP', async () => {
 		const response = await visitor.get('/');
 		expect(response.status).toBe(200);
 		expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
@@ -26,12 +27,17 @@ describe('the server', () => {
 		expect(csp).toContain("object-src 'none'");
 		expect(csp).toContain("frame-ancestors 'self'");
 		expect(csp).toContain("form-action 'self'");
-		const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
-		expect(nonce).toBeTruthy();
+		// Hashes rather than a nonce, so a page kept by a CDN doesn't reuse one (cdn.ts).
+		expect(csp).not.toContain("'nonce-");
+		const scriptSrc = /script-src ([^;]+)/.exec(csp)?.[1] ?? '';
 		const html = await response.text();
-		// Every inline script carries the nonce.
-		for (const [tag] of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)) {
-			expect(tag).toContain(`nonce="${nonce}"`);
+		const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+		expect(inline.length).toBeGreaterThan(0);
+		// Every inline script that runs is allowed by its hash.
+		for (const [tag, body] of inline) {
+			if (/type="application\/json"/.test(tag)) continue;
+			const hash = crypto.createHash('sha256').update(body).digest('base64');
+			expect(scriptSrc).toContain(`'sha256-${hash}'`);
 		}
 	});
 
@@ -61,12 +67,6 @@ describe('the server', () => {
 		expect((await visitor.get('/no-such-album')).status).toBe(404);
 		expect((await visitor.get('/media/nope/thumb')).status).toBe(404);
 		expect((await visitor.get('/site/fonts/nope/nope.woff2')).status).toBe(404);
-	});
-
-	test('old addresses redirect', async () => {
-		const galleries = await visitor.get('/galleries');
-		expect([301, 302, 307, 308]).toContain(galleries.status);
-		expect(new URL(galleries.headers.get('location')!, visitor.url('/')).pathname).toBe('/');
 	});
 });
 

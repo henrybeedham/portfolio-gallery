@@ -1,5 +1,10 @@
 /**
- * Updates for sites deployed from a copy of the repository.
+ * Updates: for Docker installs, whether a newer image has been published; for sites deployed from
+ * a copy of the repository, bringing the copy up to date.
+ *
+ * A published image knows the commit it was built from (GALLERY_COMMIT, from docker.yml). GitHub's
+ * public API says what's been added to `main` since, without a token; updating is pulling the new
+ * image. Images built from a checkout don't know their commit, so they aren't checked.
  *
  * Vercel's Deploy button copies the repository into the user's GitHub account as a single new
  * commit, not a fork, so GitHub can't sync it and it shares no history with this one. This brings
@@ -60,6 +65,16 @@ export type UpdateStatus =
 	| { state: 'current'; repo: string; version: Version | null; checkedAt: string }
 	/** The copy is up to date, but the running deployment is older: Vercel is building it. */
 	| { state: 'deploying'; repo: string; version: Version | null; checkedAt: string }
+	/** A Docker image older than the latest version: pulling the new image updates it. */
+	| {
+			state: 'pull';
+			repo: string;
+			latest: Version;
+			/** Upstream commits since the image's, newest first. */
+			changes: Version[];
+			more: number;
+			checkedAt: string;
+	  }
 	| {
 			state: 'available';
 			repo: string;
@@ -86,6 +101,12 @@ export function deployedFrom(env: NodeJS.ProcessEnv = process.env): Source | nul
 	const branch = env.VERCEL_GIT_COMMIT_REF;
 	if (!owner || !repo || !branch) return null;
 	return { owner, repo, branch, sha: env.VERCEL_GIT_COMMIT_SHA || null };
+}
+
+/** The commit a published Docker image was built from, or null (a build from a checkout, Vercel). */
+export function imageCommit(env: NodeJS.ProcessEnv = process.env): string | null {
+	const sha = env.GALLERY_COMMIT?.trim().toLowerCase();
+	return !env.VERCEL && sha && /^[0-9a-f]{7,40}$/.test(sha) ? sha : null;
 }
 
 function isUpstream(source: Source) {
@@ -129,12 +150,13 @@ class GitHubError extends Error {
 	}
 }
 
-async function github<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+/** A GitHub API request, with the token, or without one for public data (60 an hour). */
+async function github<T>(token: string | null, path: string, init: RequestInit = {}): Promise<T> {
 	const response = await fetch(path.startsWith('https:') ? path : API + path, {
 		...init,
 		headers: {
 			Accept: 'application/vnd.github+json',
-			Authorization: `Bearer ${token}`,
+			...(token ? { Authorization: `Bearer ${token}` } : {}),
 			'X-GitHub-Api-Version': '2022-11-28',
 			'User-Agent': 'portfolio-gallery',
 			...(init.body ? { 'Content-Type': 'application/json' } : {})
@@ -326,22 +348,48 @@ async function compute(source: Source, token: string): Promise<UpdateStatus> {
 	}
 }
 
-/**
- * Whether there's an update. A check is kept for an hour (in `ephemeral`, so every instance shares
- * it); `fresh` asks GitHub again. Null when this deployment isn't from a GitHub repository.
- */
-export async function updateStatus(fresh = false): Promise<UpdateStatus | null> {
-	const source = deployedFrom();
-	if (!source) return null;
-	const repo = `${source.owner}/${source.repo}`;
-	if (isUpstream(source)) return { state: 'upstream', repo };
-	const token = savedToken();
-	if (!token) return { state: 'disconnected', repo, tokenUrl: tokenUrl(source) };
+/** What's been published since the image's commit. */
+async function computeImage(commit: string): Promise<UpdateStatus> {
+	const checkedAt = new Date().toISOString();
+	const { owner, repo, branch } = UPSTREAM;
+	try {
+		const comparison = await github<{ commits: ListedCommit[]; total_commits: number }>(
+			null,
+			`/repos/${owner}/${repo}/compare/${commit}...${branch}`
+		);
+		const changes = comparison.commits.map(listed).reverse();
+		if (!changes.length) return { state: 'current', repo: UPSTREAM_NAME, version: null, checkedAt };
+		return {
+			state: 'pull',
+			repo: UPSTREAM_NAME,
+			latest: changes[0],
+			changes: changes.slice(0, 30),
+			more: comparison.total_commits - Math.min(30, changes.length),
+			checkedAt
+		};
+	} catch (error) {
+		const message =
+			error instanceof GitHubError && error.status === 404
+				? `This version (${commit.slice(0, 7)}) isn’t in ${UPSTREAM_NAME}, so it can’t be compared.`
+				: error instanceof GitHubError && error.status === 403
+					? 'GitHub’s rate limit was reached. Try again in an hour.'
+					: error instanceof Error
+						? error.message
+						: String(error);
+		return { state: 'error', repo: UPSTREAM_NAME, message, checkedAt };
+	}
+}
+
+/** Keeps a check for a while (in `ephemeral`, so every instance shares it). */
+async function remembered(
+	fresh: boolean,
+	compute: () => Promise<UpdateStatus>
+): Promise<UpdateStatus> {
 	if (!fresh) {
 		const cached = await read(STATUS_KEY);
 		if (cached) return JSON.parse(cached) as UpdateStatus;
 	}
-	const status = await compute(source, token);
+	const status = await compute();
 	// Look again soon while Vercel builds (so the page notices when it's live) or after a problem.
 	const ttl =
 		status.state === 'deploying' ? 20_000 : status.state === 'error' ? 5 * 60_000 : CHECK_EVERY;
@@ -350,13 +398,36 @@ export async function updateStatus(fresh = false): Promise<UpdateStatus | null> 
 }
 
 /**
+ * Whether there's an update. A check is kept for an hour; `fresh` asks GitHub again. Null when
+ * this is neither a published image nor deployed from a GitHub repository.
+ */
+export async function updateStatus(fresh = false): Promise<UpdateStatus | null> {
+	const source = deployedFrom();
+	if (!source) {
+		const commit = imageCommit();
+		return commit ? remembered(fresh, () => computeImage(commit)) : null;
+	}
+	const repo = `${source.owner}/${source.repo}`;
+	if (isUpstream(source)) return { state: 'upstream', repo };
+	const token = savedToken();
+	if (!token) return { state: 'disconnected', repo, tokenUrl: tokenUrl(source) };
+	return remembered(fresh, () => compute(source, token));
+}
+
+/** Whether this site has an Updates page: a published image, or a copy of the repository. */
+export function updatesOffered(): boolean {
+	const source = deployedFrom();
+	return source ? !isUpstream(source) : imageCommit() !== null;
+}
+
+/**
  * For the admin sidebar: the last check, without waiting for GitHub. When there's none, one is
  * started in the background for the next page.
  */
 export async function lastUpdateStatus(): Promise<UpdateStatus | null> {
 	const source = deployedFrom();
-	if (!source) return null;
-	if (isUpstream(source) || !savedToken()) return updateStatus();
+	if (!source && !imageCommit()) return null;
+	if (source && (isUpstream(source) || !savedToken())) return updateStatus();
 	const cached = await read(STATUS_KEY);
 	if (cached) return JSON.parse(cached) as UpdateStatus;
 	if (await claim('updates:checking', 60_000)) background(updateStatus(true));

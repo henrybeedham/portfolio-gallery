@@ -3,7 +3,7 @@ import { NAV_COOKIE } from '#lib/components/admin/nav.js';
 import { unreadEnquiryCount } from '#lib/server/enquiries.js';
 import { openErrorCount } from '#lib/server/errors.js';
 import { featureOn } from '#lib/server/settings.js';
-import { lastUpdateStatus } from '#lib/server/updates.js';
+import { lastUpdateStatus, updatesOffered } from '#lib/server/updates.js';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals, url, depends, cookies }) => {
@@ -24,9 +24,10 @@ export const load: LayoutServerLoad = async ({ locals, url, depends, cookies }) 
 	return {
 		unreadEnquiries,
 		openErrors: errors,
-		// Only sites deployed from a copy of the repository (Vercel's Deploy button) have Updates.
-		updates:
-			update && update.state !== 'upstream' ? { available: update.state === 'available' } : null,
+		// Published Docker images and copies of the repository (Vercel's Deploy button) have Updates.
+		updates: updatesOffered()
+			? { available: update?.state === 'available' || update?.state === 'pull' }
+			: null,
 		navOpen: nav === undefined ? null : nav.split(',').filter(Boolean)
 	};
 };

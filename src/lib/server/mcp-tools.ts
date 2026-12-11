@@ -62,7 +62,7 @@ import { lastUpdateStatus, type UpdateStatus } from './updates.js';
 import { formatMoney } from '#lib/money.js';
 import { sortAdminPhotos } from '#lib/sort.js';
 import type { AdminSort, Booking, InvoiceState } from '#lib/types.js';
-import { isIsoDay, isExpired, mediaUrl, todayIso } from '#lib/utils.js';
+import { isIsoDay, isExpired, mediaPath, todayIso } from '#lib/utils.js';
 
 /** A problem with the arguments or the request, reported to the model as a tool error. */
 export class ToolError extends Error {}
@@ -619,7 +619,7 @@ export const TOOLS: Tool[] = [
 					takenAt: photo.takenAt,
 					opens: photo.opens,
 					downloads: photo.downloads,
-					thumbnail: origin + mediaUrl(photo, 'thumb')
+					thumbnail: origin + mediaPath(photo, 'thumb')
 				}))
 			};
 		}
