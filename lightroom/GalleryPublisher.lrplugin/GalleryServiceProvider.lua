@@ -18,10 +18,22 @@ local LrFileUtils = import 'LrFileUtils'
 local LrPathUtils = import 'LrPathUtils'
 
 local API = require 'GalleryAPI'
-local Catalog = require 'Catalog'
 local Defaults = require 'Defaults'
--- Updates are a nicety: if the updater can't load (say Updater.lua arrived while Lightroom was
--- running, before the plugin was reloaded), publishing carries on without them.
+
+-- Lightroom remembers which files a plugin had when it started, so a file added by an update
+-- can't be required until Lightroom restarts (reloading the plugin isn't enough). Anything not in
+-- the first release is therefore loaded with pcall and has a fallback, so publishing carries on.
+
+-- Without Catalog.lua, every photo is rendered and uploaded, as before it existed.
+local catalogLoaded, Catalog = pcall(require, 'Catalog')
+if not catalogLoaded then
+	Catalog = {
+		fingerprint = function() return nil end,
+		metadata = function() return nil end,
+	}
+end
+
+-- Without Updater.lua, there are no update checks.
 local updaterLoaded, Updater = pcall(require, 'Updater')
 if not updaterLoaded then
 	Updater = {
