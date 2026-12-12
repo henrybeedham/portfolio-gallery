@@ -301,6 +301,11 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
   by `/api/lightroom`, and when it differs the plugin offers to fetch `/api/lightroom/plugin` and
   copy the files over itself (`Updater.lua`, unzipping with `ditto` or PowerShell). It takes effect
   when Lightroom restarts, so keep the old API working for a plugin that hasn't updated yet.
+- Lightroom remembers a plugin's files from when it started, so `require` of a file an update
+  added fails with “Could not load toolkit script” until Lightroom restarts (Reload Plug-in doesn't
+  help). A failing top-level `require` in `GalleryServiceProvider.lua` takes down the whole
+  publish service (“missing plug-in”), so load any new module with `pcall(require, …)` and a
+  fallback, as `Catalog` and `Updater` are, or put the code in an existing file.
 
 ## Auth and access
 

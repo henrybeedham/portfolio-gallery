@@ -1,7 +1,8 @@
 --[[
 	Checks the site for a newer version of this plugin and installs it over the copy Lightroom is
 	running. The site reports the current build in /api/lightroom; Defaults.lua holds ours. The new
-	files take effect once Lightroom is restarted (or the plugin is reloaded in the Plug-in Manager).
+	files take effect once Lightroom is restarted. Reloading the plugin in the Plug-in Manager isn't
+	enough: Lightroom keeps the list of files the plugin had when it started.
 	Calls that touch the network must run inside an LrTasks task.
 ]]
 
@@ -94,8 +95,8 @@ function Updater.install(settings)
 	installed = true
 end
 
-local RESTART = 'Restart Lightroom to start using it. (Or choose File → Plug-in Manager, select '
-	.. 'Gallery Publisher and click Reload Plug-in.)'
+-- Not “or reload the plugin”: Lightroom only sees files an update adds once it restarts.
+local RESTART = 'Quit and reopen Lightroom to start using it.'
 
 --- Installs, then says what happened. Runs inside a task.
 function Updater.installAndReport(settings)
