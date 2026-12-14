@@ -202,6 +202,19 @@ describe('errors', () => {
 		});
 		expect((await call('get_error', { error: 999_999 })).isError).toBe(true);
 	});
+
+	test('can be marked fixed and opened again', async () => {
+		await recordError({ source: 'server', error: new Error('Fix me') });
+		const { id } = (await listErrors()).find((report) => report.message === 'Fix me')!;
+		const resolvedAt = async () =>
+			(await listErrors()).find((report) => report.id === id)!.resolvedAt;
+
+		expect((await callOk('mark_error_fixed', { error: id })).resolvedAt).toBeTruthy();
+		expect(await resolvedAt()).toBeTruthy();
+		await callOk('mark_error_fixed', { error: id, fixed: false });
+		expect(await resolvedAt()).toBeNull();
+		expect((await call('mark_error_fixed', { error: 999_999 })).isError).toBe(true);
+	});
 });
 
 describe('writing through MCP', () => {
