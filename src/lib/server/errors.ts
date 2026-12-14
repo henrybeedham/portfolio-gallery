@@ -217,15 +217,19 @@ const toReport = (row: Row): ErrorReport => ({
 	resolvedAt: row.resolved_at
 });
 
+const COLUMNS = `id, source, name, message, stack, path, method, user_agent, count, first_seen,
+	last_seen, resolved_at`;
+
 /** Every kind of error kept, most recent first. */
 export async function listErrors(): Promise<ErrorReport[]> {
-	return (
-		await all<Row>(
-			`SELECT id, source, name, message, stack, path, method, user_agent, count, first_seen,
-				last_seen, resolved_at
-			 FROM error_reports ORDER BY last_seen DESC`
-		)
-	).map(toReport);
+	return (await all<Row>(`SELECT ${COLUMNS} FROM error_reports ORDER BY last_seen DESC`)).map(
+		toReport
+	);
+}
+
+export async function getError(id: number): Promise<ErrorReport | undefined> {
+	const row = await get<Row>(`SELECT ${COLUMNS} FROM error_reports WHERE id = ?`, id);
+	return row && toReport(row);
 }
 
 /** Kinds of error not yet marked fixed, for the sidebar. */

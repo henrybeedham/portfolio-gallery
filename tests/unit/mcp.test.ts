@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import { createEnquiry, getEnquiry } from '#lib/server/enquiries.js';
+import { listErrors, recordError, resolveError } from '#lib/server/errors.js';
 import { handleMcp, MCP_TOOL_COUNT } from '#lib/server/mcp.js';
 import { TOOLS } from '#lib/server/mcp-tools.js';
 import { getAlbumBySlug } from '#lib/server/albums.js';
@@ -142,6 +143,8 @@ describe('every read-only tool runs', () => {
 		ids.album = album.slug;
 		ids.job = job.id;
 		ids.invoice = invoice.id;
+		await recordError({ source: 'server', error: new Error('MCP read') });
+		ids.error = (await listErrors())[0].id;
 	});
 
 	test.each(TOOLS.filter((tool) => tool.annotations.readOnlyHint).map((tool) => tool.name))(
@@ -156,6 +159,49 @@ describe('every read-only tool runs', () => {
 			expect(() => JSON.parse(result.content[0].text)).not.toThrow();
 		}
 	);
+});
+
+describe('errors', () => {
+	test('are listed without their stacks, filtered, and read in full', async () => {
+		await recordError({ source: 'server', error: new Error('Server broke'), path: '/a' });
+		await recordError({
+			source: 'browser',
+			name: 'TypeError',
+			message: 'Browser broke',
+			stack: 'TypeError: Browser broke\n    at show (https://photos.example.com/app.js:1:2)',
+			path: '/b',
+			userAgent: 'Test Browser'
+		});
+		const find = async (message: string) =>
+			(await listErrors()).find((report) => report.message === message)!.id;
+		const server = await find('Server broke');
+		const browser = await find('Browser broke');
+		await resolveError(server);
+
+		const listed = async (args: Record<string, unknown> = {}) =>
+			(await callOk('list_errors', args)).errors.map((report: { id: number }) => report.id);
+		expect(await listed()).toContain(browser);
+		expect(await listed()).not.toContain(server);
+		expect(await listed({ show: 'fixed' })).toEqual([server]);
+		expect(await listed({ show: 'all' })).toEqual(expect.arrayContaining([server, browser]));
+		expect(await listed({ source: 'browser' })).toEqual([browser]);
+
+		const limited = await callOk('list_errors', { show: 'all', limit: 1 });
+		expect(limited.errors).toHaveLength(1);
+		expect(limited.total).toBeGreaterThan(1);
+		expect(limited.errors[0]).not.toHaveProperty('stack');
+
+		expect(await callOk('get_error', { error: browser })).toMatchObject({
+			name: 'TypeError',
+			message: 'Browser broke',
+			stack: expect.stringContaining('at show'),
+			path: '/b',
+			userAgent: 'Test Browser',
+			count: 1,
+			resolvedAt: null
+		});
+		expect((await call('get_error', { error: 999_999 })).isError).toBe(true);
+	});
 });
 
 describe('writing through MCP', () => {
