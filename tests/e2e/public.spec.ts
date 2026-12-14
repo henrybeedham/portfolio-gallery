@@ -2,7 +2,7 @@
  * What clients and visitors see, run in desktop Chromium and in an iPhone-sized WebKit. Data is set
  * up through the admin's API; the browser is a signed-out visitor.
  */
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import {
 	adminApi,
 	createAlbum,
@@ -160,3 +160,80 @@ test('a missing gallery shows a friendly 404', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'Return home' })).toBeVisible();
 	await expectNoHorizontalScroll(page);
 });
+
+/**
+ * Refuses some of the app's code files until the page has been loaded `until` times, as when a page
+ * from before a deploy asks for files that have gone, or a connection drops. Returns how many times
+ * the page has been loaded.
+ */
+async function refuseCode(page: Page, refuse: (url: string, code: string) => boolean, until = 2) {
+	let loads = 0;
+	page.on('request', (request) => {
+		if (request.isNavigationRequest() && request.frame() === page.mainFrame()) loads++;
+	});
+	await page.route('**/_app/immutable/**/*.js', async (route) => {
+		const response = await route.fetch();
+		const code = await response.text();
+		if (loads < until && refuse(route.request().url(), code)) await route.abort();
+		else await route.fulfill({ response, body: code });
+	});
+	return () => loads;
+}
+const isViewer = (_url: string, code: string) => code.includes('Photo viewer');
+/** SvelteKit loads the root layout first, then the page's own code, and they fail differently. */
+const startup = [
+	['layout', (url: string) => /\/nodes\/0\./.test(url)],
+	['page', (_url: string, code: string) => code.includes('Exit selection mode')]
+] as const;
+
+async function albumWithPhoto(baseURL: string, testInfo: TestInfo, title: string) {
+	const api = await adminApi(baseURL);
+	const album = await createAlbum(api, { title: unique(testInfo, title) });
+	const [photo] = await uploadPhotos(api, album.id, [{ name: 'only.jpg', caption: 'Only photo' }]);
+	return { api, album, photo };
+}
+
+test('a photo still opens when the viewer’s code could not be loaded', async ({
+	page,
+	baseURL
+}, testInfo) => {
+	const { album, photo } = await albumWithPhoto(baseURL!, testInfo, 'Viewer Refused');
+	const refused = page.waitForEvent('requestfailed');
+	const loads = await refuseCode(page, isViewer);
+	await page.goto(`/${album.slug}`);
+	// The viewer is fetched ahead of time, once the page has settled.
+	await refused;
+	await page.getByRole('link', { name: 'Only photo' }).click();
+	await expect(page.getByRole('dialog', { name: 'Photo viewer' })).toBeVisible();
+	await expect(page).toHaveURL(new RegExp(`/${album.slug}/photo/${photo.id}`));
+	expect(loads()).toBe(2);
+});
+
+for (const [part, refuse] of startup) {
+	test(`a page whose ${part} code has gone reloads itself`, async ({ page, baseURL }, testInfo) => {
+		const { api, album } = await albumWithPhoto(baseURL!, testInfo, 'Stale Page');
+		const loads = await refuseCode(page, refuse);
+		await page.goto(`/${album.slug}`);
+		await expect.poll(loads).toBe(2);
+		await page.getByRole('link', { name: 'Only photo' }).click();
+		await expect(page.getByRole('dialog', { name: 'Photo viewer' })).toBeVisible();
+		const errors = await (await api.get('/admin/settings/errors')).text();
+		expect(errors.includes(`/${album.slug}`), 'reported').toBe(false);
+	});
+
+	test(`a page whose ${part} code never loads stays readable and is reported`, async ({
+		page,
+		baseURL
+	}, testInfo) => {
+		const { api, album } = await albumWithPhoto(baseURL!, testInfo, 'Broken Page');
+		const loads = await refuseCode(page, refuse, Infinity);
+		await page.goto(`/${album.slug}`);
+		await expect
+			.poll(async () =>
+				(await (await api.get('/admin/settings/errors')).text()).includes(`/${album.slug}`)
+			)
+			.toBe(true);
+		expect(loads()).toBe(2);
+		await expect(page.getByRole('link', { name: 'Only photo' })).toBeVisible();
+	});
+}

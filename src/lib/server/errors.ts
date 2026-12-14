@@ -7,6 +7,7 @@
  * to Sentry, GlitchTip or Bugsink (sentry.ts).
  */
 import crypto from 'node:crypto';
+import { isLoadFailure } from '#lib/load-failures.js';
 import { all, get, insert, run } from './db.js';
 import { notify } from './discord.js';
 import { rateLimit } from './ratelimit.js';
@@ -91,11 +92,15 @@ export function fingerprint(source: ErrorSource, name: string, message: string, 
 		.slice(0, 32);
 }
 
-/** Browser noise that isn't the site's fault: extensions, other sites' scripts, resize loops. */
+/**
+ * Browser noise that isn't the site's fault: extensions, other sites' scripts, resize loops and
+ * requests that got no answer (hooks.client.ts leaves those out, but older pages still send them).
+ */
 export function isNoise(message: string, stack: string) {
 	return (
 		/^Script error\.?$/.test(message) ||
 		/ResizeObserver loop/.test(message) ||
+		isLoadFailure(message) ||
 		/(?:chrome|moz|safari(?:-web)?)-extension:\/\//.test(stack)
 	);
 }

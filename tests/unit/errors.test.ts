@@ -51,6 +51,22 @@ describe('error reports', () => {
 		expect(isNoise('ResizeObserver loop completed with undelivered notifications.', '')).toBe(true);
 	});
 
+	test.each([
+		'Failed to fetch dynamically imported module: https://example.com/_app/immutable/nodes/0.a.js',
+		'Importing a module script failed.',
+		'error loading dynamically imported module: https://example.com/_app/immutable/nodes/0.a.js',
+		'Load failed',
+		'Failed to fetch',
+		'NetworkError when attempting to fetch resource.'
+	])('a request that got no answer is noise: %s', (message) => {
+		expect(isNoise(message, '')).toBe(true);
+	});
+
+	test('a page that couldn’t start is not noise', () => {
+		const message = 'The page couldn’t start: Importing a module script failed.';
+		expect(isNoise(message, '')).toBe(false);
+	});
+
 	test('clearing forgets only fixed errors', async () => {
 		await recordError({ source: 'server', error: new Error('Keep me') });
 		await recordError({ source: 'server', error: new Error('Forget me') });
