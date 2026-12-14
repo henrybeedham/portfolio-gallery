@@ -1,6 +1,6 @@
 /**
  * The tools the MCP server (mcp.ts) offers: reading everything the admin shows, and creating and
- * changing albums, sections, jobs, invoices and enquiries. Nothing here deletes: removing albums,
+ * changing albums, sections, jobs, invoices and enquiries, and marking errors fixed. Nothing here deletes: removing albums,
  * photos, jobs or invoices stays in the admin, where it asks first.
  *
  * Each tool validates its own arguments, reusing the same parsing as the admin's forms, so a
@@ -35,7 +35,7 @@ import {
 	setEnquiryArchived,
 	setEnquiryRead
 } from './enquiries.js';
-import { getError, listErrors } from './errors.js';
+import { getError, listErrors, resolveError } from './errors.js';
 import { customRange, insights, PRESETS, rangeFor, type Range } from './insights.js';
 import {
 	createInvoice,
@@ -1303,6 +1303,30 @@ export const TOOLS: Tool[] = [
 			const id = await makeJobFromEnquiry(requiredInteger(args, 'enquiry'));
 			if (!id) throw new ToolError('No such enquiry.');
 			return jobResult((await getBooking(id))!, origin);
+		}
+	},
+	{
+		name: 'mark_error_fixed',
+		title: 'Mark error fixed',
+		description:
+			'Marks one kind of error from list_errors fixed, or open again with “fixed” false. It stays on the list, and opens again by itself if it comes back. Only mark an error fixed once the fix is running on the site.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				error: { type: 'integer', description: 'The error’s id, from list_errors.' },
+				fixed: { type: 'boolean', description: 'Default true.' }
+			},
+			required: ['error']
+		},
+		annotations: { ...write, idempotentHint: true },
+		run: async (args) => {
+			const id = requiredInteger(args, 'error');
+			if (!(await getError(id))) {
+				throw new ToolError(`No error ${id}. Use list_errors to find one.`);
+			}
+			await resolveError(id, bool(args, 'fixed') ?? true);
+			const { stack: _stack, userAgent: _userAgent, ...report } = (await getError(id))!;
+			return report;
 		}
 	}
 ];

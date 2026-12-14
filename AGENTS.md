@@ -274,13 +274,17 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
 
 - `errors.ts` keeps every unexpected error in `error_reports`, one row per kind (`fingerprint`:
   source, type, message without numbers, first frame of the app's own code), counted, listed under
-  Settings → Errors (`/admin/api/errors`), readable over MCP (`list_errors`, `get_error`) and left
-  out of backups. A new kind, or one marked fixed
+  Settings → Errors (`/admin/api/errors`), over MCP (`list_errors`, `get_error`,
+  `mark_error_fixed`) and left out of backups. A new kind, or one marked fixed
   that comes back, is sent with `notify()` (at most six an hour, while the `error` kind of notification is on).
 - They come from `handleError` in `hooks.server.ts` (only `kind: 'unknown'`; the visitor sees a
   `reference`), unhandled rejections, failed `background()` work and, from browsers,
   `hooks.client.ts`, which posts to `/site/errors` (rate-limited; extension and cross-origin noise
   is dropped). `recordError` never throws.
+- Requests that got no answer (`load-failures.ts`) aren't reported: a lost connection, or a page from
+  before a deploy asking for code files that have gone. A page that can't start without its code
+  reloads once, and is only reported if that fails while the server runs the same version. Catch a
+  failed `import()` in a component and fall back to a full page load, as `AlbumView` does.
 - `SENTRY_DSN` also sends each one to Sentry, GlitchTip or Bugsink (`sentry.ts`, the envelope
   protocol by hand; no SDK).
 - Tracing: `tracing.server` is on in `vite.config.ts`, so SvelteKit makes OpenTelemetry spans;
