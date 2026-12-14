@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { onMount, untrack } from 'svelte';
 	import { readAdminHint } from '#lib/admin-hint.svelte.js';
+	import { pageStart } from '#lib/load-failures.js';
 	import { navigating, page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
@@ -19,6 +20,9 @@
 	// new policy rather than have uploads refused.
 	const loadedWith = untrack(() => data.storageCsp);
 	onMount(readAdminHint);
+	onMount(() => {
+		pageStart.done = true;
+	});
 	$effect(() => {
 		if (data.storageCsp !== loadedWith) location.reload();
 	});

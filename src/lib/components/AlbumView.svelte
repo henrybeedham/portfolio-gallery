@@ -320,9 +320,19 @@
 	 * and styles don't hold up the gallery's first paint.
 	 */
 	let lightboxModule: Promise<typeof import('./Lightbox.svelte')> | undefined;
-	const loadLightbox = () => (lightboxModule ??= import('./Lightbox.svelte'));
+	const loadLightbox = () =>
+		(lightboxModule ??= import('./Lightbox.svelte').catch((error) => {
+			lightboxModule = undefined; // Try again next time.
+			throw error;
+		}));
+	/** Its code may have gone since a deploy: the address is the photo's by now, so load that page. */
+	const openedLightbox = () =>
+		loadLightbox().catch(() => {
+			location.reload();
+			return new Promise<never>(() => {});
+		});
 	onMount(() => {
-		const warm = () => void loadLightbox();
+		const warm = () => void loadLightbox().catch(() => {});
 		if ('requestIdleCallback' in window) {
 			const id = requestIdleCallback(warm, { timeout: 4000 });
 			return () => cancelIdleCallback(id);
@@ -881,7 +891,7 @@
 {/if}
 
 {#if lightboxIndex >= 0}
-	{#await loadLightbox() then { default: Lightbox }}
+	{#await openedLightbox() then { default: Lightbox }}
 		<Lightbox
 			{photos}
 			index={lightboxIndex}
