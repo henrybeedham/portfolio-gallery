@@ -67,6 +67,14 @@ describe('error reports', () => {
 		expect(isNoise(message, '')).toBe(false);
 	});
 
+	test('an in-app browser’s own script is noise, but the site’s code under it isn’t', () => {
+		const message = 'Error invoking postMessage: Java object is gone';
+		const theirs = 'at sendDataToNative (iabjs://navigation_performance_logger_android:1:11722)';
+		const ours = 'at click (https://example.com/_app/immutable/chunks/a.js:1:2)';
+		expect(isNoise(message, `Error: ${message}\n    ${theirs}\n    ${ours}`)).toBe(true);
+		expect(isNoise('boom', `Error: boom\n    ${ours}\n    ${theirs}`)).toBe(false);
+	});
+
 	test('clearing forgets only fixed errors', async () => {
 		await recordError({ source: 'server', error: new Error('Keep me') });
 		await recordError({ source: 'server', error: new Error('Forget me') });
