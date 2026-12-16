@@ -93,11 +93,15 @@ export function fingerprint(source: ErrorSource, name: string, message: string, 
 }
 
 /**
- * Browser noise that isn't the site's fault: extensions, other sites' scripts, resize loops and
+ * Browser noise that isn't the site's fault: extensions, other sites' scripts, resize loops,
+ * scripts that Instagram's and Facebook's in-app browsers add to every page (`iabjs://`) and
  * requests that got no answer (hooks.client.ts leaves those out, but older pages still send them).
  */
 export function isNoise(message: string, stack: string) {
+	// Where it was thrown, as an in-app browser's script may only have called the site's code.
+	const thrownIn = /[\w-]+:\/\//.exec(stack)?.[0];
 	return (
+		thrownIn === 'iabjs://' ||
 		/^Script error\.?$/.test(message) ||
 		/ResizeObserver loop/.test(message) ||
 		isLoadFailure(message) ||
