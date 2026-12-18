@@ -105,6 +105,11 @@
 	let style = $state(start.style);
 	let paid = $state(!!start.paidAt);
 	let paidAt = $state(start.paidAt ?? todayIso());
+	// The amount follows the total until it's edited, so a part payment is kept as it was saved.
+	const startTotal =
+		itemsTotal(start.items) - discountAmount(itemsTotal(start.items), start.discount);
+	let paidAmountText = $state(start.paidAmount > 0 ? moneyInput(start.paidAmount) : '');
+	let amountTouched = $state(start.paidAmount > 0 && start.paidAmount < startTotal);
 	let items = $state(
 		start.items.map((item) => ({
 			key: key++,
@@ -123,6 +128,28 @@
 	);
 	let saving = $state<'draft' | 'invoice' | null>(null);
 
+	const lineItems = $derived(
+		items.map((item) => ({
+			description: item.description,
+			quantity: Number(item.quantity) || 0,
+			rate: parseMoney(item.rate) ?? 0
+		}))
+	);
+	const lineDiscount = $derived(
+		discountKind === 'none'
+			? null
+			: {
+					kind: discountKind,
+					value:
+						discountKind === 'amount'
+							? (parseMoney(discountValue) ?? 0)
+							: Number(discountValue.replace('%', '').trim()) || 0
+				}
+	);
+	const subtotal = $derived(itemsTotal(lineItems));
+	const discount = $derived(discountAmount(subtotal, lineDiscount));
+	const total = $derived(subtotal - discount);
+
 	const payload = $derived({
 		number: start.number,
 		bookingIds: [...bookingIds].sort((a, b) => a - b),
@@ -134,30 +161,24 @@
 		sender,
 		paymentDetails,
 		notes,
-		items: items.map((item) => ({
-			description: item.description,
-			quantity: Number(item.quantity) || 0,
-			rate: parseMoney(item.rate) ?? 0
-		})),
-		discount:
-			discountKind === 'none'
-				? null
-				: {
-						kind: discountKind,
-						value:
-							discountKind === 'amount'
-								? (parseMoney(discountValue) ?? 0)
-								: Number(discountValue.replace('%', '').trim()) || 0
-					},
+		items: lineItems,
+		discount: lineDiscount,
 		style,
-		paidAt: paid ? paidAt || todayIso() : null
+		paidAt: paid ? paidAt || todayIso() : null,
+		paidAmount: paid ? (parseMoney(paidAmountText) ?? total) : 0
 	});
 	const json = $derived(JSON.stringify(payload));
 	let savedJson = $state(untrack(() => (mode === 'edit' ? json : '')));
 	const dirty = $derived(json !== savedJson);
-	const subtotal = $derived(itemsTotal(payload.items));
-	const discount = $derived(discountAmount(subtotal, payload.discount));
-	const total = $derived(subtotal - discount);
+
+	// While the amount hasn't been edited, it's the whole total: marking paid means paid in full.
+	$effect(() => {
+		if (paid && !amountTouched) paidAmountText = moneyInput(total);
+	});
+	const paidSoFar = $derived(
+		paid ? Math.min(Math.max(parseMoney(paidAmountText) ?? total, 0), total) : 0
+	);
+	const stillOwed = $derived(total - paidSoFar);
 
 	// ---- billing address -------------------------------------------------
 
@@ -655,10 +676,30 @@
 			{#if draft}
 				<p class="hint">Issue the invoice before marking it paid.</p>
 			{:else}
-				<div class="flex flex-wrap items-center justify-between gap-4">
-					<Toggle label="Paid" bind:checked={paid} />
+				<div class="grid gap-4">
+					<div class="flex flex-wrap items-center justify-between gap-4">
+						<Toggle label="Paid" bind:checked={paid} />
+						{#if paid}
+							<Input type="date" bind:value={paidAt} aria-label="Date paid" class="w-auto" />
+						{/if}
+					</div>
 					{#if paid}
-						<Input type="date" bind:value={paidAt} aria-label="Date paid" class="w-auto" />
+						<Field.Field>
+							<Field.Label for="paid-amount">Amount paid</Field.Label>
+							<MoneyInput
+								id="paid-amount"
+								bind:value={paidAmountText}
+								oninput={() => (amountTouched = true)}
+								inputmode="decimal"
+								class="max-w-[220px]"
+							/>
+							<Field.Description>
+								The whole {formatMoney(total)} if it’s paid in full, or part of it.
+								{#if stillOwed > 0}
+									{formatMoney(stillOwed)} will stay outstanding.
+								{/if}
+							</Field.Description>
+						</Field.Field>
 					{/if}
 				</div>
 			{/if}

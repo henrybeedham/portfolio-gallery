@@ -4,10 +4,16 @@ import { listBookings } from './bookings.js';
 import { listInvoices } from './invoices.js';
 import { featureOn } from './settings.js';
 import { formatMoney } from '#lib/money.js';
-import type { SearchEntry } from '#lib/types.js';
+import type { InvoiceState, SearchEntry } from '#lib/types.js';
 import { formatJobDate, formatShortDay, invoiceLabel, plural } from '#lib/utils.js';
 
-const INVOICE_STATES = { draft: 'Draft', paid: 'Paid', unpaid: 'Unpaid', overdue: 'Overdue' };
+const INVOICE_STATES: Record<InvoiceState, string> = {
+	draft: 'Draft',
+	paid: 'Paid',
+	'part-paid': 'Part paid',
+	unpaid: 'Unpaid',
+	overdue: 'Overdue'
+};
 
 export async function searchIndex(): Promise<SearchEntry[]> {
 	const entries: SearchEntry[] = [];

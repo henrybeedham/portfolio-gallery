@@ -203,8 +203,10 @@
 											{formatMoney(invoice.total)}
 											{#if invoice.state === 'draft'}
 												· not sent yet
-											{:else if invoice.paidAt}
+											{:else if invoice.state === 'paid'}
 												· paid {formatShortDay(invoice.paidAt)}
+											{:else if invoice.state === 'part-paid'}
+												· {formatMoney(invoice.paidAmount)} paid of it
 											{:else if invoice.dueDate}
 												· due {formatShortDay(invoice.dueDate)}
 											{/if}

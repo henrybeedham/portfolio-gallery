@@ -6,6 +6,7 @@ import { createBooking, getBooking, type BookingInput } from '#lib/server/bookin
 import { paths } from '#lib/server/config.js';
 import { insert, run } from '#lib/server/db.js';
 import { createInvoice, getInvoice, type InvoiceInput } from '#lib/server/invoices.js';
+import { invoiceTotal } from '#lib/money.js';
 import { addPhoto, detectMedia } from '#lib/server/photos.js';
 import { writePhoto, type PhotoOptions } from '../fixtures/images.js';
 
@@ -101,7 +102,7 @@ let invoiceCounter = 10_000_000;
 
 export function invoiceInput(overrides: Partial<InvoiceInput> = {}): InvoiceInput {
 	invoiceCounter++;
-	return {
+	const input: InvoiceInput = {
 		number: String(invoiceCounter),
 		bookingIds: [],
 		billingAddressId: null,
@@ -116,10 +117,15 @@ export function invoiceInput(overrides: Partial<InvoiceInput> = {}): InvoiceInpu
 		discount: null,
 		style: 'paper',
 		paidAt: null,
+		paidAmount: 0,
 		draft: false,
 		imported: false,
 		...overrides
 	};
+	// Marked paid with no amount: the whole total, as parseInvoice does.
+	if (input.paidAt && !input.paidAmount)
+		input.paidAmount = invoiceTotal(input.items, input.discount);
+	return input;
 }
 
 export async function makeInvoice(overrides: Partial<InvoiceInput> = {}) {

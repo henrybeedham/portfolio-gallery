@@ -5,7 +5,7 @@ import {
 	getInvoice,
 	issueInvoice,
 	parseInvoice,
-	setInvoicePaid,
+	setInvoicePayment,
 	updateInvoice
 } from '#lib/server/invoices.js';
 import { isIsoDay, todayIso } from '#lib/utils.js';
@@ -36,14 +36,17 @@ export const POST: RequestHandler = async ({ request, params, locals }) => {
 		}
 		case 'set-paid': {
 			if (invoice.draft) error(400, 'Issue the invoice before marking it paid.');
-			const paidAt =
-				body.paid === false
-					? null
-					: typeof body.date === 'string' && isIsoDay(body.date)
-						? body.date
-						: todayIso();
-			await setInvoicePaid(invoice.id, paidAt);
-			return Response.json({ ok: true, paidAt });
+			if (body.paid === false) {
+				await setInvoicePayment(invoice.id, null, 0);
+				return Response.json({ ok: true, paidAt: null, paidAmount: 0 });
+			}
+			const paidAt = typeof body.date === 'string' && isIsoDay(body.date) ? body.date : todayIso();
+			// No amount means the whole total; less than it records a part payment.
+			const paidAmount = body.amount == null ? invoice.total : Number(body.amount);
+			if (!Number.isInteger(paidAmount) || paidAmount < 0 || paidAmount > invoice.total)
+				error(400, 'Check the amount paid.');
+			await setInvoicePayment(invoice.id, paidAt, paidAmount);
+			return Response.json({ ok: true, paidAt, paidAmount });
 		}
 		default:
 			error(400, 'Unknown action');

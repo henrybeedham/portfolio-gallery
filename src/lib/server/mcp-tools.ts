@@ -44,7 +44,7 @@ import {
 	listInvoices,
 	newInvoice,
 	parseInvoice,
-	setInvoicePaid,
+	setInvoicePayment,
 	updateInvoice
 } from './invoices.js';
 import { jobInsights } from './job-insights.js';
@@ -394,6 +394,7 @@ const INVOICE_STATES: (InvoiceState | 'all' | 'outstanding')[] = [
 	'all',
 	'draft',
 	'unpaid',
+	'part-paid',
 	'overdue',
 	'outstanding',
 	'paid'
@@ -682,7 +683,7 @@ export const TOOLS: Tool[] = [
 		features: ['invoices'],
 		title: 'List invoices',
 		description:
-			'Invoices, newest first. Money is in pence, with a formatted copy. “outstanding” is unpaid and overdue together.',
+			'Invoices, newest first. Money is in pence, with a formatted copy. “outstanding” is everything not yet received: unpaid, overdue and part-paid together.',
 		inputSchema: {
 			type: 'object',
 			properties: {
@@ -703,7 +704,10 @@ export const TOOLS: Tool[] = [
 					(invoice) =>
 						state === 'all' ||
 						invoice.state === state ||
-						(state === 'outstanding' && (invoice.state === 'unpaid' || invoice.state === 'overdue'))
+						(state === 'outstanding' &&
+							(invoice.state === 'unpaid' ||
+								invoice.state === 'part-paid' ||
+								invoice.state === 'overdue'))
 				)
 				.filter(
 					(invoice) =>
@@ -720,6 +724,7 @@ export const TOOLS: Tool[] = [
 					issueDate: invoice.issueDate,
 					dueDate: invoice.dueDate,
 					paidAt: invoice.paidAt,
+					paidAmount: money(invoice.paidAmount),
 					total: money(invoice.total),
 					jobs: invoice.jobs,
 					imported: invoice.imported,
@@ -752,6 +757,7 @@ export const TOOLS: Tool[] = [
 				issueDate: invoice.issueDate,
 				dueDate: invoice.dueDate,
 				paidAt: invoice.paidAt,
+				paidAmount: money(invoice.paidAmount),
 				billToName: invoice.billToName,
 				billToAddress: invoice.billToAddress,
 				items: invoice.items.map((item) => ({
@@ -1216,11 +1222,15 @@ export const TOOLS: Tool[] = [
 		features: ['invoices'],
 		title: 'Mark invoice paid',
 		description:
-			'Records an issued invoice as paid (today, or on date), or with paid false, as unpaid.',
+			'Records what’s been paid of an issued invoice: the amount in pounds and the date it was paid (default today and the whole total, so an amount less than the total marks it part paid). With paid false, records nothing paid.',
 		inputSchema: {
 			type: 'object',
 			properties: {
 				invoice: { type: 'integer' },
+				amount: {
+					type: 'number',
+					description: 'Pounds paid, e.g. 120 of a £150 invoice. Default the whole total.'
+				},
 				date: { type: 'string', description: 'YYYY-MM-DD. Default today.' },
 				paid: { type: 'boolean', description: 'Default true.' }
 			},
@@ -1231,9 +1241,20 @@ export const TOOLS: Tool[] = [
 			const invoice = await getInvoice(requiredInteger(args, 'invoice'));
 			if (!invoice) throw new ToolError('No such invoice.');
 			if (invoice.draft) throw new ToolError('Issue the invoice before marking it paid.');
-			const paidAt = bool(args, 'paid') === false ? null : (day(args, 'date') ?? todayIso());
-			await setInvoicePaid(invoice.id, paidAt);
-			return { paidAt };
+			if (bool(args, 'paid') === false) {
+				await setInvoicePayment(invoice.id, null, 0);
+				return { paidAt: null, paidAmount: money(0) };
+			}
+			const paidAt = day(args, 'date') ?? todayIso();
+			let paidAmount = invoice.total;
+			if (args.amount != null) {
+				const pounds = Number(args.amount);
+				if (!Number.isFinite(pounds) || pounds < 0 || pounds * 100 > invoice.total)
+					throw new ToolError('Check the amount paid: it can’t be more than the total.');
+				paidAmount = Math.round(pounds * 100);
+			}
+			await setInvoicePayment(invoice.id, paidAt, paidAmount);
+			return { paidAt, paidAmount: money(paidAmount) };
 		}
 	},
 	{
@@ -1250,7 +1271,8 @@ export const TOOLS: Tool[] = [
 		run: async (args) => {
 			const invoice = await getInvoice(requiredInteger(args, 'invoice'));
 			if (!invoice) throw new ToolError('No such invoice.');
-			if (invoice.paidAt) throw new ToolError('This invoice has been paid.');
+			if (invoice.paidAt && invoice.paidAmount >= invoice.total)
+				throw new ToolError('This invoice has been paid.');
 			if (invoice.imported) throw new ToolError('Imported records have no notes to print.');
 			const result = await parseInvoice({ ...invoice, notes: text(args, 'notes', 4000) ?? '' });
 			if (!result.ok) throw new ToolError(result.error);

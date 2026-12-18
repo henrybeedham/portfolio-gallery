@@ -280,8 +280,11 @@ export const BOOKING_STATUSES: BookingStatus[] = ['confirmed', 'tentative', 'can
  */
 export type PaymentState = 'paid' | 'part-paid' | 'unpaid' | 'overdue' | 'draft' | 'not-invoiced';
 
-/** A draft hasn't been sent yet; it holds the fee you expect, and is dated when it's issued. */
-export type InvoiceState = 'draft' | 'paid' | 'unpaid' | 'overdue';
+/**
+ * A draft hasn't been sent yet; it holds the fee you expect, and is dated when it's issued.
+ * A part-paid invoice has had some of its total paid, but not all of it.
+ */
+export type InvoiceState = 'draft' | 'paid' | 'part-paid' | 'unpaid' | 'overdue';
 
 export interface BillingAddress {
 	id: number;
@@ -338,6 +341,8 @@ export interface InvoiceDocument {
 	discount: InvoiceDiscount | null;
 	style: string;
 	paidAt: string | null;
+	/** What's been paid so far, in pence; the invoice is paid once this reaches the total. */
+	paidAmount: number;
 }
 
 export interface JobRef {
@@ -355,6 +360,8 @@ export interface InvoiceRef {
 	/** The invoice's other jobs. */
 	sharedWith: JobRef[];
 	paidAt: string | null;
+	/** What's been paid of the invoice's total, in pence. */
+	paidAmount: number;
 	dueDate: string | null;
 	state: InvoiceState;
 	/** Converted from a job's old fee, paid tick or earlier invoice numbers; there's no PDF. */
@@ -400,6 +407,8 @@ export interface InvoiceSummary {
 	dueDate: string | null;
 	total: number;
 	paidAt: string | null;
+	/** What's been paid of the total, in pence. */
+	paidAmount: number;
 	state: InvoiceState;
 	imported: boolean;
 	style: string;

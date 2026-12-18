@@ -375,6 +375,35 @@ describe('invoices', () => {
 		expect(response.status).toBe(400);
 	});
 
+	test('part payments are recorded, and amounts over the total refused', async () => {
+		const created = await owner.json('/admin/api/invoices', {
+			issueDate: '2026-03-01',
+			billToName: 'Part Payer',
+			items: [{ description: 'Photography', quantity: 3, rate: 4500 }]
+		});
+		const { id } = (await created.json()) as { id: number };
+
+		const part = await owner.json(`/admin/api/invoices/${id}`, {
+			action: 'set-paid',
+			amount: 12_000
+		});
+		expect(part.status).toBe(200);
+		expect(await part.json()).toMatchObject({ paidAmount: 12_000 });
+
+		const tooMuch = await owner.json(`/admin/api/invoices/${id}`, {
+			action: 'set-paid',
+			amount: 14_000
+		});
+		expect(tooMuch.status).toBe(400);
+
+		const cleared = await owner.json(`/admin/api/invoices/${id}`, {
+			action: 'set-paid',
+			paid: false
+		});
+		expect(cleared.status).toBe(200);
+		expect(await cleared.json()).toMatchObject({ paidAt: null, paidAmount: 0 });
+	});
+
 	test('the tax year export is a CSV', async () => {
 		const response = await owner.get('/admin/api/invoices/tax-year?year=2025&basis=issued');
 		expect(response.status).toBe(200);

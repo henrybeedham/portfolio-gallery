@@ -250,6 +250,8 @@ export const invoices = pgTable(
 		total: integer().notNull().default(0),
 		style: text().notNull().default('paper'),
 		paid_at: text(),
+		/** What's been paid so far, in pence; the invoice is paid once this reaches `total`. */
+		paid_amount: integer().notNull().default(0),
 		draft: flag(0),
 		imported: flag(0),
 		created_at: now(),
