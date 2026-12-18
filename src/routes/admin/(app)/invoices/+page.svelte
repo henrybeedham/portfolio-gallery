@@ -48,7 +48,11 @@
 	const filters: { id: Filter; label: string; test: (i: InvoiceSummary) => boolean }[] = [
 		{ id: 'all', label: 'All', test: () => true },
 		{ id: 'drafts', label: 'Drafts', test: (i) => i.state === 'draft' },
-		{ id: 'unpaid', label: 'Unpaid', test: (i) => i.state === 'unpaid' || i.state === 'overdue' },
+		{
+			id: 'unpaid',
+			label: 'Unpaid',
+			test: (i) => i.state === 'unpaid' || i.state === 'overdue' || i.state === 'part-paid'
+		},
 		{ id: 'overdue', label: 'Overdue', test: (i) => i.state === 'overdue' },
 		{ id: 'paid', label: 'Paid', test: (i) => i.state === 'paid' }
 	];
@@ -209,6 +213,11 @@
 						</Table.Cell>
 						<Table.Cell class="text-right whitespace-nowrap tabular-nums">
 							{formatMoney(invoice.total)}
+							{#if invoice.state === 'part-paid'}
+								<span class="block text-[0.78rem] leading-normal text-subtle">
+									{formatMoney(invoice.paidAmount)} paid
+								</span>
+							{/if}
 						</Table.Cell>
 						<Table.Cell><StateBadge state={invoice.state} /></Table.Cell>
 						<Table.Cell class="text-center">

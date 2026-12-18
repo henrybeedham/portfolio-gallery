@@ -46,6 +46,7 @@ interface InvoiceRow {
 	total: number;
 	style: string;
 	paid_at: string | null;
+	paid_amount: number;
 	draft: number;
 	imported: number;
 	created_at: string;
@@ -98,6 +99,7 @@ async function mapInvoice(row: InvoiceRow): Promise<Invoice> {
 		total: row.total,
 		style: row.style,
 		paidAt: row.paid_at,
+		paidAmount: row.paid_amount,
 		draft: !!row.draft,
 		imported: !!row.imported,
 		createdAt: row.created_at,
@@ -144,11 +146,12 @@ export async function listInvoices(): Promise<InvoiceSummary[]> {
 			due_date: string | null;
 			total: number;
 			paid_at: string | null;
+			paid_amount: number;
 			draft: number;
 			imported: number;
 			style: string;
 		}>(
-			`SELECT id, number, bill_to_name, issue_date, due_date, total, paid_at, draft, imported, style
+			`SELECT id, number, bill_to_name, issue_date, due_date, total, paid_at, paid_amount, draft, imported, style
 		 FROM invoices ORDER BY draft DESC, issue_date DESC, id DESC`
 		)
 	).map((row) => ({
@@ -160,7 +163,17 @@ export async function listInvoices(): Promise<InvoiceSummary[]> {
 		dueDate: row.due_date,
 		total: row.total,
 		paidAt: row.paid_at,
-		state: invoiceState({ draft: !!row.draft, paidAt: row.paid_at, dueDate: row.due_date }, today),
+		paidAmount: row.paid_amount,
+		state: invoiceState(
+			{
+				draft: !!row.draft,
+				paidAt: row.paid_at,
+				paidAmount: row.paid_amount,
+				total: row.total,
+				dueDate: row.due_date
+			},
+			today
+		),
 		imported: !!row.imported,
 		style: row.style
 	}));
@@ -171,13 +184,25 @@ export async function getInvoice(id: number): Promise<Invoice | undefined> {
 	return row && (await mapInvoice(row));
 }
 
+/**
+ * What the paid fields store: a draft is never paid, and with no payment date nothing has been
+ * paid. The amount is kept within the invoice's total.
+ */
+function paymentFields(total: number, paidAt: string | null, paidAmount: number) {
+	if (!paidAt) return { paidAt: null, paidAmount: 0 };
+	return { paidAt, paidAmount: Math.min(Math.max(paidAmount, 0), total) };
+}
+
 export async function createInvoice(input: InvoiceInput): Promise<number> {
 	return transaction(async () => {
+		const paid = input.draft
+			? { paidAt: null, paidAmount: 0 }
+			: paymentFields(invoiceTotal(input.items, input.discount), input.paidAt, input.paidAmount);
 		const id = await insert(
 			`INSERT INTO invoices (number, billing_address_id, issue_date, due_date, bill_to_name,
-				bill_to_address, sender, payment_details, notes, items, discount, total, style, paid_at, draft,
-				imported)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				bill_to_address, sender, payment_details, notes, items, discount, total, style, paid_at,
+				paid_amount, draft, imported)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			input.number,
 			input.billingAddressId,
 			input.issueDate,
@@ -191,7 +216,8 @@ export async function createInvoice(input: InvoiceInput): Promise<number> {
 			input.discount && JSON.stringify(input.discount),
 			invoiceTotal(input.items, input.discount),
 			input.style,
-			input.draft ? null : input.paidAt,
+			paid.paidAt,
+			paid.paidAmount,
 			input.draft,
 			input.imported
 		);
@@ -206,10 +232,13 @@ export async function createInvoice(input: InvoiceInput): Promise<number> {
  */
 export async function updateInvoice(id: number, input: InvoiceInput) {
 	await transaction(async () => {
+		const total = invoiceTotal(input.items, input.discount);
+		const paid = paymentFields(total, input.paidAt, input.paidAmount);
 		await run(
 			`UPDATE invoices SET billing_address_id = ?, issue_date = ?, due_date = ?, bill_to_name = ?,
 				bill_to_address = ?, sender = ?, payment_details = ?, notes = ?, items = ?, discount = ?, total = ?,
 				style = ?, paid_at = CASE WHEN draft = 1 THEN NULL ELSE ? END,
+				paid_amount = CASE WHEN draft = 1 THEN 0 ELSE ? END,
 				updated_at = iso_now()
 			 WHERE id = ?`,
 			input.billingAddressId,
@@ -222,9 +251,10 @@ export async function updateInvoice(id: number, input: InvoiceInput) {
 			input.notes,
 			JSON.stringify(input.items),
 			input.discount && JSON.stringify(input.discount),
-			invoiceTotal(input.items, input.discount),
+			total,
 			input.style,
-			input.paidAt,
+			paid.paidAt,
+			paid.paidAmount,
 			id
 		);
 		await setInvoiceJobs(id, input.bookingIds);
@@ -247,8 +277,18 @@ export async function issueInvoice(
 	return { issueDate, dueDate: invoice.dueDate };
 }
 
-export async function setInvoicePaid(id: number, paidAt: string | null) {
-	await run(`UPDATE invoices SET paid_at = ?, updated_at = iso_now() WHERE id = ?`, paidAt, id);
+/**
+ * Records what's been paid of an issued invoice: the date of the payment (null for unpaid) and
+ * the amount, in pence. Part payments leave the invoice part-paid until the amount reaches the
+ * total.
+ */
+export async function setInvoicePayment(id: number, paidAt: string | null, paidAmount: number) {
+	await run(
+		`UPDATE invoices SET paid_at = ?, paid_amount = ?, updated_at = iso_now() WHERE id = ?`,
+		paidAt,
+		paidAmount,
+		id
+	);
 }
 
 export async function deleteInvoice(id: number) {
@@ -281,17 +321,21 @@ export async function recordExternalInvoice(
 		const keep = amount === null || amount === draft.total;
 		const items = keep ? draft.items : fee;
 		const discount = keep ? draft.discount : null;
+		const total = invoiceTotal(items, discount);
+		// An external record marked paid was paid in full.
+		const paid = paidAt ? { paidAt, paidAmount: total } : { paidAt: null, paidAmount: 0 };
 		await run(
 			`UPDATE invoices SET number = ?, issue_date = ?, due_date = NULL, items = ?, discount = ?,
-				total = ?, paid_at = ?,
+				total = ?, paid_at = ?, paid_amount = ?,
 				draft = 0, imported = 1, updated_at = iso_now()
 			 WHERE id = ?`,
 			number,
 			issueDate,
 			JSON.stringify(items),
 			discount && JSON.stringify(discount),
-			invoiceTotal(items, discount),
-			paidAt,
+			total,
+			paid.paidAt,
+			paid.paidAmount,
 			draft.id
 		);
 		return null;
@@ -313,6 +357,8 @@ export async function recordExternalInvoice(
 		discount: null,
 		style: settings.style,
 		paidAt,
+		// An external record marked paid was paid in full.
+		paidAmount: amount ?? 0,
 		draft: false,
 		imported: true
 	});
@@ -349,6 +395,7 @@ export async function newInvoice(bookings: Booking[] = []): Promise<InvoiceInput
 		discount: null,
 		style: getTheme(settings.style).id,
 		paidAt: null,
+		paidAmount: 0,
 		draft: false,
 		imported: false
 	};
@@ -424,6 +471,18 @@ export async function parseInvoice(raw: unknown): Promise<InvoiceParseResult> {
 		email: text(senderRaw.email, 200)
 	};
 
+	const paidAt = day(body.paidAt);
+	let paidAmount = 0;
+	if (body.paidAmount != null) {
+		const value = Number(body.paidAmount);
+		if (!Number.isInteger(value) || value < 0)
+			return { ok: false, error: 'Check the amount paid.' };
+		paidAmount = value;
+	} else if (paidAt) {
+		// Marked paid with no amount: the whole total.
+		paidAmount = invoiceTotal(items, discount);
+	}
+
 	const bookingIds: number[] = [];
 	for (const value of (Array.isArray(body.bookingIds) ? body.bookingIds.slice(0, 50) : []).map(
 		id
@@ -450,7 +509,8 @@ export async function parseInvoice(raw: unknown): Promise<InvoiceParseResult> {
 			items,
 			discount,
 			style: hasTheme(style) ? style : getTheme(getInvoiceSettings().style).id,
-			paidAt: day(body.paidAt),
+			paidAt,
+			paidAmount,
 			draft: body.draft === true,
 			imported: false
 		}

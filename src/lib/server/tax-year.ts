@@ -37,6 +37,8 @@ interface TaxYearInvoice {
 	issueDate: string;
 	dueDate: string | null;
 	paidAt: string | null;
+	/** What's been paid of the total, in pence. */
+	paidAmount: number;
 	total: number;
 	imported: boolean;
 }
@@ -52,10 +54,11 @@ export async function taxYearInvoices(start: number, basis: TaxBasis): Promise<T
 			issue_date: string;
 			due_date: string | null;
 			paid_at: string | null;
+			paid_amount: number;
 			total: number;
 			imported: number;
 		}>(
-			`SELECT i.id, i.number, i.bill_to_name, i.issue_date, i.due_date, i.paid_at, i.total, i.imported,
+			`SELECT i.id, i.number, i.bill_to_name, i.issue_date, i.due_date, i.paid_at, i.paid_amount, i.total, i.imported,
 			(SELECT string_agg(b.title, '; ' ORDER BY b.starts_at NULLS FIRST, b.id) FROM invoice_bookings l JOIN bookings b ON b.id = l.booking_id
 			 WHERE l.invoice_id = i.id) AS jobs
 		 FROM invoices i
@@ -72,9 +75,15 @@ export async function taxYearInvoices(start: number, basis: TaxBasis): Promise<T
 		issueDate: row.issue_date,
 		dueDate: row.due_date,
 		paidAt: row.paid_at,
+		paidAmount: row.paid_amount,
 		total: row.total,
 		imported: !!row.imported
 	}));
+}
+
+/** Whether an invoice has had all of its total paid. */
+export function taxInvoicePaid(invoice: Pick<TaxYearInvoice, 'paidAt' | 'paidAmount' | 'total'>) {
+	return !!invoice.paidAt && invoice.paidAmount >= invoice.total;
 }
 
 /** A text cell. Values starting like a formula are prefixed so spreadsheets show them as text. */
@@ -104,7 +113,7 @@ export function taxYearCsv(invoices: TaxYearInvoice[]): string {
 			invoice.dueDate ?? '',
 			invoice.paidAt ?? '',
 			(invoice.total / 100).toFixed(2),
-			invoice.paidAt ? 'Paid' : 'Unpaid',
+			taxInvoicePaid(invoice) ? 'Paid' : invoice.paidAmount > 0 ? 'Part paid' : 'Unpaid',
 			invoice.imported ? 'Imported or sent elsewhere' : 'Made here'
 		].join(',')
 	);

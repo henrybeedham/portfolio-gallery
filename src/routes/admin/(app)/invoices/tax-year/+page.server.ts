@@ -1,6 +1,7 @@
 import { requireAdmin } from '#lib/server/guard.js';
 import {
 	TAX_BASES,
+	taxInvoicePaid,
 	taxYearInvoices,
 	taxYearLabel,
 	taxYearOf,
@@ -25,8 +26,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		years: years.map((value) => ({ value, label: taxYearLabel(value) })),
 		invoices,
 		total: invoices.reduce((sum, invoice) => sum + invoice.total, 0),
+		// What's still owed on invoices that aren't fully paid, part payments counted.
 		unpaid: invoices
-			.filter((invoice) => !invoice.paidAt)
-			.reduce((sum, invoice) => sum + invoice.total, 0)
+			.filter((invoice) => !taxInvoicePaid(invoice))
+			.reduce((sum, invoice) => sum + Math.max(invoice.total - invoice.paidAmount, 0), 0)
 	};
 };

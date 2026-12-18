@@ -23,7 +23,7 @@ import {
 	newInvoice,
 	parseInvoice,
 	recordExternalInvoice,
-	setInvoicePaid,
+	setInvoicePayment,
 	updateInvoice
 } from '#lib/server/invoices.js';
 import { renderInvoicePdf } from '#lib/server/invoice-pdf.js';
@@ -107,11 +107,21 @@ describe('job form', () => {
 describe('invoice states', () => {
 	const today = '2026-06-01';
 	test.each([
-		[{ draft: true, paidAt: '2026-05-01', dueDate: '2026-01-01' }, 'draft'],
-		[{ draft: false, paidAt: '2026-05-01', dueDate: '2026-01-01' }, 'paid'],
-		[{ draft: false, paidAt: null, dueDate: '2026-05-31' }, 'overdue'],
-		[{ draft: false, paidAt: null, dueDate: '2026-06-01' }, 'unpaid'],
-		[{ draft: false, paidAt: null, dueDate: null }, 'unpaid']
+		[
+			{ draft: true, paidAt: '2026-05-01', paidAmount: 100, total: 100, dueDate: '2026-01-01' },
+			'draft'
+		],
+		[
+			{ draft: false, paidAt: '2026-05-01', paidAmount: 100, total: 100, dueDate: '2026-01-01' },
+			'paid'
+		],
+		[
+			{ draft: false, paidAt: '2026-05-01', paidAmount: 60, total: 100, dueDate: '2026-01-01' },
+			'part-paid'
+		],
+		[{ draft: false, paidAt: null, paidAmount: 0, total: 100, dueDate: '2026-05-31' }, 'overdue'],
+		[{ draft: false, paidAt: null, paidAmount: 0, total: 100, dueDate: '2026-06-01' }, 'unpaid'],
+		[{ draft: false, paidAt: null, paidAmount: 0, total: 100, dueDate: null }, 'unpaid']
 	] as const)('%o is %s', (invoice, state) => {
 		expect(invoiceState(invoice, today)).toBe(state);
 	});
@@ -174,10 +184,25 @@ describe('jobs and their invoices', () => {
 		const overdue = await makeInvoice({ bookingIds: [job.id], dueDate: yesterday });
 		expect((await getBooking(job.id))!.payment).toBe('overdue');
 
-		await setInvoicePaid(overdue.id, todayIso());
+		await setInvoicePayment(overdue.id, todayIso(), overdue.total);
 		expect((await getBooking(job.id))!.payment).toBe('part-paid');
-		await setInvoicePaid(unpaid.id, todayIso());
+		await setInvoicePayment(unpaid.id, todayIso(), unpaid.total);
 		expect((await getBooking(job.id))!.payment).toBe('paid');
+	});
+
+	test('a part payment leaves the job part-paid and the rest outstanding', async () => {
+		const job = await makeBooking();
+		const invoice = await makeInvoice({
+			bookingIds: [job.id],
+			items: [{ description: 'Shoot', quantity: 1, rate: 15_000 }]
+		});
+		await setInvoicePayment(invoice.id, todayIso(), 12_000);
+		const booking = (await getBooking(job.id))!;
+		expect(booking.payment).toBe('part-paid');
+		expect(booking.invoices[0]).toMatchObject({ state: 'part-paid', paidAmount: 12_000 });
+		const stats = await bookingStats();
+		expect(stats.outstanding).toBeGreaterThanOrEqual(3000);
+		expect(stats.paid).toBeGreaterThanOrEqual(12_000);
 	});
 
 	test('stats count outstanding and paid money from the invoices themselves', async () => {
@@ -193,7 +218,7 @@ describe('jobs and their invoices', () => {
 			items: [{ description: 'x', quantity: 1, rate: 999 }]
 		});
 		expect((await bookingStats()).outstanding - before.outstanding).toBe(700);
-		await setInvoicePaid(sent.id, todayIso());
+		await setInvoicePayment(sent.id, todayIso(), sent.total);
 		const after = await bookingStats();
 		expect(after.outstanding - before.outstanding).toBe(0);
 		expect(after.paid - before.paid).toBe(700);
@@ -332,6 +357,16 @@ describe('parseInvoice', () => {
 		if (!result.ok) expect(result.error).toMatch(message);
 	});
 
+	test('records part payments and defaults to the whole total when marked paid', async () => {
+		const part = await parseInvoice({ ...valid(), paidAt: '2026-03-10', paidAmount: 6000 });
+		expect(part.ok && part.input).toMatchObject({ paidAt: '2026-03-10', paidAmount: 6000 });
+		const full = await parseInvoice({ ...valid(), paidAt: '2026-03-10' });
+		expect(full.ok && full.input.paidAmount).toBe(10_000);
+		const bad = await parseInvoice({ ...valid(), paidAt: '2026-03-10', paidAmount: -1 });
+		expect(bad.ok).toBe(false);
+		if (!bad.ok) expect(bad.error).toMatch(/amount paid/);
+	});
+
 	test('drops blank lines and job ids that don’t exist', async () => {
 		const job = await makeBooking();
 		const result = await parseInvoice({
@@ -395,7 +430,8 @@ describe('tax years', () => {
 				issueDate: '2026-04-06',
 				dueDate: null,
 				paidAt: '2026-04-07',
-				total: 12345,
+				paidAmount: 12_345,
+				total: 12_345,
 				imported: false
 			}
 		]);

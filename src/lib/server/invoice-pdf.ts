@@ -138,7 +138,9 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer
 	const subtotal = itemsTotal(invoice.items);
 	const discount = discountAmount(subtotal, invoice.discount);
 	const total = subtotal - discount;
-	const balance = invoice.paidAt ? 0 : total;
+	const paidAmount = Math.min(Math.max(invoice.paidAmount || 0, 0), total);
+	const balance = total - paidAmount;
+	const fullyPaid = !!invoice.paidAt && paidAmount >= total;
 
 	const doc = new PDFDocument({
 		size: 'A4',
@@ -232,8 +234,8 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer
 		lineBreak: false
 	});
 	let rightY = M + 62;
-	if (invoice.paidAt) {
-		const label = `PAID  ${formatShortDay(invoice.paidAt).toUpperCase()}`;
+	if (fullyPaid || paidAmount > 0) {
+		const label = `${fullyPaid ? 'PAID' : 'PART PAID'}  ${formatShortDay(invoice.paidAt ?? '').toUpperCase()}`;
 		set('semibold', 6.8, c.accent);
 		const w = doc.widthOfString(label, { characterSpacing: 1.3 }) + 16;
 		const x = RIGHT - w;
@@ -368,12 +370,12 @@ export async function renderInvoicePdf(invoice: InvoiceDocument): Promise<Buffer
 		totals.push({ label: `Discount${percent}`, value: `−${formatMoney(discount)}` });
 	}
 	totals.push({ label: 'Total', value: formatMoney(total) });
-	if (invoice.paidAt) {
+	if (paidAmount > 0) {
 		totals.push({
-			label: `Paid ${formatShortDay(invoice.paidAt)}`,
-			value: `−${formatMoney(total)}`
+			label: `Paid ${invoice.paidAt ? formatShortDay(invoice.paidAt) : ''}`.trim(),
+			value: `−${formatMoney(paidAmount)}`
 		});
-		totals.push({ label: 'Balance due', value: formatMoney(0), strong: true });
+		totals.push({ label: 'Balance due', value: formatMoney(balance), strong: true });
 	}
 	if (y + totals.length * 22 + 10 > FOOTER_Y - 20) {
 		footer();

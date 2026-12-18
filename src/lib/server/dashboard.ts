@@ -39,12 +39,18 @@ export async function dashboard() {
 	const confirmedPast = confirmed.filter((b) => !b.upcoming);
 
 	const sum = (list: typeof invoices) => list.reduce((total, invoice) => total + invoice.total, 0);
-	const unpaid = invoices.filter((i) => i.state === 'unpaid' || i.state === 'overdue');
+	// Part-paid invoices still owe their remainder, so they count as outstanding.
+	const unpaid = invoices.filter(
+		(i) => i.state === 'unpaid' || i.state === 'overdue' || i.state === 'part-paid'
+	);
+	const outstanding = unpaid.reduce((total, i) => total + Math.max(i.total - i.paidAmount, 0), 0);
 	const overdue = invoices.filter((i) => i.state === 'overdue');
 	const month = today.slice(0, 7);
-	const paidThisMonth = invoices.filter((i) => i.paidAt?.startsWith(month));
+	const paidThisMonth = invoices.filter((i) => i.state === 'paid' && i.paidAt?.startsWith(month));
 	const taxYear = taxYearOf(today);
-	const paidThisTaxYear = invoices.filter((i) => i.paidAt && taxYearOf(i.paidAt) === taxYear);
+	const paidThisTaxYear = invoices.filter(
+		(i) => i.state === 'paid' && i.paidAt && taxYearOf(i.paidAt) === taxYear
+	);
 
 	const upcoming = bookings.filter((b) => b.status !== 'cancelled' && b.upcoming && b.startsAt);
 	const horizon = addDays(today, AHEAD_DAYS);
@@ -80,7 +86,7 @@ export async function dashboard() {
 		// When nothing is booked in the next fortnight, the next job after it.
 		nextAfter: comingUp.length ? null : (upcoming[0] ?? null),
 		money: {
-			outstanding: sum(unpaid),
+			outstanding,
 			unpaidCount: unpaid.length,
 			overdue: sum(overdue),
 			overdueCount: overdue.length,

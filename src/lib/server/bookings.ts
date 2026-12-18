@@ -38,11 +38,18 @@ const SELECT = `
 `;
 
 export function invoiceState(
-	invoice: { draft: boolean; paidAt: string | null; dueDate: string | null },
+	invoice: {
+		draft: boolean;
+		paidAt: string | null;
+		paidAmount: number;
+		total: number;
+		dueDate: string | null;
+	},
 	today = todayIso()
 ): InvoiceState {
 	if (invoice.draft) return 'draft';
-	if (invoice.paidAt) return 'paid';
+	if (invoice.paidAt && invoice.paidAmount >= invoice.total) return 'paid';
+	if (invoice.paidAmount > 0) return 'part-paid';
 	if (invoice.dueDate && invoice.dueDate < today) return 'overdue';
 	return 'unpaid';
 }
@@ -51,9 +58,11 @@ export function invoiceState(
 function paymentState(invoices: InvoiceRef[]): PaymentState {
 	const issued = invoices.filter((invoice) => invoice.state !== 'draft');
 	if (issued.length) {
-		const paid = issued.filter((invoice) => invoice.state === 'paid').length;
-		if (paid === issued.length) return 'paid';
-		if (paid > 0) return 'part-paid';
+		if (issued.every((invoice) => invoice.state === 'paid')) return 'paid';
+		const some = issued.some(
+			(invoice) => invoice.state === 'paid' || invoice.state === 'part-paid'
+		);
+		if (some) return 'part-paid';
 		return issued.some((invoice) => invoice.state === 'overdue') ? 'overdue' : 'unpaid';
 	}
 	return invoices.length ? 'draft' : 'not-invoiced';
@@ -90,11 +99,12 @@ async function hydrate(rows: BookingRow[]): Promise<Booking[]> {
 		number: string;
 		total: number;
 		paid_at: string | null;
+		paid_amount: number;
 		due_date: string | null;
 		draft: number;
 		imported: number;
 	}>(
-		`SELECT id, number, total, paid_at, due_date, draft, imported FROM invoices
+		`SELECT id, number, total, paid_at, paid_amount, due_date, draft, imported FROM invoices
 		 WHERE id IN (SELECT invoice_id FROM invoice_bookings WHERE booking_id IN (${placeholders(ids.length)}))
 		 ORDER BY draft, issue_date, id`,
 		...ids
@@ -123,9 +133,16 @@ async function hydrate(rows: BookingRow[]): Promise<Booking[]> {
 			number: invoice.number,
 			total: invoice.total,
 			paidAt: invoice.paid_at,
+			paidAmount: invoice.paid_amount,
 			dueDate: invoice.due_date,
 			state: invoiceState(
-				{ draft: !!invoice.draft, paidAt: invoice.paid_at, dueDate: invoice.due_date },
+				{
+					draft: !!invoice.draft,
+					paidAt: invoice.paid_at,
+					paidAmount: invoice.paid_amount,
+					total: invoice.total,
+					dueDate: invoice.due_date
+				},
 				today
 			),
 			imported: !!invoice.imported
@@ -356,9 +373,9 @@ export async function clientSuggestions(): Promise<
 export async function bookingStats(list?: Booking[]) {
 	const bookings = list ?? (await listBookings());
 	const active = bookings.filter((booking) => booking.status === 'confirmed');
-	const sum = async (where: string) =>
+	const sum = async (select: string, where: string) =>
 		(await get<{ total: number }>(
-			`SELECT COALESCE(SUM(total), 0) AS total FROM invoices WHERE ${where}`
+			`SELECT COALESCE(${select}, 0) AS total FROM invoices WHERE ${where}`
 		))!.total;
 	return {
 		upcoming: active.filter((booking) => booking.upcoming).length,
@@ -367,7 +384,8 @@ export async function bookingStats(list?: Booking[]) {
 		toInvoice: active.filter(
 			(booking) => booking.payment === 'not-invoiced' || booking.payment === 'draft'
 		).length,
-		outstanding: await sum('draft = 0 AND paid_at IS NULL'),
-		paid: await sum('paid_at IS NOT NULL')
+		// What's still owed on issued invoices, part payments counted.
+		outstanding: await sum('SUM(GREATEST(total - paid_amount, 0))', 'draft = 0'),
+		paid: await sum('SUM(paid_amount)', 'paid_at IS NOT NULL')
 	};
 }

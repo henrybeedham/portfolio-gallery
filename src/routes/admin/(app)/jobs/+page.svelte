@@ -319,9 +319,11 @@
 											href="/admin/invoices/{invoice.id}"
 											variant={invoice.state === 'paid'
 												? 'success'
-												: invoice.state === 'overdue'
-													? 'destructive'
-													: 'outline'}
+												: invoice.state === 'part-paid'
+													? 'warning'
+													: invoice.state === 'overdue'
+														? 'destructive'
+														: 'outline'}
 											class={[invoice.state === 'draft' && 'border-dashed text-muted-foreground']}
 										>
 											{invoiceLabel(invoice.number)}

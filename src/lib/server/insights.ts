@@ -59,37 +59,54 @@ async function entries(): Promise<Entry[]> {
 			bookingId: booking.id
 		};
 		for (const invoice of booking.invoices) {
-			const stage: Stage =
-				invoice.state === 'draft'
-					? booking.status === 'tentative'
-						? 'tentative'
-						: 'booked'
-					: invoice.paidAt
-						? 'paid'
-						: 'invoiced';
-			out.push({ ...base, stage, amount: invoice.share });
+			if (invoice.state === 'draft') {
+				out.push({
+					...base,
+					stage: booking.status === 'tentative' ? 'tentative' : 'booked',
+					amount: invoice.share
+				});
+				continue;
+			}
+			// A part payment counts as paid up to what's been received of this job's share.
+			const paidPart =
+				invoice.state === 'paid'
+					? invoice.share
+					: invoice.state === 'part-paid' && invoice.total > 0
+						? Math.round((invoice.share * invoice.paidAmount) / invoice.total)
+						: 0;
+			if (paidPart > 0) out.push({ ...base, stage: 'paid', amount: paidPart });
+			if (invoice.share - paidPart > 0)
+				out.push({ ...base, stage: 'invoiced', amount: invoice.share - paidPart });
 		}
 	}
 	for (const invoice of await all<{
 		issue_date: string;
 		total: number;
 		paid_at: string | null;
+		paid_amount: number;
 		draft: number;
 		bill_to_name: string;
 		label: string | null;
 	}>(
-		`SELECT i.issue_date, i.total, i.paid_at, i.draft, i.bill_to_name, ba.label
+		`SELECT i.issue_date, i.total, i.paid_at, i.paid_amount, i.draft, i.bill_to_name, ba.label
 		 FROM invoices i LEFT JOIN billing_addresses ba ON ba.id = i.billing_address_id
 		 WHERE NOT EXISTS (SELECT 1 FROM invoice_bookings l WHERE l.invoice_id = i.id)`
 	)) {
-		out.push({
+		const base = {
 			day: invoice.issue_date,
-			stage: invoice.draft ? 'booked' : invoice.paid_at ? 'paid' : 'invoiced',
-			amount: invoice.total,
 			client: invoice.bill_to_name || 'Unnamed',
 			billing: invoice.label ?? 'Other',
 			bookingId: null
-		});
+		};
+		if (invoice.draft) {
+			out.push({ ...base, stage: 'booked', amount: invoice.total });
+			continue;
+		}
+		// A part payment counts as paid up to what's been received.
+		const paidPart = Math.min(Math.max(invoice.paid_amount, 0), invoice.total);
+		if (paidPart > 0) out.push({ ...base, stage: 'paid', amount: paidPart });
+		if (invoice.total - paidPart > 0)
+			out.push({ ...base, stage: 'invoiced', amount: invoice.total - paidPart });
 	}
 	return out;
 }
@@ -212,7 +229,7 @@ function moneyStats(list: Entry[]) {
 async function daysToPayment(range: Pick<Range, 'from' | 'to'>) {
 	const row = (await get<{ days: number | null; n: number }>(
 		`SELECT AVG(EXTRACT(EPOCH FROM paid_at::timestamptz - issue_date::timestamptz) / 86400) AS days, COUNT(*) AS n
-		 FROM invoices WHERE paid_at IS NOT NULL AND imported = 0 AND issue_date BETWEEN ? AND ?`,
+		 FROM invoices WHERE paid_at IS NOT NULL AND paid_amount >= total AND imported = 0 AND issue_date BETWEEN ? AND ?`,
 		range.from,
 		range.to
 	))!;
