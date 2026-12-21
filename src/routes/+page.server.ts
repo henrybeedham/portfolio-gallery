@@ -25,7 +25,13 @@ export const load: PageServerLoad = async (event) => {
 		nextAlbumExpiry()
 	]);
 	// The same for every visitor, unless a password-protected album is featured (it can be unlocked).
-	if (!featured?.passwordProtected) shareWithVisitors(event, expiry, featured?.view.seed);
+	if (!featured?.passwordProtected) {
+		shareWithVisitors(event, {
+			expiresAt: expiry,
+			seed: featured?.view.seed,
+			images: [...(featured?.photos ?? []), ...albums.map((album) => album.cover)]
+		});
+	}
 	return { featured, albums };
 };
 

@@ -10,6 +10,7 @@ import { ensureDirs } from './config.js';
 import { openDatabase, run } from './db.js';
 import { prepareAccount } from './account.js';
 import { notify } from './discord.js';
+import { startPurging } from './cdn.js';
 import { background, serverless } from './runtime.js';
 import { deployedFrom, imageCommit } from './updates.js';
 import { getSettings } from './settings.js';
@@ -31,6 +32,7 @@ async function start() {
 	await loadSnapshot();
 	await prepareAccount();
 	await recordVersion();
+	startPurging();
 }
 
 /**

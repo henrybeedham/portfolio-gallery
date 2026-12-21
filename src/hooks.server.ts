@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { announceSetupCode, isSetUp } from '#lib/server/account.js';
 import { isAdminSession } from '#lib/server/auth.js';
-import { purgeAfterChange } from '#lib/server/cdn.js';
+import { purgeIfChanged, shareNotFound } from '#lib/server/cdn.js';
 import { recordError } from '#lib/server/errors.js';
 import { disabledFeatureFor } from '#lib/server/features.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
@@ -206,7 +206,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	allowStorage(response, event.locals.isAdmin);
 	shareWithCdn(event.url.pathname, response);
-	purgeAfterChange(event.request, event.url.pathname, response.status);
+	shareNotFound(event, response);
+	purgeIfChanged();
 	response.headers.set('x-frame-options', 'SAMEORIGIN');
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');

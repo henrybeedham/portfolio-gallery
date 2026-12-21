@@ -120,11 +120,16 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
     under a lease. Import every job module in that route.
   - `background(promise)` (runtime.ts) is for work after the response; on Vercel it's `waitUntil`.
   - Public pages are kept by Vercel's CDN (`cdn.ts`): loads call `shareWithVisitors(event,
-expiresAt)` for responses that are the same for every visitor (never for admins, previews or
-    password-protected albums), and any successful write under `/admin`, `/setup`, `/api/lightroom`
-    or `/mcp` purges them. Admin links on public pages also read the `gallery_admin` hint cookie
+{ expiresAt, seed, images })` for responses that are the same for every visitor (never for admins,
+    previews or password-protected albums). `images` is every image in the page: signed URLs in it
+    limit how long it's kept. `purgeIfChanged()` empties them after any request or `background()`
+    work that wrote something `changesPages` (`page-cache.ts`) says could show on a public page.
+    Admin links on public pages also read the `gallery_admin` hint cookie
     (`admin-hint.svelte.ts`), since a CDN copy can't know who's asking. The function doesn't gzip
     there; the CDN compresses.
+  - Thumbnails of albums anyone may see, in a Blob store, come from `/media/…` and are kept by the
+    CDN too (`openImages`, `keptImage`), tagged by album; everything else gets signed URLs. Call
+    `forgetImages(albumId)` in anything new that takes photos away or narrows who may see them.
   - The function runs in the database's region: `vercel-region.ts` reads it from the host in
     `DATABASE_URL` at build time (`FUNCTION_REGION` overrides it). Vercel's default is Washington,
     D.C., and every query pays the distance, so also ask for independent queries together with
