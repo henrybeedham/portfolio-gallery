@@ -15,6 +15,7 @@ import path from 'node:path';
 import type { PGlite } from '@electric-sql/pglite';
 import pg from 'pg';
 import { databaseUrl, dataDir } from './config.js';
+import { changesPages, pagesChanged } from './page-cache.js';
 import { serverless } from './runtime.js';
 
 type Param = string | number | bigint | boolean | null | undefined | Buffer | Uint8Array;
@@ -300,7 +301,13 @@ async function query<T>(sql: string, params: Param[]): Promise<Result<T>> {
 	const client = await current();
 	const text = toPostgres(sql);
 	try {
-		return await client.query<T>(text, normalise(params));
+		const result = await client.query<T>(text, normalise(params));
+		if (changesPages(text)) {
+			pagesChanged();
+			// Others only see it once the transaction commits, so pages are cleared again then.
+			if (transactionClient.getStore()) changedPages.add(client);
+		}
+		return result;
 	} catch (error) {
 		// Postgres's message alone rarely says which query it was.
 		if (error && typeof error === 'object') {
@@ -336,12 +343,22 @@ export async function all<T>(sql: string, ...params: Param[]): Promise<T[]> {
 }
 
 const transactionClient = new AsyncLocalStorage<Client>();
+/** Transactions that have changed something public pages show. */
+const changedPages = new WeakSet<Client>();
 
 /** Runs `fn` inside a transaction. Nested calls join the outer transaction. */
 export async function transaction<T>(fn: () => Promise<T>): Promise<T> {
 	if (transactionClient.getStore()) return fn();
 	const instance = await connected();
-	return instance.transaction((client) => transactionClient.run(client, fn));
+	let used: Client | undefined;
+	try {
+		return await instance.transaction((client) => {
+			used = client;
+			return transactionClient.run(client, fn);
+		});
+	} finally {
+		if (used && changedPages.has(used)) pagesChanged();
+	}
 }
 
 /**

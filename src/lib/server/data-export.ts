@@ -4,6 +4,7 @@
  * is a backup and a restore.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { forgetImages } from './cdn.js';
 import { all, MIGRATIONS, run, transaction } from './db.js';
 import { loadSnapshot } from './snapshot.js';
 
@@ -190,6 +191,7 @@ export async function importData(data: DataExport) {
 			);
 		}
 	});
+	forgetImages();
 	// Settings, themes and fonts all came with it.
 	await loadSnapshot();
 }

@@ -4,6 +4,7 @@ import { albumAccess } from '#lib/server/access.js';
 import { shareWithVisitors } from '#lib/server/cdn.js';
 import { albumTags, orderedPhotoIds, PAGE_SIZE, photoItems } from '#lib/server/photos.js';
 import { parseView } from '#lib/server/view.js';
+import type { PhotoItem } from '#lib/types.js';
 import type { RequestHandler } from './$types';
 
 /** Paginated photo listing for "Load More", or the full id list when selecting everything. */
@@ -16,11 +17,15 @@ export const GET: RequestHandler = async (event) => {
 		error(403, 'This gallery is not available');
 	}
 
-	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
 	const view = parseView(url, album, await albumTags(album.id));
+	const share = (images: PhotoItem[]) => {
+		if (album.passwordHash) return;
+		shareWithVisitors(event, { expiresAt: album.expiresAt, seed: view.seed, images });
+	};
 	const ids = await orderedPhotoIds(album.id, view);
 
 	if (url.searchParams.has('ids')) {
+		share([]);
 		return Response.json({ ids, total: ids.length });
 	}
 
@@ -29,8 +34,10 @@ export const GET: RequestHandler = async (event) => {
 		200,
 		Math.max(1, Math.floor(Number(url.searchParams.get('limit')) || PAGE_SIZE))
 	);
+	const photos = await photoItems(ids.slice(offset, offset + limit));
+	share(photos);
 	return Response.json(
-		{ photos: await photoItems(ids.slice(offset, offset + limit)), total: ids.length },
+		{ photos, total: ids.length },
 		{ headers: { 'cache-control': 'private, no-store' } }
 	);
 };

@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { effectiveCoverId, getAlbumById, isIndexable, type Album } from '#lib/server/albums.js';
 import { albumAccess } from '#lib/server/access.js';
 import { recordPhotoDownload, visitOf } from '#lib/server/analytics.js';
+import { keptImage } from '#lib/server/cdn.js';
 import { isContinuation } from '#lib/server/files.js';
 import { ensureSmallThumbnails } from '#lib/server/images.js';
 import { getPhotoByKey, regenerateVariants, type PhotoRow } from '#lib/server/photos.js';
@@ -16,7 +17,8 @@ const IMAGES = new Set(['tiny', 'small', 'thumb', 'medium']);
 /**
  * A photo's file, once the album's access rules allow it. Local storage streams it from disk; a
  * bucket or Blob store gets a redirect to a short-lived signed URL (storage/), so the bytes never
- * pass through here.
+ * pass through here. The exception is a public album's thumbnails in a Blob store on Vercel, which
+ * the CDN keeps (cdn.ts).
  */
 export const GET: RequestHandler = async (event) => {
 	if (!VARIANTS.has(event.params.variant)) error(404, 'Not found');
@@ -90,6 +92,13 @@ async function serve(
 
 	const key = keys.variant(photo.key, variant as 'tiny' | 'small' | 'thumb' | 'medium');
 	const options = { type: 'image/webp', cacheControl };
+	const kept = await keptImage(key, {
+		id: album.id,
+		isPublic: album.isPublic,
+		locked: !!album.passwordHash,
+		expiresAt: album.expiresAt
+	});
+	if (kept) return kept;
 	let response = await store.serve(request, key, options);
 	// From here on, only local storage: a bucket isn't asked whether a file exists on every request.
 	if (!response && (variant === 'tiny' || variant === 'small')) {

@@ -53,7 +53,8 @@ export interface Storage {
 		body: Buffer | { file: string; move?: boolean },
 		options: { contentType: string }
 	): Promise<void>;
-	read(key: string): Promise<Buffer | null>;
+	/** `fresh` skips any cache in front of the storage, for a file that may just have been replaced. */
+	read(key: string, options?: { fresh?: boolean }): Promise<Buffer | null>;
 	/** A stream of the object from `start` (a byte offset), or null if there isn't one. */
 	stream(key: string, start?: number): Promise<Readable | null>;
 	stat(key: string): Promise<ObjectInfo | null>;

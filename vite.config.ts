@@ -3,6 +3,7 @@ import vercelAdapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { functionRegions } from './src/lib/server/vercel-region.ts';
 
 export default defineConfig({
 	plugins: [
@@ -17,6 +18,8 @@ export default defineConfig({
 			adapter: process.env.VERCEL
 				? vercelAdapter({
 						runtime: 'nodejs24.x',
+						// Beside the database, rather than Vercel's default of Washington, D.C.
+						regions: functionRegions(process.env),
 						// Album ZIPs stream for as long as this allows (they resume if cut off), and
 						// a maintenance job's poll works for 20 seconds (jobs.ts).
 						maxDuration: 300,
