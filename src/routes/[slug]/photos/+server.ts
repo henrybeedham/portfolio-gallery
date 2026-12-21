@@ -16,8 +16,8 @@ export const GET: RequestHandler = async (event) => {
 		error(403, 'This gallery is not available');
 	}
 
-	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
 	const view = parseView(url, album, await albumTags(album.id));
+	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt, view.seed);
 	const ids = await orderedPhotoIds(album.id, view);
 
 	if (url.searchParams.has('ids')) {

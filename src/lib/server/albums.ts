@@ -308,6 +308,15 @@ export async function listHomeAlbums(): Promise<AlbumCardData[]> {
 	return cards.map((card) => (card.cover ? { ...card, cover: covers[next++] } : card));
 }
 
+/** When the next public album expires, which is when the homepage may next change by itself. */
+export async function nextAlbumExpiry(): Promise<string | null> {
+	const row = await get<{ next: string | null }>(
+		'SELECT MIN(expires_at) AS next FROM albums WHERE is_public = 1 AND expires_at > ?',
+		new Date().toISOString()
+	);
+	return row?.next ?? null;
+}
+
 /** The album chosen under Settings → Homepage, if it's public and hasn't expired. */
 export async function getFeaturedAlbum(): Promise<Album | undefined> {
 	const id = getSettings().featuredAlbumId;

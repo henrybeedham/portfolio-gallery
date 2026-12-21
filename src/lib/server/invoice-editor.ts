@@ -5,10 +5,15 @@ import { themeSummaries } from './themes.js';
 
 /** The lists the invoice editor's pickers need. */
 export async function editorOptions() {
+	const [addresses, jobs, clients] = await Promise.all([
+		listBillingAddresses(),
+		featureOn('jobs') ? bookingOptions() : [],
+		clientSuggestions()
+	]);
 	return {
-		addresses: await listBillingAddresses(),
-		jobs: featureOn('jobs') ? await bookingOptions() : [],
-		clients: await clientSuggestions(),
+		addresses,
+		jobs,
+		clients,
 		themes: themeSummaries(),
 		invoiceSettings: getInvoiceSettings()
 	};

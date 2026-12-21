@@ -67,6 +67,11 @@ Pick whichever suits you. They all run the same app.
 2. Open the new site. It asks for a setup code: find it in the project’s **Logs** tab.
 3. Follow the [setup wizard](#first-run).
 
+The site runs in the same region as its database, so pick a database region near you and your
+clients. It’s read from the database’s address when the site is built. To choose it yourself, set
+`FUNCTION_REGION` to one of [Vercel’s regions](https://vercel.com/docs/regions), such as `lhr1`, and
+redeploy.
+
 On Vercel there’s no ffmpeg, so videos play as uploaded, and maintenance tasks move along while
 their page is open. Everything else is the same.
 

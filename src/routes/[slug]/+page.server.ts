@@ -138,7 +138,7 @@ export const load: PageServerLoad = async (event) => {
 		photoItems(ids.slice(0, PAGE_SIZE))
 	]);
 
-	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
+	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt, view.seed);
 	return {
 		...(await base()),
 		status: 'ok' as const,

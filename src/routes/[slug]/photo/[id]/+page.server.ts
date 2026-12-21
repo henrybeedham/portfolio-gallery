@@ -21,9 +21,9 @@ export const load: PageServerLoad = async (event) => {
 
 	const indexable = isIndexable(album);
 	if (!indexable) setHeaders({ 'x-robots-tag': 'noindex' });
-	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
 
 	const view = parseView(url, album, await albumTags(album.id));
+	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt, view.seed);
 	let ids = await orderedPhotoIds(album.id, view);
 	let index = ids.indexOf(photo.id);
 	if (index === -1) {

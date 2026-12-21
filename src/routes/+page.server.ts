@@ -1,4 +1,9 @@
-import { getFeaturedAlbum, listHomeAlbums, effectiveCoverId } from '#lib/server/albums.js';
+import {
+	effectiveCoverId,
+	getFeaturedAlbum,
+	listHomeAlbums,
+	nextAlbumExpiry
+} from '#lib/server/albums.js';
 import { isAlbumUnlocked } from '#lib/server/auth.js';
 import { renderMarkdown } from '#lib/server/markdown.js';
 import { createEnquiry, parseEnquiry } from '#lib/server/enquiries.js';
@@ -14,12 +19,13 @@ const FEATURED_LIMIT = 24;
 export const load: PageServerLoad = async (event) => {
 	const { cookies, locals } = event;
 	// The listing doesn't depend on the featured album, so the two are fetched side by side.
-	const [featured, albums] = await Promise.all([
+	const [featured, albums, expiry] = await Promise.all([
 		featuredAlbum(cookies, locals.isAdmin),
-		listHomeAlbums()
+		listHomeAlbums(),
+		nextAlbumExpiry()
 	]);
 	// The same for every visitor, unless a password-protected album is featured (it can be unlocked).
-	if (!featured?.passwordProtected) shareWithVisitors(event);
+	if (!featured?.passwordProtected) shareWithVisitors(event, expiry, featured?.view.seed);
 	return { featured, albums };
 };
 

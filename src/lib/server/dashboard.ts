@@ -30,11 +30,39 @@ async function activityBetween(from: string, to: string): Promise<Activity> {
 	))!;
 }
 
+/** The most viewed and downloaded galleries between two days. */
+function topAlbums(from: string, to: string) {
+	return all<{ id: number; title: string; slug: string } & Activity>(
+		`SELECT a.id, a.title, a.slug, SUM(s.views) AS views, SUM(s.photo_downloads) AS "photoDownloads",
+			SUM(s.album_downloads) AS "albumDownloads"
+		 FROM album_daily_stats s JOIN albums a ON a.id = s.album_id
+		 WHERE s.day BETWEEN ? AND ?
+		 GROUP BY a.id
+		 ORDER BY SUM(s.views) + SUM(s.photo_downloads) + SUM(s.album_downloads) DESC, a.title
+		 LIMIT 5`,
+		from,
+		to
+	);
+}
+
 export async function dashboard() {
 	const today = todayIso();
 	const features = getSettings().features;
-	const bookings = features.jobs ? await listBookings() : [];
-	const invoices = features.invoices ? await listInvoices() : [];
+	// Gallery activity: this week (the last 7 days, today included) against the week before.
+	const weekFrom = addDays(today, -6);
+	// Asked for together: on serverless hosting each wait is a trip to the database.
+	const [bookings, invoices, top, unopened, week, previousWeek, albums, totals] = await Promise.all(
+		[
+			features.jobs ? listBookings() : [],
+			features.invoices ? listInvoices() : [],
+			topAlbums(weekFrom, today),
+			unopenedGalleries(),
+			activityBetween(weekFrom, today),
+			activityBetween(addDays(today, -13), addDays(today, -7)),
+			listAdminAlbums(),
+			getStats()
+		]
+	);
 	const confirmed = bookings.filter((b) => b.status === 'confirmed');
 	const confirmedPast = confirmed.filter((b) => !b.upcoming);
 
@@ -56,20 +84,6 @@ export async function dashboard() {
 	const horizon = addDays(today, AHEAD_DAYS);
 	const comingUp = upcoming.filter((b) => b.startsAt!.slice(0, 10) <= horizon);
 
-	// Gallery activity: this week (the last 7 days, today included) against the week before.
-	const weekFrom = addDays(today, -6);
-	const top = await all<{ id: number; title: string; slug: string } & Activity>(
-		`SELECT a.id, a.title, a.slug, SUM(s.views) AS views, SUM(s.photo_downloads) AS "photoDownloads",
-			SUM(s.album_downloads) AS "albumDownloads"
-		 FROM album_daily_stats s JOIN albums a ON a.id = s.album_id
-		 WHERE s.day BETWEEN ? AND ?
-		 GROUP BY a.id
-		 ORDER BY SUM(s.views) + SUM(s.photo_downloads) + SUM(s.album_downloads) DESC, a.title
-		 LIMIT 5`,
-		weekFrom,
-		today
-	);
-
 	return {
 		attention: {
 			overdue,
@@ -79,7 +93,7 @@ export async function dashboard() {
 				? confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft')
 				: [],
 			// Delivered a few days ago and nobody has opened them: worth checking the link arrived.
-			unopened: await unopenedGalleries()
+			unopened
 		},
 		comingUp,
 		aheadDays: AHEAD_DAYS,
@@ -97,11 +111,11 @@ export async function dashboard() {
 			taxYear: taxYearLabel(taxYear)
 		},
 		activity: {
-			week: await activityBetween(weekFrom, today),
-			previousWeek: await activityBetween(addDays(today, -13), addDays(today, -7)),
+			week,
+			previousWeek,
 			top,
-			recent: (await listAdminAlbums()).slice(0, 4),
-			totals: await getStats()
+			recent: albums.slice(0, 4),
+			totals
 		}
 	};
 }

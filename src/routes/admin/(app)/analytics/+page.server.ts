@@ -13,12 +13,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const range =
 		(from && to ? customRange(from, to) : null) ??
 		(await rangeFor(PRESETS.includes(requested) ? requested : 'academic'));
-	return {
-		insights: await insights(range),
-		audience: await audience(range),
-		business: await jobInsights(range),
-		presets: await Promise.all(
-			PRESETS.map(async (id) => ({ id, label: (await rangeFor(id)).label }))
-		)
-	};
+	const [money, visitors, business, presets] = await Promise.all([
+		insights(range),
+		audience(range),
+		jobInsights(range),
+		Promise.all(PRESETS.map(async (id) => ({ id, label: (await rangeFor(id)).label })))
+	]);
+	return { insights: money, audience: visitors, business, presets };
 };
