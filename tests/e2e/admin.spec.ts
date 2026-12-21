@@ -1,7 +1,13 @@
 /** The admin area in desktop Chromium, signed in (auth.setup.ts). */
 import { expect, test } from '@playwright/test';
 import { makePhoto } from '../fixtures/images.js';
-import { expectNoHorizontalScroll, unique, visitorContext, watchForErrors } from './helpers.js';
+import {
+	adminApi,
+	expectNoHorizontalScroll,
+	unique,
+	visitorContext,
+	watchForErrors
+} from './helpers.js';
 
 const PAGES = [
 	'/admin',
@@ -72,6 +78,35 @@ test('create an album, upload photos and see them as a visitor', async ({
 	await expect(visitorPage.locator('a[href*="/photo/"]')).toHaveCount(2);
 	await visitor.close();
 	errors.check();
+});
+
+test('a long list arrives with its first rows and fills in the rest', async ({
+	page,
+	baseURL
+}, testInfo) => {
+	const title = unique(testInfo, 'Long List');
+	const api = await adminApi(baseURL!);
+	for (let i = 0; i < 45; i++) {
+		const response = await api.post('/admin/jobs/new', {
+			form: { title: `${title} ${i}`, status: 'confirmed' },
+			headers: { accept: 'text/html' },
+			maxRedirects: 0
+		});
+		expect(response.status()).toBe(303);
+	}
+	const path = `/admin/jobs?q=${encodeURIComponent(title)}`;
+	const html = await (await api.get(path, { headers: { accept: 'text/html' } })).text();
+	expect(html.match(/data-slot="table-row"/g)).toHaveLength(41); // and the heading row
+	await api.dispose();
+
+	const rows = page.locator('tbody tr');
+	await page.goto(path);
+	await expect(rows).toHaveCount(45);
+	// Coming back from a job draws them all at once.
+	await rows.last().getByRole('link', { name: title }).first().click();
+	await expect(page).toHaveURL(/\/admin\/jobs\/\d+$/);
+	await page.goBack();
+	await expect(rows).toHaveCount(45);
 });
 
 test('a job, its invoice and the PDF', async ({ page }, testInfo) => {
