@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { chipHref, rememberList } from '#lib/components/admin/list-memory.js';
+	import { firstRows } from '#lib/components/admin/first-rows.svelte.js';
 	import SearchBox from '#lib/components/admin/SearchBox.svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -24,6 +25,7 @@
 	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
+	const visible = firstRows();
 	/** Jobs are on (Settings → Features), so invoices show the jobs they’re for. */
 	const linkJobs = $derived(data.settings.features.jobs);
 
@@ -181,7 +183,7 @@
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
-				{#each shown as invoice (invoice.id)}
+				{#each visible(shown) as invoice (invoice.id)}
 					<Table.Row>
 						<Table.Cell>
 							<a

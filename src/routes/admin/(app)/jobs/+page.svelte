@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { statClass } from '#lib/components/admin/stat-class.js';
 	import { chipHref, rememberList } from '#lib/components/admin/list-memory.js';
+	import { firstRows } from '#lib/components/admin/first-rows.svelte.js';
 	import SearchBox from '#lib/components/admin/SearchBox.svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -27,6 +28,7 @@
 	import { Chip } from '#lib/components/ui/chip/index.js';
 
 	let { data }: PageProps = $props();
+	const visible = firstRows();
 	/** Fees, invoices and payment, unless Invoices is off (Settings → Features). */
 	const invoicing = $derived(data.settings.features.invoices);
 	const stage = (b: Booking) => stageOf(b, invoicing);
@@ -229,7 +231,7 @@
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
-				{#each shown as booking (booking.id)}
+				{#each visible(shown) as booking (booking.id)}
 					{@const when = formatJobDate(booking.startsAt, booking.endsAt)}
 					{@const current = stage(booking)}
 					<Table.Row
