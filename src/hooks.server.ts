@@ -6,6 +6,7 @@ import { purgeAfterChange } from '#lib/server/cdn.js';
 import { recordError } from '#lib/server/errors.js';
 import { disabledFeatureFor } from '#lib/server/features.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
+import { keepPage, keptPage, pageGeneration } from '#lib/server/page-cache.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
 import { ready } from '#lib/server/ready.js';
 import { background, serverless } from '#lib/server/runtime.js';
@@ -97,6 +98,9 @@ function shareWithCdn(path: string, response: Response) {
 	}
 }
 
+const acceptsGzip = (request: Request) =>
+	/\bgzip\b/.test(request.headers.get('accept-encoding') ?? '');
+
 const COMPRESSIBLE = /^(?:text\/html|application\/json)\b/;
 
 /**
@@ -109,7 +113,7 @@ function gzip(request: Request, response: Response) {
 		!response.body ||
 		response.headers.has('content-encoding') ||
 		!COMPRESSIBLE.test(response.headers.get('content-type') ?? '') ||
-		!/\bgzip\b/.test(request.headers.get('accept-encoding') ?? '')
+		!acceptsGzip(request)
 	) {
 		return response;
 	}
@@ -187,6 +191,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	event.locals.isAdmin = isAdminSession(event.cookies);
 
+	// Pages that are the same for every visitor are kept once rendered (page-cache.ts). The request's
+	// own address is the key, since event.url leaves out what marks a data request.
+	const { pathname, search } = new URL(event.request.url);
+	const pageKey =
+		event.request.method === 'GET' && !event.locals.isAdmin
+			? `${acceptsGzip(event.request) ? 'gzip' : 'plain'} ${event.url.origin}${pathname}${search}`
+			: null;
+	const kept = pageKey && keptPage(pageKey);
+	if (kept) return kept;
+	const since = pageGeneration();
+
 	const response = await resolve(event);
 
 	allowStorage(response, event.locals.isAdmin);
@@ -198,7 +213,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (event.url.protocol === 'https:') {
 		response.headers.set('strict-transport-security', 'max-age=31536000');
 	}
-	return gzip(event.request, response);
+	const finished = gzip(event.request, response);
+	return pageKey && event.locals.keepUntil
+		? keepPage(pageKey, finished, event.locals.keepUntil, since)
+		: finished;
 };
 
 /**

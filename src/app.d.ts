@@ -9,6 +9,8 @@ declare global {
 		}
 		interface Locals {
 			isAdmin: boolean;
+			/** When the page stops being one every visitor can be sent (cdn.ts, page-cache.ts). */
+			keepUntil?: number;
 		}
 		interface PageData {
 			/**

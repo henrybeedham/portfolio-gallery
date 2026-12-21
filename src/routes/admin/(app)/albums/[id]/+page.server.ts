@@ -23,7 +23,20 @@ export const load: PageServerLoad = async ({ params, locals, url, depends }) => 
 	requireAdmin(locals);
 	depends('admin:album');
 	const album = await requireAlbum(params.id);
-	const stats = await albumPhotoStats(album.id);
+	// Asked for together: on serverless hosting each wait is a trip to the database.
+	const [stats, cover, photos, tags, sections, activity, visits, job, bookings] = await Promise.all(
+		[
+			albumPhotoStats(album.id),
+			effectiveCoverId(album.id),
+			adminPhotos(album.id),
+			albumTags(album.id),
+			adminSections(album.id),
+			albumDailyActivity(album),
+			albumAudience(album.id),
+			runningJob(album.id),
+			bookingsForAlbum(album.id)
+		]
+	);
 
 	return {
 		origin: url.origin,
@@ -38,7 +51,7 @@ export const load: PageServerLoad = async ({ params, locals, url, depends }) => 
 			expired: albumIsExpired(album),
 			coverPhotoId: album.coverPhotoId,
 			/** The chosen cover, or the earliest photo standing in for one. */
-			effectiveCoverId: await effectiveCoverId(album.id),
+			effectiveCoverId: cover,
 			albumDate: album.albumDate,
 			expiresAt: album.expiresAt,
 			listed: album.showOnHome || getSettings().featuredAlbumId === album.id,
@@ -67,14 +80,14 @@ export const load: PageServerLoad = async ({ params, locals, url, depends }) => 
 		themes: themeSummaries(),
 		siteTheme: getTheme(getSettings().theme).id,
 		siteScheme: getSettings().scheme,
-		photos: await adminPhotos(album.id),
-		tags: await albumTags(album.id),
-		sections: await adminSections(album.id),
+		photos,
+		tags,
+		sections,
 		stats,
-		activity: await albumDailyActivity(album),
-		audience: await albumAudience(album.id),
-		job: await runningJob(album.id),
-		bookings: (await bookingsForAlbum(album.id)).map((booking) => ({
+		activity,
+		audience: visits,
+		job,
+		bookings: bookings.map((booking) => ({
 			id: booking.id,
 			title: booking.title
 		}))

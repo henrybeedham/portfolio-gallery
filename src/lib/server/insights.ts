@@ -304,7 +304,11 @@ async function galleryActivity(range: Range) {
 }
 
 export async function insights(range: Range) {
-	const everything = await entries();
+	const [everything, payment, gallery] = await Promise.all([
+		entries(),
+		daysToPayment(range),
+		galleryActivity(range)
+	]);
 	const inRange = (r: Pick<Range, 'from' | 'to'>) =>
 		everything.filter((entry) => entry.day >= r.from && entry.day <= r.to);
 	const current = inRange(range);
@@ -359,7 +363,7 @@ export async function insights(range: Range) {
 
 	return {
 		range,
-		stats: { ...stats, daysToPayment: await daysToPayment(range) },
+		stats: { ...stats, daysToPayment: payment },
 		previous: previous && range.previous ? { ...previous, label: range.previous.label } : null,
 		monthly,
 		byClient: ranked(
@@ -378,6 +382,6 @@ export async function insights(range: Range) {
 			),
 			5
 		),
-		gallery: await galleryActivity(range)
+		gallery
 	};
 }

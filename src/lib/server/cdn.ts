@@ -10,10 +10,11 @@
  *   image URLs in the page (`withImageUrls`) last six hours or more. Never past an album's expiry.
  * - Every change made in the admin (and through Lightroom or MCP) empties it (`purgeAfterChange`).
  *
- * A server (Docker) has no CDN to purge, so nothing is marked there.
+ * A server (Docker) has no CDN, so it keeps the same pages in memory instead (page-cache.ts).
  */
+import { dev } from '$app/env';
 import type { RequestEvent } from '@sveltejs/kit';
-import { background } from './runtime.js';
+import { background, serverless } from './runtime.js';
 
 const TAG = 'gallery-pages';
 const FRESH = 60 * 60;
@@ -24,14 +25,17 @@ const PERSONAL_PARAMS = ['preview', 'x-sveltekit-invalidated'];
 const enabled = () => Boolean(process.env.VERCEL);
 
 /**
- * Marks the response as one the CDN may keep for every visitor. `expiresAt` is when the content
- * stops being shown (an album's expiry), which the CDN mustn't keep it past.
+ * Marks the response as one to keep for every visitor, in the CDN or a server's memory. `expiresAt`
+ * is when the content stops being shown (an album's expiry), which it mustn't be kept past. `seed`
+ * is the view's shuffle, if it has one: a server only keeps a shuffled page when its address names
+ * the seed, so each visit still gets its own order.
  */
 export function shareWithVisitors(
 	event: Pick<RequestEvent, 'locals' | 'url' | 'setHeaders'>,
-	expiresAt?: string | null
+	expiresAt?: string | null,
+	seed?: number | null
 ) {
-	if (!enabled() || event.locals.isAdmin) return;
+	if (event.locals.isAdmin) return;
 	if (PERSONAL_PARAMS.some((name) => event.url.searchParams.has(name))) return;
 	let fresh = FRESH;
 	let stale = STALE;
@@ -40,6 +44,11 @@ export function shareWithVisitors(
 		if (left < 120) return;
 		fresh = Math.min(fresh, left);
 		stale = Math.min(stale, left - fresh);
+	}
+	if (!enabled()) {
+		const shuffled = seed != null && event.url.searchParams.get('seed') !== String(seed);
+		if (!serverless && !dev && !shuffled) event.locals.keepUntil = Date.now() + fresh * 1000;
+		return;
 	}
 	event.setHeaders({
 		'vercel-cdn-cache-control': `public, max-age=${fresh}${stale > 0 ? `, stale-while-revalidate=${stale}` : ''}`,

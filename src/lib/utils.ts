@@ -119,17 +119,33 @@ export function formatBytes(bytes: number): string {
 	return `${value >= 100 || exponent === 0 ? Math.round(value) : value.toFixed(1)} ${units[exponent]}`;
 }
 
+// Made once: making a formatter takes far longer than using it, and lists print hundreds of dates.
+const LONG_DAY = new Intl.DateTimeFormat('en-GB', {
+	day: 'numeric',
+	month: 'long',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+const SHORT_DAY = new Intl.DateTimeFormat('en-GB', {
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+const JOB_DAY = new Intl.DateTimeFormat('en-GB', {
+	weekday: 'short',
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric',
+	timeZone: 'UTC'
+});
+
 /** Formats a plain YYYY-MM-DD date without timezone shifting. */
 export function formatDay(day: string | null | undefined): string {
 	if (!day) return '';
 	const [y, m, d] = day.slice(0, 10).split('-').map(Number);
 	if (!y || !m || !d) return day;
-	return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'long',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
+	return LONG_DAY.format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 export function formatDateTime(iso: string | null | undefined): string {
@@ -282,12 +298,7 @@ export function formatShortDay(day: string | null | undefined): string {
 	if (!day) return '';
 	const [y, m, d] = day.slice(0, 10).split('-').map(Number);
 	if (!y || !m || !d) return day;
-	return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
+	return SHORT_DAY.format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 /** A job's length in hours, from its naive local start and end. */
@@ -319,13 +330,7 @@ export function formatJobDate(
 	if (!startsAt) return { day: '', time: '' };
 	const [y, m, d] = startsAt.slice(0, 10).split('-').map(Number);
 	if (!y || !m || !d) return { day: startsAt, time: '' };
-	const day = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		timeZone: 'UTC'
-	});
+	const day = JOB_DAY.format(new Date(Date.UTC(y, m - 1, d)));
 	const time = /T(\d{2}:\d{2})/.exec(startsAt)?.[1] ?? '';
 	if (time && endsAt) return { day, time: `${time}–${endsAt.slice(11, 16)}` };
 	return { day, time: time === '00:00' ? '' : time };
