@@ -8,6 +8,8 @@ import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import type { IssuedSignedToken } from '@vercel/blob';
+import { createHash } from 'node:crypto';
+import { put as remember, read as recall } from '../ephemeral.js';
 import { requestedRange } from '../files.js';
 import type { ObjectInfo, Storage, StorageConfig } from './types.js';
 import { signedUrlCache, signedUrlWindow } from './window.js';
@@ -35,20 +37,41 @@ export function blobStorage(config: BlobConfig): Storage {
 	const token = blobToken(config);
 	const auth = token ? { token } : {};
 
+	const usable = (value?: IssuedSignedToken | null) =>
+		value && value.validUntil - Date.now() > 24 * 60 * 60 * 1000 ? value : null;
+	const sharedKey = `blob-read:${createHash('sha256')
+		.update(token ?? process.env.BLOB_STORE_ID ?? '')
+		.digest('hex')
+		.slice(0, 32)}`;
+
+	/**
+	 * The token's part of every signed URL, so instances share one: with a token each, every cold
+	 * start would give the same photo a new address, which no browser has cached.
+	 */
+	async function sharedToken(): Promise<IssuedSignedToken> {
+		const stored = await recall(sharedKey);
+		const shared = usable(stored ? (JSON.parse(stored) as IssuedSignedToken) : null);
+		if (shared) return shared;
+		const { issueSignedToken } = await sdk();
+		const issued = await issueSignedToken({
+			...auth,
+			pathname: '*',
+			operations: ['get'],
+			validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 - 60_000
+		});
+		await remember(sharedKey, JSON.stringify(issued), issued.validUntil - Date.now());
+		return issued;
+	}
+
 	let signing: Promise<IssuedSignedToken> | undefined;
 	/** A store-wide read token, kept until a day before it expires (they last a week at most). */
 	async function readToken(): Promise<IssuedSignedToken> {
-		const current = signing && (await signing.catch(() => undefined));
-		if (current && current.validUntil - Date.now() > 24 * 60 * 60 * 1000) return current;
-		signing = sdk().then(({ issueSignedToken }) =>
-			issueSignedToken({
-				...auth,
-				pathname: '*',
-				operations: ['get'],
-				validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 - 60_000
-			})
-		);
-		return signing;
+		const asked = signing;
+		const current = usable(asked && (await asked.catch(() => undefined)));
+		if (current) return current;
+		// A page signs hundreds at once: only the first of them asks for a new one.
+		if (signing === asked) signing = sharedToken();
+		return signing!;
 	}
 
 	async function stat(key: string): Promise<ObjectInfo | null> {
@@ -61,9 +84,9 @@ export function blobStorage(config: BlobConfig): Storage {
 		}
 	}
 
-	async function open(key: string, headers: Record<string, string> = {}) {
+	async function open(key: string, headers: Record<string, string> = {}, useCache = true) {
 		try {
-			const result = await (await sdk()).get(key, { ...auth, access: ACCESS, headers });
+			const result = await (await sdk()).get(key, { ...auth, access: ACCESS, headers, useCache });
 			return result && result.statusCode === 200 ? result : null;
 		} catch (error) {
 			if (isNotFound(error)) return null;
@@ -116,8 +139,8 @@ export function blobStorage(config: BlobConfig): Storage {
 			if (body.move) await fs.promises.rm(body.file, { force: true });
 		},
 
-		async read(key) {
-			const result = await open(key);
+		async read(key, { fresh = false } = {}) {
+			const result = await open(key, {}, !fresh);
 			if (!result) return null;
 			return Buffer.from(await new Response(result.stream).arrayBuffer());
 		},

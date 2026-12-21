@@ -1,3 +1,4 @@
+import { forgetImages } from '#lib/server/cdn.js';
 import { adminAccount } from '#lib/server/account.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -130,6 +131,8 @@ export const actions: Actions = {
 		}
 
 		await updateSettings(patch);
+		// Being featured decides whether an album's photos may be found in a search.
+		if (patch.featuredAlbumId !== current.featuredAlbumId) forgetImages();
 		return { saved: true };
 	},
 

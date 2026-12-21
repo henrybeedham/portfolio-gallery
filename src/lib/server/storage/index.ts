@@ -54,15 +54,20 @@ const IMAGE_VARIANTS: Variant[] = ['tiny', 'small', 'thumb', 'medium'];
  * Blob store, so pages load them from there rather than asking /media/… for a redirect to the same
  * place: one request per image instead of two, and none to the app (on serverless hosting, each of
  * those was a function call). Only for photos the page may show; the URLs last six hours or more.
+ * Ones for which `open` is true are left at /media/…, where the CDN keeps them (`openImages`).
  */
-export async function withImageUrls<T extends ImageRef>(refs: T[]): Promise<T[]> {
+export async function withImageUrls<T extends ImageRef>(
+	refs: T[],
+	open: (ref: T, index: number) => boolean = () => false
+): Promise<T[]> {
 	if (!refs.length) return refs;
 	const store = storage();
 	if (store.local) return refs;
 	// Matches what the media route serves them with; signed in, so the URL stays the same.
 	const options = { type: 'image/webp', cacheControl: 'private, max-age=31536000, immutable' };
 	return Promise.all(
-		refs.map(async (ref) => {
+		refs.map(async (ref, index) => {
+			if (open(ref, index)) return ref;
 			const urls = await Promise.all(
 				IMAGE_VARIANTS.map((variant) => store.url(keys.variant(ref.key, variant), options))
 			);

@@ -20,16 +20,25 @@ function requestContext(): RequestContext | undefined {
 	return store?.get?.();
 }
 
+let after: () => void = () => {};
+
+/** Sets what runs once each piece of background work is done (cdn.ts, which imports this module). */
+export function afterBackground(run: () => void) {
+	after = run;
+}
+
 /**
  * Work that needn't hold up the response. A server just carries on with it; a serverless instance
  * is kept alive until it's done (within the function's time limit).
  */
 export function background(work: Promise<unknown> | (() => Promise<unknown>)) {
-	const promise = (typeof work === 'function' ? work() : work).catch(async (error) => {
-		console.warn('[gallery] Background work failed:', error);
-		// Loaded here, since errors.ts needs the database, which needs this module.
-		const { recordError } = await import('./errors.js');
-		await recordError({ source: 'server', error, path: '(background)' });
-	});
+	const promise = (typeof work === 'function' ? work() : work)
+		.catch(async (error) => {
+			console.warn('[gallery] Background work failed:', error);
+			// Loaded here, since errors.ts needs the database, which needs this module.
+			const { recordError } = await import('./errors.js');
+			await recordError({ source: 'server', error, path: '(background)' });
+		})
+		.finally(() => after());
 	requestContext()?.waitUntil?.(promise);
 }
