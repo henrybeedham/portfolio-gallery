@@ -382,9 +382,9 @@ export function themeColorCss(theme: Theme, scheme: Scheme, contrastPercent: num
 export const ICON_FILES = ['favicon.svg', '180.png', '192.png', '512.png'] as const;
 export type IconFile = (typeof ICON_FILES)[number];
 
-/** Changes whenever the icons would look different: new colours, fonts or initials. */
+/** Changes with the icon design, colours, fonts or initials. */
 export function iconVersion(): string {
-	return `${appearanceVersion()}-${siteInitials(getSettings().siteTitle)}`;
+	return `2-${appearanceVersion()}-${siteInitials(getSettings().siteTitle)}`;
 }
 
 /**
