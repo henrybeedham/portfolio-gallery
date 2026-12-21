@@ -9,7 +9,7 @@ import {
 	type Album
 } from '#lib/server/albums.js';
 import { albumAccess } from '#lib/server/access.js';
-import { shareWithVisitors } from '#lib/server/cdn.js';
+import { openImages, shareWithVisitors } from '#lib/server/cdn.js';
 import { unlockAlbum, verifyPassword } from '#lib/server/auth.js';
 import { markdownSummary, renderMarkdown } from '#lib/server/markdown.js';
 import { albumTags, getPhoto, orderedPhotos, PAGE_SIZE, photoItems } from '#lib/server/photos.js';
@@ -78,9 +78,10 @@ async function shareImage(albumId: number) {
 async function backgroundImage(album: Album) {
 	const row = album.backgroundPhotoId ? await getPhoto(album.backgroundPhotoId) : undefined;
 	if (!row || row.album_id !== album.id) return null;
-	const [image] = await withImageUrls([
-		{ key: row.key, v: row.version, w: row.width, h: row.height }
-	]);
+	const [image] = await withImageUrls(
+		[{ key: row.key, v: row.version, w: row.width, h: row.height }],
+		() => openImages({ ...album, locked: !!album.passwordHash })
+	);
 	return image;
 }
 
@@ -138,7 +139,13 @@ export const load: PageServerLoad = async (event) => {
 		photoItems(ids.slice(0, PAGE_SIZE))
 	]);
 
-	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
+	if (!album.passwordHash) {
+		shareWithVisitors(event, {
+			expiresAt: album.expiresAt,
+			seed: view.seed,
+			images: [...photos, ...sections.flatMap((section) => section.preview), background]
+		});
+	}
 	return {
 		...(await base()),
 		status: 'ok' as const,

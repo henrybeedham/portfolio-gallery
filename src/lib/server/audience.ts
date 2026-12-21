@@ -72,10 +72,11 @@ async function breakdown(
 
 /** Where visits came from and on what device, for one album, the homepage or all albums. */
 export async function traffic(range: Pick<Range, 'from' | 'to'>, page: Page) {
-	return {
-		sources: await breakdown(range, page, 'source'),
-		devices: await breakdown(range, page, 'device')
-	};
+	const [sources, devices] = await Promise.all([
+		breakdown(range, page, 'source'),
+		breakdown(range, page, 'device')
+	]);
+	return { sources, devices };
 }
 
 /** When sources and devices began to be recorded, if they have. */
@@ -88,34 +89,34 @@ async function trafficSince(): Promise<string | null> {
 
 /** Homepage views per month and how many enquiries came in, for the period. */
 async function portfolio(range: Range) {
-	const views = (await get<{ n: number }>(
-		`SELECT COALESCE(SUM(views), 0) AS n FROM traffic_daily
-		 WHERE album_id = 0 AND dimension = 'device' AND day BETWEEN ? AND ?`,
-		range.from,
-		range.to
-	))!.n;
-	const enquiries = (await get<{ n: number }>(
-		`SELECT COUNT(*) AS n FROM enquiries WHERE substr(created_at, 1, 10) BETWEEN ? AND ?`,
-		range.from,
-		range.to
-	))!.n;
-	const byMonth = await all<{ month: string; views: number }>(
-		`SELECT substr(day, 1, 7) AS month, SUM(views) AS views FROM traffic_daily
-		 WHERE album_id = 0 AND dimension = 'device' AND day BETWEEN ? AND ?
-		 GROUP BY month ORDER BY month`,
-		range.from,
-		range.to
-	);
-	const enquiriesByMonth = new Map(
-		(
-			await all<{ month: string; n: number }>(
-				`SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS n FROM enquiries
+	const [views, enquiries, byMonth, enquiryMonths, visits] = await Promise.all([
+		get<{ n: number }>(
+			`SELECT COALESCE(SUM(views), 0) AS n FROM traffic_daily
+			 WHERE album_id = 0 AND dimension = 'device' AND day BETWEEN ? AND ?`,
+			range.from,
+			range.to
+		).then((row) => row!.n),
+		get<{ n: number }>(
+			`SELECT COUNT(*) AS n FROM enquiries WHERE substr(created_at, 1, 10) BETWEEN ? AND ?`,
+			range.from,
+			range.to
+		).then((row) => row!.n),
+		all<{ month: string; views: number }>(
+			`SELECT substr(day, 1, 7) AS month, SUM(views) AS views FROM traffic_daily
+			 WHERE album_id = 0 AND dimension = 'device' AND day BETWEEN ? AND ?
+			 GROUP BY month ORDER BY month`,
+			range.from,
+			range.to
+		),
+		all<{ month: string; n: number }>(
+			`SELECT substr(created_at, 1, 7) AS month, COUNT(*) AS n FROM enquiries
 			 WHERE substr(created_at, 1, 10) BETWEEN ? AND ? GROUP BY month`,
-				range.from,
-				range.to
-			)
-		).map((row) => [row.month, row.n])
-	);
+			range.from,
+			range.to
+		),
+		traffic(range, 0)
+	]);
+	const enquiriesByMonth = new Map(enquiryMonths.map((row) => [row.month, row.n]));
 	return {
 		views,
 		enquiries,
@@ -126,7 +127,7 @@ async function portfolio(range: Range) {
 			views: row.views,
 			enquiries: enquiriesByMonth.get(row.month) ?? 0
 		})),
-		...(await traffic(range, 0))
+		...visits
 	};
 }
 
@@ -256,16 +257,19 @@ async function delivery(range: Range) {
 
 /** One album's publishing and first visits, sources and devices (all time) and favourite photos. */
 export async function albumAudience(albumId: number) {
-	const row = await get<{
-		published: string | null;
-		viewed: string | null;
-		downloaded: string | null;
-	}>(
-		`SELECT published_at AS published, first_viewed_at AS viewed, first_download_at AS downloaded
-		 FROM albums WHERE id = ?`,
-		albumId
-	);
-	const all = { from: '0000-01-01', to: '9999-12-31' };
+	const [row, visits, favourites] = await Promise.all([
+		get<{
+			published: string | null;
+			viewed: string | null;
+			downloaded: string | null;
+		}>(
+			`SELECT published_at AS published, first_viewed_at AS viewed, first_download_at AS downloaded
+			 FROM albums WHERE id = ?`,
+			albumId
+		),
+		traffic({ from: '0000-01-01', to: '9999-12-31' }, albumId),
+		favouritePhotos(6, albumId)
+	]);
 	const after = (when: string | null | undefined) =>
 		row?.published && when ? Math.round(hoursBetween(row.published, when) * 10) / 10 : null;
 	return {
@@ -274,18 +278,19 @@ export async function albumAudience(albumId: number) {
 		firstDownloadAt: row?.downloaded ?? null,
 		hoursToView: after(row?.viewed),
 		hoursToDownload: after(row?.downloaded),
-		...(await traffic(all, albumId)),
-		favourites: await favouritePhotos(6, albumId)
+		...visits,
+		favourites
 	};
 }
 
 /** Everything on the analytics page about visitors, for the period. */
 export async function audience(range: Range) {
-	return {
-		trafficSince: await trafficSince(),
-		galleries: await traffic(range, 'albums'),
-		portfolio: await portfolio(range),
-		delivery: await delivery(range),
-		favourites: await favouritePhotos(12)
-	};
+	const [since, galleries, home, delivered, favourites] = await Promise.all([
+		trafficSince(),
+		traffic(range, 'albums'),
+		portfolio(range),
+		delivery(range),
+		favouritePhotos(12)
+	]);
+	return { trafficSince: since, galleries, portfolio: home, delivery: delivered, favourites };
 }

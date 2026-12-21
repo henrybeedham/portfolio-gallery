@@ -9,6 +9,7 @@
  * (`refreshIfStale`) and reload when another instance has changed something.
  */
 import { get, run, transaction } from './db.js';
+import { pagesChanged } from './page-cache.js';
 import { serverless } from './runtime.js';
 
 export interface FontRow {
@@ -70,6 +71,8 @@ export async function loadSnapshot(): Promise<Snapshot> {
 		fontFiles
 	};
 	checkedAt = Date.now();
+	// Pages rendered while it was loading used the old one.
+	pagesChanged();
 	return current;
 }
 

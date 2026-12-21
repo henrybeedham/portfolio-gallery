@@ -22,21 +22,26 @@ async function requireBooking(id: string) {
 export const load: PageServerLoad = async ({ params, locals, depends }) => {
 	requireAdmin(locals);
 	depends('admin:booking');
-	const booking = await requireBooking(params.id);
+	const [booking, addresses, clients, others, albums, invoices] = await Promise.all([
+		requireBooking(params.id),
+		listBillingAddresses(),
+		clientSuggestions(),
+		clashCandidates(),
+		albumOptions(),
+		featureOn('invoices') ? listInvoices() : []
+	]);
 	return {
 		booking,
-		addresses: await listBillingAddresses(),
-		clients: await clientSuggestions(),
-		others: await clashCandidates(),
-		albums: await albumOptions(),
-		invoices: (featureOn('invoices') ? await listInvoices() : []).map(
-			({ id, number, billToName, total }) => ({
-				id,
-				number,
-				billToName,
-				total
-			})
-		),
+		addresses,
+		clients,
+		others,
+		albums,
+		invoices: invoices.map(({ id, number, billToName, total }) => ({
+			id,
+			number,
+			billToName,
+			total
+		})),
 		initial: {
 			title: booking.title,
 			client: booking.client,

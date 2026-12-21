@@ -21,9 +21,9 @@ export const load: PageServerLoad = async (event) => {
 
 	const indexable = isIndexable(album);
 	if (!indexable) setHeaders({ 'x-robots-tag': 'noindex' });
-	if (!album.passwordHash) shareWithVisitors(event, album.expiresAt);
 
 	const view = parseView(url, album, await albumTags(album.id));
+	const { seed } = view;
 	let ids = await orderedPhotoIds(album.id, view);
 	let index = ids.indexOf(photo.id);
 	if (index === -1) {
@@ -35,6 +35,10 @@ export const load: PageServerLoad = async (event) => {
 
 	// The photo and its neighbours, so the viewer can warm up and step to them.
 	const offset = Math.max(0, index - 1);
+	const photos = await photoItems(ids.slice(offset, index + 2));
+	if (!album.passwordHash) {
+		shareWithVisitors(event, { expiresAt: album.expiresAt, seed, images: photos });
+	}
 
 	return {
 		theme: albumPageTheme(album),
@@ -47,7 +51,7 @@ export const load: PageServerLoad = async (event) => {
 			hasPassword: !!album.passwordHash,
 			isPublic: album.isPublic
 		},
-		photos: await photoItems(ids.slice(offset, index + 2)),
+		photos,
 		index,
 		offset,
 		total: ids.length,

@@ -1,6 +1,7 @@
 import { all, get, run, transaction, insert } from './db.js';
 import { deliverJobsForAlbum } from './delivery.js';
 import { getSettings } from './settings.js';
+import { forgetImages, openImages } from './cdn.js';
 import { withImageUrls } from './storage/index.js';
 import type { AlbumCardData, ImageRef, Layout, Scheme, SortOrder } from '#lib/types.js';
 import { isExpired } from '#lib/utils.js';
@@ -170,6 +171,7 @@ export async function createAlbum(input: AlbumInput): Promise<number> {
 }
 
 export async function updateAlbum(id: number, input: AlbumInput) {
+	const before = await getAlbumById(id);
 	await transaction(async () => {
 		await run(
 			`UPDATE albums SET title = ?, slug = ?, description = ?, album_date = ?, is_public = ?, show_on_home = ?,
@@ -193,6 +195,16 @@ export async function updateAlbum(id: number, input: AlbumInput) {
 		);
 		await deliverJobsForAlbum(id);
 	});
+	// Only when who may see the photos (or find them in a search) has changed.
+	if (
+		before &&
+		(before.isPublic !== !!input.isPublic ||
+			before.showOnHome !== !!input.showOnHome ||
+			before.passwordHash !== input.passwordHash ||
+			before.expiresAt !== input.expiresAt)
+	) {
+		forgetImages(id);
+	}
 }
 
 /** Makes an album public or private on its own, as from the album page's status notes. */
@@ -201,6 +213,7 @@ export async function setAlbumPublic(id: number, isPublic: boolean) {
 		await run(`UPDATE albums SET is_public = ?, updated_at = iso_now() WHERE id = ?`, isPublic, id);
 		await deliverJobsForAlbum(id);
 	});
+	forgetImages(id);
 }
 
 /** Changes just the title, as when a collection is renamed in Lightroom. The address stays. */
@@ -303,9 +316,23 @@ export async function listHomeAlbums(): Promise<AlbumCardData[]> {
 		// Don't reveal how many photos a password-protected album holds.
 		.map((card) => (card.locked ? { ...card, count: null } : card));
 	// Covers show even on locked albums (as the media route allows).
-	const covers = await withImageUrls(cards.flatMap((card) => (card.cover ? [card.cover] : [])));
+	const shown = cards.flatMap((card) => (card.cover ? [{ ...card, cover: card.cover }] : []));
+	const covers = await withImageUrls(
+		shown.map((card) => card.cover),
+		// Expired albums were left out above.
+		(_, index) => openImages({ isPublic: true, locked: shown[index].locked, expiresAt: null })
+	);
 	let next = 0;
 	return cards.map((card) => (card.cover ? { ...card, cover: covers[next++] } : card));
+}
+
+/** When the next public album expires, which is when the homepage may next change by itself. */
+export async function nextAlbumExpiry(): Promise<string | null> {
+	const row = await get<{ next: string | null }>(
+		'SELECT MIN(expires_at) AS next FROM albums WHERE is_public = 1 AND expires_at > ?',
+		new Date().toISOString()
+	);
+	return row?.next ?? null;
 }
 
 /** The album chosen under Settings → Homepage, if it's public and hasn't expired. */

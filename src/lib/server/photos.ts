@@ -16,6 +16,7 @@ import {
 import { splitJpeg, withMetadata } from './jpeg.js';
 import { detectVideo, prepareVideo, probeVideo } from './video.js';
 import { queuePlaceholder } from './placeholders.js';
+import { forgetImages, openImages } from './cdn.js';
 import { keys, storage, withImageUrls } from './storage/index.js';
 import { queuePreview } from './video-preview.js';
 import { seededShuffle } from '#lib/sort.js';
@@ -146,17 +147,28 @@ function photoItem(row: PhotoRow & { album_title?: string }): PhotoItem {
  */
 export async function photoItems(ids: number[]): Promise<PhotoItem[]> {
 	if (!ids.length) return [];
-	const rows = await all<PhotoRow & { album_title: string }>(
-		`SELECT p.*, a.title AS album_title FROM photos p JOIN albums a ON a.id = p.album_id
+	const rows = await all<
+		PhotoRow & {
+			album_title: string;
+			album_public: number;
+			album_locked: number;
+			album_expires: string | null;
+		}
+	>(
+		`SELECT p.*, a.title AS album_title, a.is_public AS album_public,
+			(a.password_hash IS NOT NULL)::int AS album_locked, a.expires_at AS album_expires
+		 FROM photos p JOIN albums a ON a.id = p.album_id
 		 WHERE p.id IN (${placeholders(ids.length)})`,
 		...ids
 	);
 	const byId = new Map(rows.map((row) => [row.id, row]));
-	return withImageUrls(
-		ids
-			.map((id) => byId.get(id))
-			.filter((row) => !!row)
-			.map(toItem)
+	const found = ids.map((id) => byId.get(id)).filter((row) => !!row);
+	return withImageUrls(found.map(toItem), (_, index) =>
+		openImages({
+			isPublic: found[index].album_public === 1,
+			locked: found[index].album_locked === 1,
+			expiresAt: found[index].album_expires
+		})
 	);
 }
 
@@ -369,6 +381,7 @@ export async function replacePhoto(
 		throw error;
 	}
 	await removePhotoFiles(row.key, row.ext);
+	forgetImages(row.album_id);
 	if (type.kind === 'video') queuePreview(row.id);
 	const updated = (await getPhoto(row.id))!;
 	if (!updated.placeholder) queuePlaceholder(row.id);
@@ -466,6 +479,7 @@ export async function deletePhotos(albumId: number, ids: number[]) {
 		await run(`DELETE FROM photos WHERE id IN (${placeholders(list.length)})`, ...list);
 	});
 	await Promise.all(rows.map((row) => removePhotoFiles(row.key, row.ext)));
+	forgetImages(albumId);
 	return rows.length;
 }
 
@@ -475,6 +489,7 @@ export async function deleteAlbum(albumId: number) {
 	// Traffic rows aren't a foreign key (album 0 is the homepage).
 	await run('DELETE FROM traffic_daily WHERE album_id = ?', albumId);
 	for (const row of rows) await removePhotoFiles(row.key, row.ext);
+	forgetImages(albumId);
 }
 
 export async function bumpVersion(photoId: number, fields: { width: number; height: number }) {

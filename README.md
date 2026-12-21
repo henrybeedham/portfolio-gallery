@@ -67,12 +67,17 @@ Pick whichever suits you. They all run the same app.
 2. Open the new site. It asks for a setup code: find it in the project’s **Logs** tab.
 3. Follow the [setup wizard](#first-run).
 
+The site runs in the same region as its database, so pick a database region near you and your
+clients. It’s read from the database’s address when the site is built. To choose it yourself, set
+`FUNCTION_REGION` to one of [Vercel’s regions](https://vercel.com/docs/regions), such as `lhr1`, and
+redeploy.
+
 On Vercel there’s no ffmpeg, so videos play as uploaded, and maintenance tasks move along while
 their page is open. Everything else is the same.
 
 It’s built to fit Vercel’s free plan. Public pages are kept by Vercel’s CDN until you change
-something, and photos load straight from storage, so a visit costs one small function call. Two
-things to know:
+something, along with public photos kept in Vercel Blob, so a visit costs little more than one small
+function call to count it. Two things to know:
 
 - Vercel Blob’s free allowance is 1 GB, and each photo is stored as about five files. For more
   than a few hundred photos, use a [Cloudflare R2](https://developers.cloudflare.com/r2/) bucket
