@@ -72,7 +72,8 @@ jobs:
           --health-cmd "pg_isready -U gallery" --health-interval 2s --health-timeout 5s
           --health-retries 20
       s3:
-        image: rustfs/rustfs:latest
+        # Pinned: a later image refuses the signed URLs these tests use.
+        image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
         env:
           RUSTFS_ACCESS_KEY: testaccess
           RUSTFS_SECRET_KEY: testsecret123
@@ -135,7 +136,8 @@ jobs:
           --health-cmd "pg_isready -U gallery" --health-interval 2s --health-timeout 5s
           --health-retries 20
       s3:
-        image: rustfs/rustfs:latest
+        # Pinned: a later image refuses the signed URLs these tests use.
+        image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
         env:
           RUSTFS_ACCESS_KEY: testaccess
           RUSTFS_SECRET_KEY: testsecret123
@@ -208,7 +210,8 @@ jobs:
           --health-cmd "pg_isready -U gallery" --health-interval 2s --health-timeout 5s
           --health-retries 20
       s3:
-        image: rustfs/rustfs:latest
+        # Pinned: a later image refuses the signed URLs these tests use.
+        image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
         env:
           RUSTFS_ACCESS_KEY: testaccess
           RUSTFS_SECRET_KEY: testsecret123
