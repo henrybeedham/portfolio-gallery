@@ -219,6 +219,25 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 - **Album slugs live at the root.** Any new top-level route must be added to `RESERVED_SLUGS` in
   `src/lib/server/albums.ts`.
 
+**Admin**
+
+- **Pages** live under `src/routes/admin/(app)/`. Its `+layout.server.ts` redirects anyone who isn't
+  signed in to the login page.
+- **JSON endpoints** live under `src/routes/admin/api/`. The layout guard doesn't cover them, so
+  **every endpoint calls `requireAdmin(locals)` itself** (`src/lib/server/guard.ts`).
+  - POST bodies look like `{ action: 'set-flag', … }` and are dispatched with a `switch`.
+  - On the client, call them with `api()` from `admin/feedback.svelte.ts`, then
+    `invalidate('admin:…')`, using the key that the page's load registers with `depends()`.
+  - Use `feedback.toast()` and `feedback.confirm()`, never `alert` or `confirm`.
+- **Page-level forms** (settings, album form, job form) use SvelteKit form actions with
+  `use:enhance`.
+- **The sidebar** (`admin/nav.ts`, drawn by the `(app)` layout) is a Dashboard link and collapsible
+  sections: Work (open to begin with), Apps and Settings. Which are open is the `admin-nav` cookie,
+  so the page arrives drawn that way; arriving on a page opens its section. A section's badge
+  (unread enquiries, a new version, open errors) shows on its heading while it's closed.
+- **Settings** pages all live under `/admin/settings/`: General (the old tabbed page), Features,
+  Appearance, Storage, Backups, Updates and Errors.
+
 ## MCP
 
 - **`/mcp`** is a Model Context Protocol server (`mcp.ts`): Streamable HTTP without sessions or
@@ -238,25 +257,6 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   the app, listed and revoked under Apps → MCP (`/admin/mcp`).
 - **The consent page** returns the app's redirect as data and navigates with script, because the
   CSP's `form-action 'self'` also covers a form's redirect.
-
-**Admin**
-
-- **Pages** live under `src/routes/admin/(app)/`. Its `+layout.server.ts` redirects anyone who isn't
-  signed in to the login page.
-- **JSON endpoints** live under `src/routes/admin/api/`. The layout guard doesn't cover them, so
-  **every endpoint calls `requireAdmin(locals)` itself** (`src/lib/server/guard.ts`).
-  - POST bodies look like `{ action: 'set-flag', … }` and are dispatched with a `switch`.
-  - On the client, call them with `api()` from `admin/feedback.svelte.ts`, then
-    `invalidate('admin:…')`, using the key that the page's load registers with `depends()`.
-  - Use `feedback.toast()` and `feedback.confirm()`, never `alert` or `confirm`.
-- **Page-level forms** (settings, album form, job form) use SvelteKit form actions with
-  `use:enhance`.
-- **The sidebar** (`admin/nav.ts`, drawn by the `(app)` layout) is a Dashboard link and collapsible
-  sections: Work (open to begin with), Apps and Settings. Which are open is the `admin-nav` cookie,
-  so the page arrives drawn that way; arriving on a page opens its section. A section's badge
-  (unread enquiries, a new version, open errors) shows on its heading while it's closed.
-- **Settings** pages all live under `/admin/settings/`: General (the old tabbed page), Features,
-  Appearance, Storage, Backups, Updates and Errors.
 
 ## Features
 
@@ -641,11 +641,11 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   text and lines by `applyContrast`), `textSize` (14–18px → `--text-scale`, which scales `rem`) and
   `density` (→ `--density`, used by `--gutter`), `photoGap` (→ `--photo-gap`) and `glass` (0–100 →
   `--glass`).
-  Give new bordered boxes `border-radius: var(--radius)` (`--radius-sm` for chips and badges) and
-  photo tiles `var(--photo-radius)`.
+  Give new bordered boxes `rounded-md` (`rounded-sm` for chips and badges) and photo tiles
+  `rounded-(--photo-radius)`.
 - **Photo spacing** is one site-wide setting, `photoGap` (0–40px → `--photo-gap`), used by every
-  photo grid. Albums don't have their own (migration 26 added one, 27 removed it). `density` only
-  sets the page margins (`--gutter`).
+  photo grid. Albums don't have their own. `density` only sets the page margins
+  (`--gutter`).
 - **Liquid Glass** (Apple HIG, `materials.md`): only the functional layer floating over content
   gets it: the site header, the album title bar and toolbar, the selection bar, the admin mobile bar
   and drawer, dialogs, menus, toasts and the command palette. Use `--glass-fill` (`--glass-menu`
@@ -663,8 +663,8 @@ background maintenance tasks (`jobs.ts`, `/admin/api/jobs`). The page route is s
   Text is never below 11px (`0.6875rem`), and on touch screens (the `coarse:` variant) small and
   icon buttons grow to 44px.
 - **Fonts** (`fonts.ts`): a curated list of static `@fontsource` packages (keep them in
-  `package.json`), served from node_modules, the device's own `system` font (no files), plus
-  uploads stored in `fonts`/`font_files`. Pages get
+  `package.json`), bundled at build time with `import.meta.glob`, the device's own `system` font (no
+  files), plus uploads stored in `fonts`/`font_files`. Pages get
   `@font-face` rules only for the two chosen fonts. PDFKit and fontkit can't read WOFF2, so invoices
   and icons use the WOFF (or an upload's TTF/OTF/WOFF) via `fontForPdf`, falling back to the
   defaults.
