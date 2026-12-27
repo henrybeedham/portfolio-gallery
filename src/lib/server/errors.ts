@@ -48,8 +48,11 @@ export interface ErrorInput {
 	origin?: string;
 }
 
-/** Only this many kinds of error are kept; the oldest fixed ones go first. */
-const KEEP = 300;
+/**
+ * Only this many kinds of error are kept from each source; the oldest fixed ones go first. Anyone
+ * can send browser errors, so they have an allowance of their own and never push out the server's.
+ */
+const KEEP: Record<ErrorSource, number> = { server: 300, browser: 100 };
 /** At most this many notifications an hour, however much goes wrong. */
 const NOTIFY_PER_HOUR = 6;
 
@@ -170,9 +173,11 @@ export async function recordError(input: ErrorInput): Promise<void> {
 			await run(
 				`DELETE FROM error_reports WHERE id IN (
 					SELECT id FROM error_reports
+					WHERE source = ?
 					ORDER BY (resolved_at IS NULL) DESC, last_seen DESC
-					OFFSET ${KEEP}
-				)`
+					OFFSET ${KEEP[input.source]}
+				)`,
+				input.source
 			);
 		}
 

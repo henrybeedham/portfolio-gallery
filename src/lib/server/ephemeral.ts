@@ -14,8 +14,15 @@ interface Entry {
 
 const memory = new Map<string, Entry>();
 
+let memorySweptAt = 0;
+
+/**
+ * Only once there are many entries, and not on every call: while they're all still live, a sweep
+ * walks the whole map and frees nothing.
+ */
 function sweepMemory(now: number) {
-	if (memory.size < 20_000) return;
+	if (memory.size < 20_000 || now - memorySweptAt < 30_000) return;
+	memorySweptAt = now;
 	for (const [key, entry] of memory) if (entry.expires <= now) memory.delete(key);
 }
 

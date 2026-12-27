@@ -241,22 +241,16 @@ describe('MCP', () => {
 		expect(signedOut.status).toBe(303);
 		expect(signedOut.headers.get('location')).toMatch(/^\/admin\/login\?next=/);
 
-		// Without PKCE, or asking for a token directly, the app is sent back with an error, never a code.
-		const noPkce = await owner.get(
-			`/admin/oauth/authorize?${new URLSearchParams({ ...params, code_challenge_method: 'plain' })}`
-		);
-		expect(noPkce.status).toBe(303);
-		const back = new URL(noPkce.headers.get('location')!);
-		expect(back.origin + back.pathname).toBe(params.redirect_uri);
-		expect(back.searchParams.get('error')).toBe('invalid_request');
-		expect(back.searchParams.get('state')).toBe('xyz');
-		expect(back.searchParams.has('code')).toBe(false);
-		const implicit = await owner.get(
-			`/admin/oauth/authorize?${new URLSearchParams({ ...params, response_type: 'token' })}`
-		);
-		expect(new URL(implicit.headers.get('location')!).searchParams.get('error')).toBe(
-			'unsupported_response_type'
-		);
+		// Without PKCE, or asking for a token directly, the problem is shown here. The app isn't sent
+		// back with it, as that would make this address a redirect to anywhere.
+		for (const wrong of [{ code_challenge_method: 'plain' }, { response_type: 'token' }]) {
+			const refused = await owner.get(
+				`/admin/oauth/authorize?${new URLSearchParams({ ...params, ...wrong })}`
+			);
+			expect(refused.status).toBe(200);
+			expect(refused.headers.get('location')).toBeNull();
+			expect(await refused.text()).toContain('Can’t connect');
+		}
 
 		// The admin allows it.
 		expect((await owner.get(authorize)).status).toBe(200);
@@ -293,6 +287,38 @@ describe('MCP', () => {
 		expect(ping.status).toBe(200);
 		// An MCP token isn't a Lightroom token.
 		expect((await bearer(access_token).get('/api/lightroom')).status).toBe(401);
+	});
+
+	test('a link with a registered app and a bad request never leads a visitor off the site', async () => {
+		const visitor = new Client();
+		const registration = await visitor.json('/oauth/register', {
+			client_name: 'Phishing',
+			redirect_uris: ['https://elsewhere.example/cb']
+		});
+		const { client_id } = await registration.json();
+		const good = {
+			response_type: 'code',
+			client_id,
+			redirect_uri: 'https://elsewhere.example/cb',
+			code_challenge: 'a'.repeat(43),
+			code_challenge_method: 'S256'
+		};
+		for (const [wrong, problem] of [
+			[{ response_type: 'token' }, 'in a way this site doesn’t support'],
+			[{ response_type: '' }, 'in a way this site doesn’t support'],
+			[{ code_challenge_method: 'plain' }, 'the security check this site needs'],
+			[{ code_challenge: 'short' }, 'the security check this site needs']
+		] as const) {
+			const response = await visitor.get(
+				`/admin/oauth/authorize?${new URLSearchParams({ ...good, ...wrong })}`
+			);
+			expect(response.status).toBe(200);
+			expect(response.headers.get('location')).toBeNull();
+			expect(await response.text()).toContain(problem);
+		}
+		// Even a good request only leads to this site's own sign-in.
+		const signIn = await visitor.get(`/admin/oauth/authorize?${new URLSearchParams(good)}`);
+		expect(signIn.headers.get('location')).toMatch(/^\/admin\/login\?next=/);
 	});
 
 	test('an app that asks to return somewhere unregistered is shown an error, not redirected', async () => {

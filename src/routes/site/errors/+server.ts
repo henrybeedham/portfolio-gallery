@@ -14,6 +14,10 @@ export const POST: RequestHandler = async (event) => {
 	const body = await event.request.json().catch(() => null);
 	const message = text(body?.message, 2000);
 	if (!message) return new Response(null, { status: 400 });
+	// And from everyone together, for made-up reports sent from many addresses.
+	if (!(await rateLimit('browser-error-all', 200, 60 * 60 * 1000))) {
+		return new Response(null, { status: 429 });
+	}
 	await recordError({
 		source: 'browser',
 		name: text(body?.name, 120) || 'Error',

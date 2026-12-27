@@ -1,5 +1,6 @@
 /** Error reporting: grouping, reopening, noise, and the Sentry envelope's pieces. */
 import { describe, expect, test } from 'vitest';
+import { run } from '#lib/server/db.js';
 import {
 	clearResolvedErrors,
 	fingerprint,
@@ -10,6 +11,7 @@ import {
 	resolveError
 } from '#lib/server/errors.js';
 import { parseDsn, stackFrames } from '#lib/server/sentry.js';
+import { POST } from '../../src/routes/site/errors/+server.js';
 
 describe('error reports', () => {
 	test('the same kind of error is counted once, with numbers and ids ignored', async () => {
@@ -91,6 +93,69 @@ describe('error reports', () => {
 		expect(fingerprint('server', 'Error', 'nope', 'Error\n    at a (/app/x.ts:9:9)')).toBe(a);
 		expect(fingerprint('browser', 'Error', 'nope', 'Error\n    at a (/app/x.ts:1:1)')).not.toBe(a);
 		expect(fingerprint('server', 'Error', 'nope', 'Error\n    at b (/app/y.ts:1:1)')).not.toBe(a);
+	});
+});
+
+describe('how many are kept', () => {
+	/** Fills the list with other kinds of error, last seen from `day` on. */
+	const fill = (source: string, count: number, day: string) =>
+		run(
+			`INSERT INTO error_reports (fingerprint, source, message, last_seen)
+			 SELECT ? || '-' || n, ?, ? || ' ' || n, ? || 'T' || lpad((n / 60)::text, 2, '0') || ':' || lpad((n % 60)::text, 2, '0') || ':00.000Z'
+			 FROM generate_series(1, ?::int) AS n`,
+			source,
+			source,
+			source,
+			day,
+			count
+		);
+	const kept = async (source: string) =>
+		(await listErrors()).filter((report) => report.source === source);
+
+	test('browser errors push out only each other, oldest first', async () => {
+		await run('DELETE FROM error_reports');
+		// The server's are all older than the browsers'.
+		await fill('server', 300, '2020-01-01');
+		await fill('browser', 100, '2021-01-01');
+		await recordError({ source: 'browser', message: 'One more' });
+		expect(await kept('server')).toHaveLength(300);
+		const browser = (await kept('browser')).map((report) => report.message);
+		expect(browser).toHaveLength(100);
+		expect(browser).toContain('One more');
+		expect(browser).toContain('browser 2');
+		expect(browser).not.toContain('browser 1');
+	});
+
+	test('server errors keep the larger allowance, fixed ones going first', async () => {
+		const fixed = (await kept('server')).find((report) => report.message === 'server 300')!;
+		await resolveError(fixed.id);
+		await recordError({ source: 'server', error: new Error('Another') });
+		const server = (await kept('server')).map((report) => report.message);
+		expect(server).toHaveLength(300);
+		expect(server).toContain('Another');
+		expect(server).toContain('server 1');
+		expect(server).not.toContain('server 300');
+		expect(await kept('browser')).toHaveLength(100);
+	});
+});
+
+describe('reports from browsers', () => {
+	const report = (address: string) =>
+		POST({
+			getClientAddress: () => address,
+			url: new URL('https://photos.example.com/site/errors'),
+			request: new Request('https://photos.example.com/site/errors', {
+				method: 'POST',
+				body: JSON.stringify({ message: 'It broke' })
+			})
+		} as Parameters<typeof POST>[0]);
+
+	test('are limited for each address, and for everyone together', async () => {
+		for (let i = 0; i < 20; i++) expect((await report('192.0.2.1')).status).toBe(204);
+		expect((await report('192.0.2.1')).status).toBe(429);
+		// 200 an hour altogether, wherever they come from.
+		for (let i = 0; i < 180; i++) expect((await report(`198.51.100.${i}`)).status).toBe(204);
+		expect((await report('203.0.113.1')).status).toBe(429);
 	});
 });
 

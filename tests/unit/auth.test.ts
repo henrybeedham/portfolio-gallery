@@ -13,7 +13,7 @@ import {
 	unsign,
 	verifyPassword
 } from '#lib/server/auth.js';
-import { rateLimit } from '#lib/server/ratelimit.js';
+import { addressKey, clientIp, rateLimit } from '#lib/server/ratelimit.js';
 import { TEST_ADMIN } from './setup.js';
 import { fakeCookies, httpsUrl, makeAlbum } from './helpers.js';
 
@@ -71,6 +71,30 @@ describe('admin sign-in', () => {
 		expect(isAdminSession(cookies)).toBe(false);
 		jar.set(name, 'garbage');
 		expect(isAdminSession(cookies)).toBe(false);
+	});
+
+	test('a signed value of another shape is not a session', () => {
+		const { cookies, jar } = fakeCookies();
+		createAdminSession({ cookies, url: httpsUrl });
+		const signed = (value: unknown) =>
+			sign(Buffer.from(JSON.stringify(value)).toString('base64url'));
+		const real = JSON.parse(
+			Buffer.from(jar.get('gallery_session')!.split('.')[0], 'base64url').toString()
+		);
+		jar.set('gallery_session', signed(real));
+		expect(isAdminSession(cookies)).toBe(true);
+		for (const wrong of [
+			null,
+			'text',
+			[],
+			{ ...real, u: undefined },
+			{ ...real, c: undefined },
+			{ ...real, e: undefined },
+			{ ...real, e: String(real.e) }
+		]) {
+			jar.set('gallery_session', signed(wrong));
+			expect(isAdminSession(cookies), JSON.stringify(wrong)).toBe(false);
+		}
 	});
 
 	test('a session expires after 30 days', () => {
@@ -161,6 +185,42 @@ describe('albumAccess', () => {
 		expect(albumAccess(await makeAlbum({ isPublic: false }), { ...admin, preview: true })).toBe(
 			'ok'
 		);
+	});
+});
+
+describe('visitor addresses', () => {
+	test.each([
+		['192.0.2.1', '192.0.2.1'],
+		['::ffff:192.0.2.1', '192.0.2.1'],
+		['::FFFF:c000:0201', '192.0.2.1'],
+		['0:0:0:0:0:ffff:192.0.2.1', '192.0.2.1'],
+		['2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'],
+		['2001:0DB8:0001:0002:ffff:ffff:ffff:ffff', '2001:db8:1:2::/64'],
+		['2001:db8:1:2::', '2001:db8:1:2::/64'],
+		['2001:db8::1', '2001:db8:0:0::/64'],
+		['2001:db8:0:1::1', '2001:db8:0:1::/64'],
+		['::1', '0:0:0:0::/64'],
+		['::', '0:0:0:0::/64'],
+		['fe80::1%eth0', 'fe80:0:0:0::/64'],
+		['64:ff9b::192.0.2.1', '64:ff9b:0:0::/64'],
+		['unknown', 'unknown'],
+		['', '']
+	])('%s is counted as %s', (address, expected) => {
+		expect(addressKey(address)).toBe(expected);
+	});
+
+	test('one IPv6 network shares a limit, and its neighbour has its own', async () => {
+		const from = (address: string) => `net:${clientIp({ getClientAddress: () => address })}`;
+		expect(await rateLimit(from('2001:db8:9:1::1'), 1, 1000)).toBe(true);
+		expect(await rateLimit(from('2001:db8:9:1:aaaa::2'), 1, 1000)).toBe(false);
+		expect(await rateLimit(from('2001:db8:9:2::1'), 1, 1000)).toBe(true);
+	});
+
+	test('an address that can’t be read is unknown', () => {
+		const getClientAddress = () => {
+			throw new Error('No address');
+		};
+		expect(clientIp({ getClientAddress })).toBe('unknown');
 	});
 });
 
