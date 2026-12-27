@@ -256,7 +256,8 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   loopback http (any port) or an app scheme. The token is an ordinary `mcp` API token named after
   the app, listed and revoked under Apps → MCP (`/admin/mcp`).
 - **The consent page** returns the app's redirect as data and navigates with script, because the
-  CSP's `form-action 'self'` also covers a form's redirect.
+  CSP's `form-action 'self'` also covers a form's redirect. A bad request is explained on the page,
+  never redirected to the app: anyone can register any address.
 
 ## Features
 
@@ -292,7 +293,8 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
 - They come from `handleError` in `hooks.server.ts` (only `kind: 'unknown'`; the visitor sees a
   `reference`), unhandled rejections, failed `background()` work and, from browsers,
   `hooks.client.ts`, which posts to `/site/errors` (rate-limited; extension and cross-origin noise
-  is dropped). `recordError` never throws.
+  is dropped). `recordError` never throws. Browser errors have their own, smaller allowance in the
+  list, so made-up ones can't push out the server's.
 - Requests that got no answer (`load-failures.ts`) aren't reported: a lost connection, or a page from
   before a deploy asking for code files that have gone. A page that can't start without its code
   reloads once, and is only reported if that fails while the server runs the same version. Catch a
@@ -353,7 +355,9 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
 - **Album passwords** are hashed with scrypt. Unlocking sets a per-album session cookie whose
   fingerprint changes when the password does.
 - **Rate limits** (`ratelimit.ts`, async) are counted in `ephemeral.ts`. Get the visitor's address
-  with `clientIp(event)`.
+  with `clientIp(event)`, which gives an IPv6 visitor's /64 (one customer has a whole one).
+- **Signed values** (`sign`/`unsign`) share one key and don't say what they're for, and visitors can
+  get some kinds without signing in, so check a payload's full shape when reading one back.
 
 ## Data
 

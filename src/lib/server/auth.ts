@@ -18,6 +18,11 @@ export function safeEqual(a: string, b: string) {
 	return crypto.timingSafeEqual(ha, hb);
 }
 
+/**
+ * Signs a value. Nothing in it says what it was signed for, and visitors can get some kinds without
+ * signing in (an OAuth client id, a passkey challenge), so whatever reads one back must check that
+ * it has the full shape of the kind it expects.
+ */
 export function sign(value: string) {
 	return `${value}.${hmac(value)}`;
 }
@@ -87,12 +92,14 @@ export function isAdminSession(cookies: Cookies): boolean {
 	try {
 		const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 		const stamp = credentialStamp();
+		// Checked in full, as other kinds of value are signed with the same key.
 		return (
 			stamp !== null &&
+			typeof data.u === 'string' &&
 			data.u === adminAccount()?.username &&
 			typeof data.c === 'string' &&
 			safeEqual(data.c, stamp) &&
-			typeof data.e === 'number' &&
+			Number.isFinite(data.e) &&
 			data.e > Date.now()
 		);
 	} catch {

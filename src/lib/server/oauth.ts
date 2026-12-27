@@ -23,13 +23,17 @@ export const SCOPE = 'gallery';
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
-function decode<T>(value: string): T | null {
+/** A signed payload's fields, unchecked: the signature doesn't say what it was signed for. */
+function decode(value: string): Record<string, unknown> | null {
 	try {
-		return JSON.parse(Buffer.from(value, 'base64url').toString('utf8')) as T;
+		const data = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+		return data && typeof data === 'object' ? data : null;
 	} catch {
 		return null;
 	}
 }
+
+const isString = (value: unknown) => typeof value === 'string';
 
 /** Discovery documents, absolute to the address the client used. */
 export function authorizationServerMetadata(origin: string) {
@@ -134,7 +138,18 @@ export function registerClient(raw: unknown): RegisterResult {
 export function readClient(clientId: string | null): Client | null {
 	if (!clientId?.startsWith('mcp_')) return null;
 	const value = unsign(clientId.slice(4));
-	return value ? decode<Client>(value) : null;
+	const data = value ? decode(value) : null;
+	return isClient(data) ? data : null;
+}
+
+function isClient(data: unknown): data is Client {
+	const { name, redirectUris } = (data ?? {}) as Record<string, unknown>;
+	return (
+		isString(name) &&
+		Array.isArray(redirectUris) &&
+		redirectUris.length > 0 &&
+		redirectUris.every(isString)
+	);
 }
 
 /**
@@ -179,6 +194,11 @@ interface CodePayload {
 	j: string;
 }
 
+function isCode(data: unknown): data is CodePayload {
+	const { c, r, p, n, j, e } = (data ?? {}) as Record<string, unknown>;
+	return [c, r, p, n, j].every(isString) && Number.isFinite(e);
+}
+
 export function issueCode(
 	clientId: string,
 	client: Client,
@@ -210,8 +230,8 @@ export async function exchangeCode(params: URLSearchParams): Promise<TokenResult
 		return fail('unsupported_grant_type', 'Only authorization_code is supported.');
 	}
 	const value = unsign(params.get('code') ?? '');
-	const code = value ? decode<CodePayload>(value) : null;
-	if (!code || code.e < Date.now())
+	const code = value ? decode(value) : null;
+	if (!isCode(code) || code.e < Date.now())
 		return fail('invalid_grant', 'The code is wrong or has expired.');
 
 	const clientId = params.get('client_id');

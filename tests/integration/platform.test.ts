@@ -20,6 +20,12 @@ describe('the server', () => {
 		expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
 		expect(response.headers.get('x-content-type-options')).toBe('nosniff');
 		expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+		expect(response.headers.get('permissions-policy')).toBe(
+			'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()'
+		);
+		// The copy kept in memory (page-cache.ts) has it too.
+		const kept = await visitor.get('/');
+		expect(kept.headers.get('permissions-policy')).toContain('camera=()');
 		// Not over plain http.
 		expect(response.headers.get('strict-transport-security')).toBeNull();
 

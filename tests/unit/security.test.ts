@@ -7,6 +7,7 @@ import {
 	revokeApiToken,
 	verifyApiToken
 } from '#lib/server/api-tokens.js';
+import { sign } from '#lib/server/auth.js';
 import { isContinuation, requestedRange } from '#lib/server/files.js';
 import { markdownSummary, renderMarkdown } from '#lib/server/markdown.js';
 import {
@@ -71,6 +72,8 @@ describe('API tokens', () => {
 		expect((await listApiTokens('widget')).find((t) => t.name === 'Used')?.lastUsedAt).toBeTruthy();
 	});
 });
+
+const signed = (value: unknown) => sign(Buffer.from(JSON.stringify(value)).toString('base64url'));
 
 describe('OAuth for MCP apps', () => {
 	const verifier = crypto.randomBytes(32).toString('base64url');
@@ -192,6 +195,58 @@ describe('OAuth for MCP apps', () => {
 		});
 	});
 
+	test('a signed value of another kind is not a code', async () => {
+		const { clientId, client, redirect } = register();
+		const { cookies, jar } = fakeCookies();
+		loginOptions({ cookies, url: new URL('https://photos.example.com/admin/login') });
+		const passkeyChallenge = jar.get('gallery_webauthn')!;
+		const full = {
+			c: clientId,
+			r: redirect,
+			p: challenge,
+			n: client.name,
+			e: Date.now() + 60_000,
+			j: 'one-off'
+		};
+		const refused = { ok: false, error: 'invalid_grant', description: expect.any(String) };
+		const wrongShape = 'The code is wrong or has expired.';
+		for (const code of [
+			clientId.slice(4),
+			passkeyChallenge,
+			signed(null),
+			// Anything missing, or of another type, even with a PKCE challenge that matches.
+			...Object.keys(full).map((key) => signed({ ...full, [key]: undefined })),
+			...Object.keys(full).map((key) => signed({ ...full, [key]: { not: 'this' } })),
+			signed({ ...full, e: String(full.e) })
+		]) {
+			expect(await exchangeCode(params(code, clientId, redirect))).toEqual({
+				...refused,
+				description: wrongShape
+			});
+		}
+		// The same fields, whole, are a code.
+		expect((await exchangeCode(params(signed(full), clientId, redirect))).ok).toBe(true);
+	});
+
+	test('a signed value of another kind is not a client id', () => {
+		const { clientId, client, redirect } = register();
+		const { cookies, jar } = fakeCookies();
+		loginOptions({ cookies, url: new URL('https://photos.example.com/admin/login') });
+		for (const value of [
+			jar.get('gallery_webauthn')!,
+			issueCode(clientId, client, redirect, challenge),
+			signed(null),
+			signed({ name: 'App' }),
+			signed({ redirectUris: [redirect] }),
+			signed({ name: 'App', redirectUris: [] }),
+			signed({ name: 'App', redirectUris: redirect }),
+			signed({ name: 'App', redirectUris: [redirect, 1] })
+		]) {
+			expect(readClient(`mcp_${value}`)).toBeNull();
+		}
+		expect(readClient(`mcp_${signed({ name: 'App', redirectUris: [redirect] })}`)).not.toBeNull();
+	});
+
 	test('a code expires after five minutes', async () => {
 		const { clientId, client, redirect } = register();
 		const code = issueCode(clientId, client, redirect, challenge);
@@ -288,6 +343,33 @@ describe('passkeys', () => {
 		await expect(
 			verifyLogin(event, device.login(challenge, { origin: 'https://evil.example' }))
 		).rejects.toThrow(/evil\.example/);
+	});
+
+	test('a signed value of another kind is not a challenge', async () => {
+		const device = authenticator();
+		const { cookies, jar } = fakeCookies();
+		const event = { cookies, url };
+		await registerPasskey(
+			event,
+			device.register((await registrationOptions(event)).challenge),
+			'Tablet'
+		);
+		const client = registerClient({ redirect_uris: ['https://app.example.com/cb'] });
+		if (!client.ok) throw new Error(client.error);
+		const c = crypto.randomBytes(32).toString('base64url');
+		const e = Date.now() + 60_000;
+		for (const value of [
+			(client.body.client_id as string).slice(4),
+			signed({ c, p: 'login' }),
+			signed({ c, p: 'login', e: String(e) }),
+			signed({ c, p: 'register', e }),
+			signed({ p: 'login', e })
+		]) {
+			jar.set('gallery_webauthn', value);
+			await expect(verifyLogin(event, device.login(c))).rejects.toThrow(/expired/);
+		}
+		jar.set('gallery_webauthn', signed({ c, p: 'login', e }));
+		await expect(verifyLogin(event, device.login(c))).resolves.not.toThrow();
 	});
 
 	test('a forged signature is refused', async () => {

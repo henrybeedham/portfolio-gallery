@@ -38,6 +38,10 @@ export const init: ServerInit = async () => {
 	void backfillSmallThumbnails();
 };
 
+/** Browser features the site never uses, turned off for its pages and anything they embed. */
+const PERMISSIONS_POLICY =
+	'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()';
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** OAuth endpoints for MCP apps, which may run in a browser on another site. Neither uses cookies. */
@@ -211,6 +215,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-frame-options', 'SAMEORIGIN');
 	response.headers.set('x-content-type-options', 'nosniff');
 	response.headers.set('referrer-policy', 'strict-origin-when-cross-origin');
+	response.headers.set('permissions-policy', PERMISSIONS_POLICY);
 	if (event.url.protocol === 'https:') {
 		response.headers.set('strict-transport-security', 'max-age=31536000');
 	}

@@ -84,7 +84,8 @@ async function takeChallenge(
 	try {
 		const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 		const now = Date.now();
-		if (data.p !== purpose || typeof data.c !== 'string' || data.e < now) return null;
+		if (data.p !== purpose || typeof data.c !== 'string') return null;
+		if (!Number.isFinite(data.e) || data.e < now) return null;
 		// Answered once only, so a captured response can't be replayed while its cookie lasts.
 		if (!(await claim(`passkey-challenge:${data.c}`, data.e - now + 60_000))) return null;
 		return data.c as string;
