@@ -1,0 +1,109 @@
+{
+ "addresses": [
+  {
+   "id": 1,
+   "label": "Acme",
+   "organisation": "Acme Events Ltd",
+   "address": "2 Example Road\nExampleton"
+  }
+ ],
+ "clients": [
+  {
+   "client": "Acme Events Ltd",
+   "billingAddressId": null
+  },
+  {
+   "client": "City Choir",
+   "billingAddressId": null
+  },
+  {
+   "client": "Northwind",
+   "billingAddressId": null
+  },
+  {
+   "client": "Sam and Alex",
+   "billingAddressId": null
+  },
+  {
+   "client": "The Taylors",
+   "billingAddressId": null
+  }
+ ],
+ "others": [
+  {
+   "id": 1,
+   "title": "Winter Ball",
+   "startsAt": "2026-12-31T18:00",
+   "endsAt": "2026-12-31T23:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 2,
+   "title": "Product Shoot",
+   "startsAt": "2026-12-31T19:00",
+   "endsAt": "2026-12-31T21:00",
+   "status": "tentative"
+  },
+  {
+   "id": 5,
+   "title": "Headshots",
+   "startsAt": "2026-10-19T09:00",
+   "endsAt": "2026-10-19T12:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 6,
+   "title": "Spring Concert",
+   "startsAt": "2027-02-26",
+   "endsAt": null,
+   "status": "confirmed"
+  },
+  {
+   "id": 9,
+   "title": "Team Day",
+   "startsAt": "2026-06-11T10:00",
+   "endsAt": "2026-06-11T16:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 10,
+   "title": "Book Launch",
+   "startsAt": "2026-03-03T18:00",
+   "endsAt": "2026-03-03T20:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 3,
+   "title": "Harbour Wedding",
+   "startsAt": "2026-12-08T11:00",
+   "endsAt": "2026-12-08T22:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 4,
+   "title": "Charity Gala",
+   "startsAt": "2026-11-13T18:30",
+   "endsAt": "2026-11-13T23:30",
+   "status": "confirmed"
+  },
+  {
+   "id": 11,
+   "title": "Harvest Supper 1769",
+   "startsAt": "2026-12-28",
+   "endsAt": null,
+   "status": "confirmed"
+  }
+ ],
+ "initial": {
+  "title": "",
+  "client": "",
+  "billingAddressId": null,
+  "location": "",
+  "date": "",
+  "time": "",
+  "endTime": "",
+  "status": "confirmed",
+  "delivered": false,
+  "notes": ""
+ }
+}

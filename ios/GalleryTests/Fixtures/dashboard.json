@@ -1,0 +1,303 @@
+{
+ "attention": {
+  "overdue": [
+   {
+    "id": 1,
+    "number": "87400537",
+    "jobs": [
+     {
+      "id": 4,
+      "title": "Charity Gala"
+     }
+    ],
+    "billToName": "Acme Events Ltd",
+    "issueDate": "2026-11-18",
+    "dueDate": "2026-12-18",
+    "total": 30000,
+    "paidAt": null,
+    "paidAmount": 0,
+    "state": "overdue",
+    "imported": false,
+    "style": "harbour"
+   }
+  ],
+  "deliver": [],
+  "invoice": [
+   {
+    "id": 1,
+    "title": "Winter Ball",
+    "client": "Acme Events Ltd",
+    "billingAddressId": null,
+    "billingLabel": null,
+    "location": "Town Hall, Exampleton",
+    "startsAt": "2026-12-31T18:00",
+    "endsAt": "2026-12-31T23:00",
+    "status": "confirmed",
+    "delivered": false,
+    "notes": "Two photographers. Bring the wide lens.",
+    "total": 30000,
+    "invoices": [
+     {
+      "id": 3,
+      "number": "17711154",
+      "total": 30000,
+      "paidAt": null,
+      "paidAmount": 0,
+      "dueDate": null,
+      "state": "draft",
+      "imported": false,
+      "share": 30000,
+      "sharedWith": []
+     }
+    ],
+    "albums": [],
+    "payment": "draft",
+    "upcoming": true
+   },
+   {
+    "id": 6,
+    "title": "Spring Concert",
+    "client": "City Choir",
+    "billingAddressId": null,
+    "billingLabel": null,
+    "location": "St Mark’s",
+    "startsAt": "2027-02-26",
+    "endsAt": null,
+    "status": "confirmed",
+    "delivered": false,
+    "notes": "",
+    "total": 0,
+    "invoices": [],
+    "albums": [],
+    "payment": "not-invoiced",
+    "upcoming": true
+   }
+  ],
+  "unopened": []
+ },
+ "comingUp": [
+  {
+   "id": 11,
+   "title": "Harvest Supper 1769",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "",
+   "startsAt": "2026-12-28",
+   "endsAt": null,
+   "status": "confirmed",
+   "delivered": false,
+   "notes": "",
+   "total": 6000,
+   "invoices": [
+    {
+     "id": 8,
+     "number": "70501554",
+     "total": 6000,
+     "paidAt": "2026-12-28",
+     "paidAmount": 6000,
+     "dueDate": null,
+     "state": "paid",
+     "imported": false,
+     "share": 6000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "paid",
+   "upcoming": true
+  },
+  {
+   "id": 1,
+   "title": "Winter Ball",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Town Hall, Exampleton",
+   "startsAt": "2026-12-31T18:00",
+   "endsAt": "2026-12-31T23:00",
+   "status": "confirmed",
+   "delivered": false,
+   "notes": "Two photographers. Bring the wide lens.",
+   "total": 30000,
+   "invoices": [
+    {
+     "id": 3,
+     "number": "17711154",
+     "total": 30000,
+     "paidAt": null,
+     "paidAmount": 0,
+     "dueDate": null,
+     "state": "draft",
+     "imported": false,
+     "share": 30000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "draft",
+   "upcoming": true
+  },
+  {
+   "id": 2,
+   "title": "Product Shoot",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Studio 2",
+   "startsAt": "2026-12-31T19:00",
+   "endsAt": "2026-12-31T21:00",
+   "status": "tentative",
+   "delivered": false,
+   "notes": "",
+   "total": 0,
+   "invoices": [],
+   "albums": [],
+   "payment": "not-invoiced",
+   "upcoming": true
+  }
+ ],
+ "aheadDays": 14,
+ "nextAfter": null,
+ "money": {
+  "outstanding": 76000,
+  "unpaidCount": 2,
+  "overdue": 30000,
+  "overdueCount": 1,
+  "paidThisMonth": 6000,
+  "paidThisMonthCount": 1,
+  "paidThisTaxYear": 87000,
+  "paidThisTaxYearCount": 5,
+  "taxYear": "2026–27"
+ },
+ "activity": {
+  "week": {
+   "views": 40,
+   "photoDownloads": 0,
+   "albumDownloads": 0
+  },
+  "previousWeek": {
+   "views": 0,
+   "photoDownloads": 0,
+   "albumDownloads": 0
+  },
+  "top": [
+   {
+    "id": 1,
+    "title": "Coastal Light",
+    "slug": "coastal-light",
+    "views": 14,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   },
+   {
+    "id": 3,
+    "title": "Charity Gala 2026",
+    "slug": "charity-gala-2026",
+    "views": 13,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   },
+   {
+    "id": 4,
+    "title": "Studio Portraits",
+    "slug": "studio-portraits",
+    "views": 13,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   }
+  ],
+  "recent": [
+   {
+    "id": 9,
+    "slug": "test-album-6336",
+    "title": "Test Album 6336",
+    "count": 2,
+    "date": null,
+    "locked": false,
+    "cover": {
+     "key": "pQ4jKkx7IhaASGKk",
+     "v": 1,
+     "w": 1600,
+     "h": 1067
+    },
+    "isPublic": true,
+    "showOnHome": false,
+    "isFeatured": false,
+    "expired": false,
+    "expiresAt": null,
+    "createdAt": "2026-12-28T22:46:45.903Z",
+    "views": 0,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   },
+   {
+    "id": 8,
+    "slug": "test-album-1067",
+    "title": "Test Album 1067",
+    "count": 1,
+    "date": null,
+    "locked": false,
+    "cover": {
+     "key": "VUT9d2S5ItcXyQFT",
+     "v": 1,
+     "w": 4288,
+     "h": 2848
+    },
+    "isPublic": true,
+    "showOnHome": false,
+    "isFeatured": false,
+    "expired": false,
+    "expiresAt": null,
+    "createdAt": "2026-12-28T22:44:22.517Z",
+    "views": 0,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   },
+   {
+    "id": 7,
+    "slug": "test-album-6087",
+    "title": "Test Album 6087",
+    "count": 0,
+    "date": null,
+    "locked": false,
+    "cover": null,
+    "isPublic": true,
+    "showOnHome": false,
+    "isFeatured": false,
+    "expired": false,
+    "expiresAt": null,
+    "createdAt": "2026-12-28T22:39:10.042Z",
+    "views": 0,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   },
+   {
+    "id": 6,
+    "slug": "test-album-4502",
+    "title": "Test Album 4502",
+    "count": 0,
+    "date": null,
+    "locked": false,
+    "cover": null,
+    "isPublic": true,
+    "showOnHome": false,
+    "isFeatured": false,
+    "expired": false,
+    "expiresAt": null,
+    "createdAt": "2026-12-28T22:33:45.828Z",
+    "views": 0,
+    "photoDownloads": 0,
+    "albumDownloads": 0
+   }
+  ],
+  "totals": {
+   "albums": 9,
+   "photos": 75,
+   "bytes": 5334451,
+   "views": 40,
+   "photoDownloads": 0,
+   "albumDownloads": 0
+  }
+ }
+}

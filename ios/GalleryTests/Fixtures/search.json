@@ -1,0 +1,233 @@
+[
+ {
+  "kind": "gallery",
+  "title": "Test Album 6336",
+  "detail": "/test-album-6336 · 2 photos",
+  "href": "/admin/albums/9",
+  "keywords": "test-album-6336"
+ },
+ {
+  "kind": "gallery",
+  "title": "Test Album 1067",
+  "detail": "/test-album-1067 · 1 photo",
+  "href": "/admin/albums/8",
+  "keywords": "test-album-1067"
+ },
+ {
+  "kind": "gallery",
+  "title": "Test Album 6087",
+  "detail": "/test-album-6087 · 0 photos",
+  "href": "/admin/albums/7",
+  "keywords": "test-album-6087"
+ },
+ {
+  "kind": "gallery",
+  "title": "Test Album 4502",
+  "detail": "/test-album-4502 · 0 photos",
+  "href": "/admin/albums/6",
+  "keywords": "test-album-4502"
+ },
+ {
+  "kind": "gallery",
+  "title": "Work In Progress",
+  "detail": "/work-in-progress · 5 photos",
+  "href": "/admin/albums/5",
+  "keywords": "work-in-progress"
+ },
+ {
+  "kind": "gallery",
+  "title": "Studio Portraits",
+  "detail": "/studio-portraits · 9 photos",
+  "href": "/admin/albums/4",
+  "keywords": "studio-portraits"
+ },
+ {
+  "kind": "gallery",
+  "title": "Charity Gala 2026",
+  "detail": "/charity-gala-2026 · 18 photos",
+  "href": "/admin/albums/3",
+  "keywords": "charity-gala-2026"
+ },
+ {
+  "kind": "gallery",
+  "title": "Harbour Wedding",
+  "detail": "/harbour-wedding · 14 photos",
+  "href": "/admin/albums/2",
+  "keywords": "harbour-wedding"
+ },
+ {
+  "kind": "gallery",
+  "title": "Coastal Light",
+  "detail": "/coastal-light · 26 photos",
+  "href": "/admin/albums/1",
+  "keywords": "coastal-light"
+ },
+ {
+  "kind": "job",
+  "title": "Harvest Supper 1769",
+  "detail": "Mon, 28 Dec 2026 · Northwind",
+  "href": "/admin/jobs/11",
+  "keywords": "  70501554"
+ },
+ {
+  "kind": "job",
+  "title": "Winter Ball",
+  "detail": "Thu, 31 Dec 2026 · Acme Events Ltd",
+  "href": "/admin/jobs/1",
+  "keywords": "Town Hall, Exampleton  17711154"
+ },
+ {
+  "kind": "job",
+  "title": "Product Shoot",
+  "detail": "Thu, 31 Dec 2026 · Northwind",
+  "href": "/admin/jobs/2",
+  "keywords": "Studio 2 "
+ },
+ {
+  "kind": "job",
+  "title": "Spring Concert",
+  "detail": "Fri, 26 Feb 2027 · City Choir",
+  "href": "/admin/jobs/6",
+  "keywords": "St Mark’s "
+ },
+ {
+  "kind": "job",
+  "title": "Undated Family Shoot",
+  "detail": "Date TBC · The Taylors",
+  "href": "/admin/jobs/7",
+  "keywords": " "
+ },
+ {
+  "kind": "job",
+  "title": "Cancelled Fair",
+  "detail": "Fri, 18 Dec 2026 · City Choir · Cancelled",
+  "href": "/admin/jobs/8",
+  "keywords": "Market Square "
+ },
+ {
+  "kind": "job",
+  "title": "Harbour Wedding",
+  "detail": "Tue, 8 Dec 2026 · Sam and Alex",
+  "href": "/admin/jobs/3",
+  "keywords": "Harbour House  84495948"
+ },
+ {
+  "kind": "job",
+  "title": "Charity Gala",
+  "detail": "Fri, 13 Nov 2026 · Acme Events Ltd",
+  "href": "/admin/jobs/4",
+  "keywords": "Grand Hotel  87400537"
+ },
+ {
+  "kind": "job",
+  "title": "Headshots",
+  "detail": "Mon, 19 Oct 2026 · Northwind",
+  "href": "/admin/jobs/5",
+  "keywords": "Northwind Offices  44597656 EXT-1"
+ },
+ {
+  "kind": "job",
+  "title": "Team Day",
+  "detail": "Thu, 11 Jun 2026 · Acme Events Ltd",
+  "href": "/admin/jobs/9",
+  "keywords": "Riverside  43130034"
+ },
+ {
+  "kind": "job",
+  "title": "Book Launch",
+  "detail": "Tue, 3 Mar 2026 · Northwind",
+  "href": "/admin/jobs/10",
+  "keywords": "Library  78193642"
+ },
+ {
+  "kind": "invoice",
+  "title": "17711154 — Acme Events Ltd",
+  "detail": "Draft · £300.00",
+  "href": "/admin/invoices/3",
+  "keywords": "Winter Ball"
+ },
+ {
+  "kind": "invoice",
+  "title": "70501554 — Northwind",
+  "detail": "Paid · £60.00 · 28 Dec 2026",
+  "href": "/admin/invoices/8",
+  "keywords": "Harvest Supper 1769"
+ },
+ {
+  "kind": "invoice",
+  "title": "84495948 — Sam and Alex",
+  "detail": "Part paid · £660.00 · 23 Dec 2026",
+  "href": "/admin/invoices/6",
+  "keywords": "Harbour Wedding"
+ },
+ {
+  "kind": "invoice",
+  "title": "87400537 — Acme Events Ltd",
+  "detail": "Overdue · £300.00 · 18 Nov 2026",
+  "href": "/admin/invoices/1",
+  "keywords": "Charity Gala"
+ },
+ {
+  "kind": "invoice",
+  "title": "EXT-1 — Northwind",
+  "detail": "Paid · £150.00 · 29 Oct 2026",
+  "href": "/admin/invoices/7",
+  "keywords": "Headshots"
+ },
+ {
+  "kind": "invoice",
+  "title": "44597656 — Northwind",
+  "detail": "Paid · £180.00 · 24 Oct 2026",
+  "href": "/admin/invoices/2",
+  "keywords": "Headshots"
+ },
+ {
+  "kind": "invoice",
+  "title": "43130034 — Acme Events Ltd",
+  "detail": "Paid · £360.00 · 21 Jun 2026",
+  "href": "/admin/invoices/4",
+  "keywords": "Team Day"
+ },
+ {
+  "kind": "invoice",
+  "title": "78193642 — Northwind",
+  "detail": "Paid · £120.00 · 13 Mar 2026",
+  "href": "/admin/invoices/5",
+  "keywords": "Book Launch"
+ },
+ {
+  "kind": "client",
+  "title": "Acme Events Ltd",
+  "detail": "3 jobs",
+  "href": "/admin/jobs?show=all&q=Acme%20Events%20Ltd",
+  "keywords": ""
+ },
+ {
+  "kind": "client",
+  "title": "City Choir",
+  "detail": "2 jobs",
+  "href": "/admin/jobs?show=all&q=City%20Choir",
+  "keywords": ""
+ },
+ {
+  "kind": "client",
+  "title": "Northwind",
+  "detail": "4 jobs",
+  "href": "/admin/jobs?show=all&q=Northwind",
+  "keywords": ""
+ },
+ {
+  "kind": "client",
+  "title": "Sam and Alex",
+  "detail": "1 job",
+  "href": "/admin/jobs?show=all&q=Sam%20and%20Alex",
+  "keywords": ""
+ },
+ {
+  "kind": "client",
+  "title": "The Taylors",
+  "detail": "1 job",
+  "href": "/admin/jobs?show=all&q=The%20Taylors",
+  "keywords": ""
+ }
+]

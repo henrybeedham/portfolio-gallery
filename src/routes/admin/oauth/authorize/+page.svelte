@@ -34,16 +34,28 @@
 			<h1>Can’t connect</h1>
 			<Alert.Root role="alert" variant="destructive" class="mt-6">{problem}</Alert.Root>
 		{:else}
-			<h1>Connect {data.app}?</h1>
-			<p class="muted mt-[0.85rem] text-[0.92rem]">
-				{data.app} wants to use this site through MCP. Once connected, it can read and change your galleries,
-				sections, jobs, invoices and enquiries, and see your analytics, as you can here. It can’t delete
-				anything.
-			</p>
-			<p class="muted mt-[0.85rem] text-[0.85rem]">
-				It will return to <strong>{data.returnsTo}</strong>. You can disconnect it at any time under
-				Apps → MCP.
-			</p>
+			{#if data.kind === 'app'}
+				<h1>Sign in to the app?</h1>
+				<p class="muted mt-[0.85rem] text-[0.92rem]">
+					The Gallery app on this {data.device} will have full access to the site, as you do here: it
+					can change and delete anything, including photos, backups and settings.
+				</p>
+				<p class="muted mt-[0.85rem] text-[0.85rem]">
+					Only continue if you started this from the app. You can sign it out at any time under Apps
+					→ iPhone App.
+				</p>
+			{:else}
+				<h1>Connect {data.app}?</h1>
+				<p class="muted mt-[0.85rem] text-[0.92rem]">
+					{data.app} wants to use this site through MCP. Once connected, it can read and change your galleries,
+					sections, jobs, invoices and enquiries, and see your analytics, as you can here. It can’t delete
+					anything.
+				</p>
+				<p class="muted mt-[0.85rem] text-[0.85rem]">
+					It will return to <strong>{data.returnsTo}</strong>. You can disconnect it at any time
+					under Apps → MCP.
+				</p>
+			{/if}
 			<form
 				class="mt-8 flex justify-end gap-3"
 				method="POST"

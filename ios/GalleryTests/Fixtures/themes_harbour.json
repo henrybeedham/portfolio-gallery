@@ -1,0 +1,73 @@
+{
+ "id": "harbour",
+ "draft": {
+  "name": "Harbour",
+  "description": "Cool sea-mist blue with navy type and teal accents.",
+  "light": {
+   "seeds": {
+    "bg": "#e9eff4",
+    "text": "#14243a",
+    "accent": "#0f6e78"
+   },
+   "colors": {
+    "surface": "#dde6ed",
+    "surface-strong": "#cfdbe5",
+    "text-muted": "#3a4d63",
+    "text-subtle": "#5b6d81",
+    "border": "#ccd8e2",
+    "border-strong": "#93a6b8",
+    "overlay": "rgba(233, 239, 244, 0.84)",
+    "danger": "#a8342f",
+    "danger-soft": "rgba(168, 52, 47, 0.1)",
+    "success": "#226b4a",
+    "success-soft": "rgba(34, 107, 74, 0.1)",
+    "warning": "#7f5a0a",
+    "warning-soft": "rgba(127, 90, 10, 0.1)",
+    "accent": "#164a73",
+    "accent-text": "#f3f6f9",
+    "placeholder": "#d6e0e8"
+   }
+  },
+  "dark": null,
+  "invoice": {}
+ },
+ "builtIn": true,
+ "photos": [
+  {
+   "key": "5TsQCjdD0HHzejEN",
+   "v": 1,
+   "w": 1600,
+   "h": 2100
+  },
+  {
+   "key": "pQ4jKkx7IhaASGKk",
+   "v": 1,
+   "w": 1600,
+   "h": 1067
+  },
+  {
+   "key": "VUT9d2S5ItcXyQFT",
+   "v": 1,
+   "w": 4288,
+   "h": 2848
+  },
+  {
+   "key": "8do7Bq6BiLgDh5rO",
+   "v": 1,
+   "w": 1200,
+   "h": 1800
+  },
+  {
+   "key": "7HNixkFvhmaLvuoz",
+   "v": 1,
+   "w": 1800,
+   "h": 1200
+  },
+  {
+   "key": "nSSd8KV6swCzgL7z",
+   "v": 1,
+   "w": 1800,
+   "h": 1200
+  }
+ ]
+}

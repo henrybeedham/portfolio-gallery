@@ -16,5 +16,10 @@ import
 /test-results
 /playwright-report
 
+# The iPhone app: Xcode writes these, and its fixtures are saved answers
+/ios/Gallery.xcodeproj
+/ios/Gallery/Assets.xcassets
+/ios/GalleryTests/Fixtures
+
 # Not Prettier-formatted (see AGENTS.md)
 DESIGN.md

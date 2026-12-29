@@ -1,0 +1,1151 @@
+{
+ "tokens": [],
+ "widget": {
+  "site": {
+   "title": "Sample Studio",
+   "url": "https://photos.example.com/admin"
+  },
+  "generatedAt": "2026-12-28T22:52:22.617Z",
+  "theme": "harbour",
+  "scheme": "light",
+  "siteScheme": "system",
+  "themes": {
+   "paper-light": {
+    "name": "Paper",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#f6f1e8",
+      1
+     ],
+     "surface": [
+      "#efe8dc",
+      1
+     ],
+     "text": [
+      "#26231f",
+      1
+     ],
+     "muted": [
+      "#6d655a",
+      1
+     ],
+     "subtle": [
+      "#9b9284",
+      1
+     ],
+     "border": [
+      "#ddd4c5",
+      1
+     ],
+     "highlight": [
+      "#26231f",
+      1
+     ],
+     "danger": [
+      "#9d3b2b",
+      1
+     ],
+     "warning": [
+      "#8f6a1d",
+      1
+     ],
+     "success": [
+      "#3e6a4a",
+      1
+     ]
+    }
+   },
+   "paper-dark": {
+    "name": "Paper",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#141311",
+      1
+     ],
+     "surface": [
+      "#22201c",
+      1
+     ],
+     "text": [
+      "#ece5d9",
+      1
+     ],
+     "muted": [
+      "#a99f90",
+      1
+     ],
+     "subtle": [
+      "#7a7266",
+      1
+     ],
+     "border": [
+      "#33302a",
+      1
+     ],
+     "highlight": [
+      "#ece5d9",
+      1
+     ],
+     "danger": [
+      "#e08470",
+      1
+     ],
+     "warning": [
+      "#e0b860",
+      1
+     ],
+     "success": [
+      "#8cc29b",
+      1
+     ]
+    }
+   },
+   "paper": {
+    "name": "Paper",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#f6f1e8",
+      1
+     ],
+     "surface": [
+      "#efe8dc",
+      1
+     ],
+     "text": [
+      "#26231f",
+      1
+     ],
+     "muted": [
+      "#6d655a",
+      1
+     ],
+     "subtle": [
+      "#9b9284",
+      1
+     ],
+     "border": [
+      "#ddd4c5",
+      1
+     ],
+     "highlight": [
+      "#26231f",
+      1
+     ],
+     "danger": [
+      "#9d3b2b",
+      1
+     ],
+     "warning": [
+      "#8f6a1d",
+      1
+     ],
+     "success": [
+      "#3e6a4a",
+      1
+     ]
+    }
+   },
+   "green-light": {
+    "name": "Green",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#dbe8d5",
+      1
+     ],
+     "surface": [
+      "#cfe0c8",
+      1
+     ],
+     "text": [
+      "#122a1c",
+      1
+     ],
+     "muted": [
+      "#2c4d38",
+      1
+     ],
+     "subtle": [
+      "#4c6b56",
+      1
+     ],
+     "border": [
+      "#bdd2b5",
+      1
+     ],
+     "highlight": [
+      "#8f6c18",
+      1
+     ],
+     "danger": [
+      "#9c3b26",
+      1
+     ],
+     "warning": [
+      "#7a5a0c",
+      1
+     ],
+     "success": [
+      "#1f6b37",
+      1
+     ]
+    }
+   },
+   "green-dark": {
+    "name": "Green",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#14261c",
+      1
+     ],
+     "surface": [
+      "#1c3226",
+      1
+     ],
+     "text": [
+      "#efe8d6",
+      1
+     ],
+     "muted": [
+      "#b3b29b",
+      1
+     ],
+     "subtle": [
+      "#828b76",
+      1
+     ],
+     "border": [
+      "#2a4334",
+      1
+     ],
+     "highlight": [
+      "#e2c068",
+      1
+     ],
+     "danger": [
+      "#e39a83",
+      1
+     ],
+     "warning": [
+      "#e2c178",
+      1
+     ],
+     "success": [
+      "#a8d0a6",
+      1
+     ]
+    }
+   },
+   "green": {
+    "name": "Green",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#dbe8d5",
+      1
+     ],
+     "surface": [
+      "#cfe0c8",
+      1
+     ],
+     "text": [
+      "#122a1c",
+      1
+     ],
+     "muted": [
+      "#2c4d38",
+      1
+     ],
+     "subtle": [
+      "#4c6b56",
+      1
+     ],
+     "border": [
+      "#bdd2b5",
+      1
+     ],
+     "highlight": [
+      "#8f6c18",
+      1
+     ],
+     "danger": [
+      "#9c3b26",
+      1
+     ],
+     "warning": [
+      "#7a5a0c",
+      1
+     ],
+     "success": [
+      "#1f6b37",
+      1
+     ]
+    }
+   },
+   "linen-light": {
+    "name": "Linen",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#f6f1e9",
+      1
+     ],
+     "surface": [
+      "#efe8dc",
+      1
+     ],
+     "text": [
+      "#2b211a",
+      1
+     ],
+     "muted": [
+      "#5a4b3f",
+      1
+     ],
+     "subtle": [
+      "#7a6b5d",
+      1
+     ],
+     "border": [
+      "#e0d6c6",
+      1
+     ],
+     "highlight": [
+      "#b4532f",
+      1
+     ],
+     "danger": [
+      "#a83a2c",
+      1
+     ],
+     "warning": [
+      "#865c0d",
+      1
+     ],
+     "success": [
+      "#3d6b3a",
+      1
+     ]
+    }
+   },
+   "linen-dark": {
+    "name": "Linen",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#1a150e",
+      1
+     ],
+     "surface": [
+      "#251f17",
+      1
+     ],
+     "text": [
+      "#ebe7e1",
+      1
+     ],
+     "muted": [
+      "#a09a92",
+      1
+     ],
+     "subtle": [
+      "#767169",
+      1
+     ],
+     "border": [
+      "#342d23",
+      1
+     ],
+     "highlight": [
+      "#f9916c",
+      1
+     ],
+     "danger": [
+      "#f69c8d",
+      1
+     ],
+     "warning": [
+      "#dcaf61",
+      1
+     ],
+     "success": [
+      "#8ec899",
+      1
+     ]
+    }
+   },
+   "linen": {
+    "name": "Linen",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#f6f1e9",
+      1
+     ],
+     "surface": [
+      "#efe8dc",
+      1
+     ],
+     "text": [
+      "#2b211a",
+      1
+     ],
+     "muted": [
+      "#5a4b3f",
+      1
+     ],
+     "subtle": [
+      "#7a6b5d",
+      1
+     ],
+     "border": [
+      "#e0d6c6",
+      1
+     ],
+     "highlight": [
+      "#b4532f",
+      1
+     ],
+     "danger": [
+      "#a83a2c",
+      1
+     ],
+     "warning": [
+      "#865c0d",
+      1
+     ],
+     "success": [
+      "#3d6b3a",
+      1
+     ]
+    }
+   },
+   "harbour-light": {
+    "name": "Harbour",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#e9eff4",
+      1
+     ],
+     "surface": [
+      "#dde6ed",
+      1
+     ],
+     "text": [
+      "#14243a",
+      1
+     ],
+     "muted": [
+      "#3a4d63",
+      1
+     ],
+     "subtle": [
+      "#5b6d81",
+      1
+     ],
+     "border": [
+      "#ccd8e2",
+      1
+     ],
+     "highlight": [
+      "#0f6e78",
+      1
+     ],
+     "danger": [
+      "#a8342f",
+      1
+     ],
+     "warning": [
+      "#7f5a0a",
+      1
+     ],
+     "success": [
+      "#226b4a",
+      1
+     ]
+    }
+   },
+   "harbour-dark": {
+    "name": "Harbour",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#11171b",
+      1
+     ],
+     "surface": [
+      "#1a2126",
+      1
+     ],
+     "text": [
+      "#e4e8ec",
+      1
+     ],
+     "muted": [
+      "#959ca1",
+      1
+     ],
+     "subtle": [
+      "#6c7377",
+      1
+     ],
+     "border": [
+      "#273036",
+      1
+     ],
+     "highlight": [
+      "#6fc0cb",
+      1
+     ],
+     "danger": [
+      "#f69c8d",
+      1
+     ],
+     "warning": [
+      "#dcaf61",
+      1
+     ],
+     "success": [
+      "#8ec899",
+      1
+     ]
+    }
+   },
+   "harbour": {
+    "name": "Harbour",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#e9eff4",
+      1
+     ],
+     "surface": [
+      "#dde6ed",
+      1
+     ],
+     "text": [
+      "#14243a",
+      1
+     ],
+     "muted": [
+      "#3a4d63",
+      1
+     ],
+     "subtle": [
+      "#5b6d81",
+      1
+     ],
+     "border": [
+      "#ccd8e2",
+      1
+     ],
+     "highlight": [
+      "#0f6e78",
+      1
+     ],
+     "danger": [
+      "#a8342f",
+      1
+     ],
+     "warning": [
+      "#7f5a0a",
+      1
+     ],
+     "success": [
+      "#226b4a",
+      1
+     ]
+    }
+   },
+   "midnight-ink-light": {
+    "name": "Midnight Ink",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#e9f0ff",
+      1
+     ],
+     "surface": [
+      "#dfe7f7",
+      1
+     ],
+     "text": [
+      "#1a2540",
+      1
+     ],
+     "muted": [
+      "#56627b",
+      1
+     ],
+     "subtle": [
+      "#7d889f",
+      1
+     ],
+     "border": [
+      "#ccd5e7",
+      1
+     ],
+     "highlight": [
+      "#9d4522",
+      1
+     ],
+     "danger": [
+      "#a04034",
+      1
+     ],
+     "warning": [
+      "#815c0a",
+      1
+     ],
+     "success": [
+      "#337344",
+      1
+     ]
+    }
+   },
+   "midnight-ink-dark": {
+    "name": "Midnight Ink",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#0f1729",
+      1
+     ],
+     "surface": [
+      "#18233b",
+      1
+     ],
+     "text": [
+      "#eef1f8",
+      1
+     ],
+     "muted": [
+      "#a9b3c9",
+      1
+     ],
+     "subtle": [
+      "#7d89a3",
+      1
+     ],
+     "border": [
+      "#243150",
+      1
+     ],
+     "highlight": [
+      "#ff9e7a",
+      1
+     ],
+     "danger": [
+      "#ff8e8e",
+      1
+     ],
+     "warning": [
+      "#f5c86b",
+      1
+     ],
+     "success": [
+      "#7fd6a8",
+      1
+     ]
+    }
+   },
+   "midnight-ink": {
+    "name": "Midnight Ink",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#e9f0ff",
+      1
+     ],
+     "surface": [
+      "#dfe7f7",
+      1
+     ],
+     "text": [
+      "#1a2540",
+      1
+     ],
+     "muted": [
+      "#56627b",
+      1
+     ],
+     "subtle": [
+      "#7d889f",
+      1
+     ],
+     "border": [
+      "#ccd5e7",
+      1
+     ],
+     "highlight": [
+      "#9d4522",
+      1
+     ],
+     "danger": [
+      "#a04034",
+      1
+     ],
+     "warning": [
+      "#815c0a",
+      1
+     ],
+     "success": [
+      "#337344",
+      1
+     ]
+    }
+   },
+   "aubergine-light": {
+    "name": "Aubergine",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#f7ebff",
+      1
+     ],
+     "surface": [
+      "#eee1f7",
+      1
+     ],
+     "text": [
+      "#301d3b",
+      1
+     ],
+     "muted": [
+      "#6c5a77",
+      1
+     ],
+     "subtle": [
+      "#91819c",
+      1
+     ],
+     "border": [
+      "#decfe7",
+      1
+     ],
+     "highlight": [
+      "#915026",
+      1
+     ],
+     "danger": [
+      "#a04034",
+      1
+     ],
+     "warning": [
+      "#815c0a",
+      1
+     ],
+     "success": [
+      "#337344",
+      1
+     ]
+    }
+   },
+   "aubergine-dark": {
+    "name": "Aubergine",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#22142a",
+      1
+     ],
+     "surface": [
+      "#2f1d38",
+      1
+     ],
+     "text": [
+      "#f6ecf3",
+      1
+     ],
+     "muted": [
+      "#c8b2c4",
+      1
+     ],
+     "subtle": [
+      "#9a8399",
+      1
+     ],
+     "border": [
+      "#3f2a4a",
+      1
+     ],
+     "highlight": [
+      "#ffb58a",
+      1
+     ],
+     "danger": [
+      "#ff8f9c",
+      1
+     ],
+     "warning": [
+      "#f2c879",
+      1
+     ],
+     "success": [
+      "#9fd8b0",
+      1
+     ]
+    }
+   },
+   "aubergine": {
+    "name": "Aubergine",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#f7ebff",
+      1
+     ],
+     "surface": [
+      "#eee1f7",
+      1
+     ],
+     "text": [
+      "#301d3b",
+      1
+     ],
+     "muted": [
+      "#6c5a77",
+      1
+     ],
+     "subtle": [
+      "#91819c",
+      1
+     ],
+     "border": [
+      "#decfe7",
+      1
+     ],
+     "highlight": [
+      "#915026",
+      1
+     ],
+     "danger": [
+      "#a04034",
+      1
+     ],
+     "warning": [
+      "#815c0a",
+      1
+     ],
+     "success": [
+      "#337344",
+      1
+     ]
+    }
+   },
+   "light": {
+    "name": "Harbour",
+    "scheme": "light",
+    "colors": {
+     "bg": [
+      "#e9eff4",
+      1
+     ],
+     "surface": [
+      "#dde6ed",
+      1
+     ],
+     "text": [
+      "#14243a",
+      1
+     ],
+     "muted": [
+      "#3a4d63",
+      1
+     ],
+     "subtle": [
+      "#5b6d81",
+      1
+     ],
+     "border": [
+      "#ccd8e2",
+      1
+     ],
+     "highlight": [
+      "#0f6e78",
+      1
+     ],
+     "danger": [
+      "#a8342f",
+      1
+     ],
+     "warning": [
+      "#7f5a0a",
+      1
+     ],
+     "success": [
+      "#226b4a",
+      1
+     ]
+    }
+   },
+   "dark": {
+    "name": "Harbour",
+    "scheme": "dark",
+    "colors": {
+     "bg": [
+      "#11171b",
+      1
+     ],
+     "surface": [
+      "#1a2126",
+      1
+     ],
+     "text": [
+      "#e4e8ec",
+      1
+     ],
+     "muted": [
+      "#959ca1",
+      1
+     ],
+     "subtle": [
+      "#6c7377",
+      1
+     ],
+     "border": [
+      "#273036",
+      1
+     ],
+     "highlight": [
+      "#6fc0cb",
+      1
+     ],
+     "danger": [
+      "#f69c8d",
+      1
+     ],
+     "warning": [
+      "#dcaf61",
+      1
+     ],
+     "success": [
+      "#8ec899",
+      1
+     ]
+    }
+   }
+  },
+  "themeChoices": [
+   {
+    "id": "paper",
+    "name": "Paper"
+   },
+   {
+    "id": "green",
+    "name": "Green"
+   },
+   {
+    "id": "linen",
+    "name": "Linen"
+   },
+   {
+    "id": "harbour",
+    "name": "Harbour"
+   },
+   {
+    "id": "midnight-ink",
+    "name": "Midnight Ink"
+   },
+   {
+    "id": "aubergine",
+    "name": "Aubergine"
+   }
+  ],
+  "jobs": [
+   {
+    "title": "Harvest Supper 1769",
+    "client": "Northwind",
+    "location": "",
+    "day": "Mon 28 Dec",
+    "weekday": "Mon",
+    "date": "28",
+    "time": "",
+    "daysUntil": 0,
+    "when": "Today",
+    "tentative": false,
+    "url": "https://photos.example.com/admin/jobs/11"
+   },
+   {
+    "title": "Winter Ball",
+    "client": "Acme Events Ltd",
+    "location": "Town Hall, Exampleton",
+    "day": "Thu 31 Dec",
+    "weekday": "Thu",
+    "date": "31",
+    "time": "18:00–23:00",
+    "daysUntil": 3,
+    "when": "In 3 days",
+    "tentative": false,
+    "url": "https://photos.example.com/admin/jobs/1"
+   },
+   {
+    "title": "Product Shoot",
+    "client": "Northwind",
+    "location": "Studio 2",
+    "day": "Thu 31 Dec",
+    "weekday": "Thu",
+    "date": "31",
+    "time": "19:00–21:00",
+    "daysUntil": 3,
+    "when": "In 3 days",
+    "tentative": true,
+    "url": "https://photos.example.com/admin/jobs/2"
+   },
+   {
+    "title": "Spring Concert",
+    "client": "City Choir",
+    "location": "St Mark’s",
+    "day": "Fri 26 Feb",
+    "weekday": "Fri",
+    "date": "26",
+    "time": "",
+    "daysUntil": 60,
+    "when": "In 60 days",
+    "tentative": false,
+    "url": "https://photos.example.com/admin/jobs/6"
+   }
+  ],
+  "money": {
+   "outstanding": "£760.00",
+   "unpaidCount": 2,
+   "overdue": "£300.00",
+   "overdueCount": 1,
+   "paidThisMonth": "£60.00",
+   "paidThisMonthCount": 1,
+   "paidThisTaxYear": "£870.00",
+   "taxYear": "2026–27",
+   "url": "https://photos.example.com/admin/invoices"
+  },
+  "activity": {
+   "views": 40,
+   "downloads": 0,
+   "previousViews": 0,
+   "previousDownloads": 0,
+   "daily": [
+    {
+     "day": "2026-12-15",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-16",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-17",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-18",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-19",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-20",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-21",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-22",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-23",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-24",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-25",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-26",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-27",
+     "views": 0,
+     "downloads": 0
+    },
+    {
+     "day": "2026-12-28",
+     "views": 40,
+     "downloads": 0
+    }
+   ],
+   "top": [
+    {
+     "title": "Coastal Light",
+     "views": 14,
+     "downloads": 0
+    },
+    {
+     "title": "Charity Gala 2026",
+     "views": 13,
+     "downloads": 0
+    },
+    {
+     "title": "Studio Portraits",
+     "views": 13,
+     "downloads": 0
+    }
+   ],
+   "url": "https://photos.example.com/admin/analytics"
+  },
+  "todo": {
+   "count": 3,
+   "tasks": [
+    {
+     "label": "Acme Events Ltd",
+     "detail": "£300.00 overdue",
+     "kind": "overdue",
+     "url": "https://photos.example.com/admin/invoices/1"
+    },
+    {
+     "label": "Winter Ball",
+     "detail": "Draft invoice to send",
+     "kind": "invoice",
+     "url": "https://photos.example.com/admin/jobs/1"
+    },
+    {
+     "label": "Spring Concert",
+     "detail": "To invoice",
+     "kind": "invoice",
+     "url": "https://photos.example.com/admin/jobs/6"
+    }
+   ],
+   "url": "https://photos.example.com/admin"
+  },
+  "features": {
+   "jobs": true,
+   "invoices": true
+  }
+ },
+ "script": "// Home Screen and Lock Screen widgets for Sample Studio, for the Scriptable app.\n// Set up under Admin → Widgets, where this script was copied from.\n//\n// Widget parameter: what to show, then optionally a theme.\n//   overview · jobs · money · activity · todo        e.g. “jobs” or “money green” or “todo auto”\n// A theme is any theme id from the site (paper, green…), which follows the phone’s light or dark\n// appearance, or one side of it (“green-dark”). “auto” is the site’s theme following the phone.\n// Without one, the widget looks like the site.\n\nconst SITE = \"https://photos.example.com\";\n// Filled in when the script is copied straight after making a token. Otherwise the script asks for\n// one the first time it runs in Scriptable, and keeps it in the Keychain.\nconst TOKEN = \"\";\n\nconst KINDS = ['overview', 'jobs', 'money', 'activity', 'todo'];\nconst KEYCHAIN = `gallery-widget-token ${SITE}`;\nconst CACHE = 'gallery-widget-cache.json';\nconst SERIF = 'Georgia';\n\n// ------------------------------------------------------------------ data\n\nfunction storedToken() {\n\tif (TOKEN.startsWith('gal_')) {\n\t\tKeychain.set(KEYCHAIN, TOKEN);\n\t\treturn TOKEN;\n\t}\n\treturn Keychain.contains(KEYCHAIN) ? Keychain.get(KEYCHAIN) : null;\n}\n\nasync function askForToken(message) {\n\tconst alert = new Alert();\n\talert.title = 'Widget token';\n\talert.message =\n\t\tmessage ?? 'Paste the token from Admin → Widgets. It only lets widgets read a summary.';\n\talert.addSecureTextField('gal_…', '');\n\talert.addAction('Save');\n\talert.addCancelAction('Cancel');\n\tif ((await alert.presentAlert()) === -1) return null;\n\tconst value = alert.textFieldValue(0).trim();\n\tif (!value.startsWith('gal_')) return null;\n\tKeychain.set(KEYCHAIN, value);\n\treturn value;\n}\n\nfunction cachePath() {\n\tconst files = FileManager.local();\n\treturn files.joinPath(files.documentsDirectory(), CACHE);\n}\n\nfunction readCache() {\n\tconst files = FileManager.local();\n\tconst path = cachePath();\n\tif (!files.fileExists(path)) return null;\n\ttry {\n\t\treturn JSON.parse(files.readString(path));\n\t} catch {\n\t\treturn null;\n\t}\n}\n\n/** The latest summary, or the last one saved if the site can’t be reached. */\nasync function load(token) {\n\tconst request = new Request(`${SITE}/api/widget`);\n\trequest.headers = { Authorization: `Bearer ${token}` };\n\trequest.timeoutInterval = 20;\n\ttry {\n\t\tconst body = await request.loadJSON();\n\t\tconst status = request.response?.statusCode ?? 0;\n\t\tif (status === 401)\n\t\t\treturn {\n\t\t\t\tproblem: 'The widget token was revoked. Open Scriptable to add a new one.',\n\t\t\t\trevoked: true\n\t\t\t};\n\t\tif (status !== 200) throw new Error(body?.message ?? `The site answered ${status}`);\n\t\tFileManager.local().writeString(cachePath(), JSON.stringify(body));\n\t\treturn { data: body, stale: false };\n\t} catch {\n\t\tconst cached = readCache();\n\t\tif (cached) return { data: cached, stale: true };\n\t\treturn { problem: 'Couldn’t reach the site. Check the phone is online, then try again.' };\n\t}\n}\n\n// ---------------------------------------------------------------- colours\n\nfunction color([hex, alpha]) {\n\treturn new Color(hex, alpha);\n}\n\n/**\n * The palette for a theme id (both sides, following the phone), one side of a theme (“green-dark”),\n * or “auto” for the site’s theme following the phone. Without a choice, the site’s own setting.\n */\nfunction palette(data, choice) {\n\tconst themes = data.themes;\n\tconst build = (theme) =>\n\t\tObject.fromEntries(Object.entries(theme.colors).map(([key, value]) => [key, color(value)]));\n\tconst both =\n\t\tchoice === 'auto' || (!choice && data.siteScheme === 'system')\n\t\t\t? data.theme\n\t\t\t: choice && themes[`${choice}-light`] && themes[`${choice}-dark`]\n\t\t\t\t? choice\n\t\t\t\t: null;\n\tif (both) {\n\t\tconst site = themes[data.theme];\n\t\tconst light = themes[`${both}-light`] ?? themes.light ?? site;\n\t\tconst dark = themes[`${both}-dark`] ?? themes.dark ?? site;\n\t\tconst l = build(light);\n\t\tconst d = build(dark);\n\t\tconst p = Object.fromEntries(Object.keys(l).map((key) => [key, Color.dynamic(l[key], d[key])]));\n\t\t// Drawn images can't change with the appearance, so charts pick one now.\n\t\tp.chart = Device.isUsingDarkAppearance() ? dark.colors : light.colors;\n\t\treturn p;\n\t}\n\tconst theme = themes[choice] ?? themes[data.theme] ?? Object.values(themes)[0];\n\treturn { ...build(theme), chart: theme.colors };\n}\n\n// ----------------------------------------------------------------- layout\n\nlet C; // the palette in use\n\nfunction text(\n\tstack,\n\tvalue,\n\t{ size = 12, font, color = C.text, lines = 1, scale = 0.75, align } = {}\n) {\n\tconst t = stack.addText(String(value));\n\tt.font = font ?? Font.systemFont(size);\n\tt.textColor = color;\n\tt.lineLimit = lines;\n\tt.minimumScaleFactor = scale;\n\tif (align === 'right') t.rightAlignText();\n\tif (align === 'center') t.centerAlignText();\n\treturn t;\n}\n\nfunction serif(stack, value, size, options = {}) {\n\treturn text(stack, value, { font: new Font(SERIF, size), ...options });\n}\n\n/** A small uppercase label, like the site’s. */\nfunction label(stack, value, color = C.muted) {\n\treturn text(stack, value.toUpperCase(), { font: Font.mediumSystemFont(9), color, scale: 0.8 });\n}\n\nfunction column(parent, spacing = 0) {\n\tconst s = parent.addStack();\n\ts.layoutVertically();\n\ts.spacing = spacing;\n\treturn s;\n}\n\nfunction row(parent, spacing = 0) {\n\tconst s = parent.addStack();\n\ts.layoutHorizontally();\n\ts.spacing = spacing;\n\treturn s;\n}\n\nfunction hairline(parent) {\n\tconst line = row(parent);\n\tline.addSpacer();\n\tline.size = new Size(0, 1);\n\tline.backgroundColor = C.border;\n}\n\nfunction plural(count, word) {\n\treturn `${count} ${word}${count === 1 ? '' : 's'}`;\n}\n\nfunction jobWhen(job) {\n\treturn [job.day, job.time].filter(Boolean).join(' · ');\n}\n\nfunction change(now, before) {\n\tif (!before) return now ? 'New this week' : 'Quiet so far';\n\tconst pct = Math.round(((now - before) / before) * 100);\n\tif (pct === 0) return 'Same as last week';\n\treturn `${pct > 0 ? '↑' : '↓'} ${Math.abs(pct)}% on last week`;\n}\n\nfunction stat(parent, name, value, { size = 20, color = C.text, note } = {}) {\n\tconst s = column(parent, 2);\n\tlabel(s, name);\n\tserif(s, value, size, { color });\n\tif (note) text(s, note, { size: 10, color: C.subtle });\n\treturn s;\n}\n\n/** A date block for job lists: the day number large, the weekday small. */\nfunction dateBlock(parent, job, width = 34) {\n\tconst s = column(parent);\n\ts.size = new Size(width, 0);\n\tserif(s, job.date, 18, { align: 'center', color: job.daysUntil === 0 ? C.highlight : C.text });\n\ttext(s, job.weekday.toUpperCase(), {\n\t\tfont: Font.mediumSystemFont(8),\n\t\tcolor: C.muted,\n\t\talign: 'center'\n\t});\n}\n\nfunction jobRow(parent, job) {\n\tconst r = row(parent, 10);\n\tr.centerAlignContent();\n\tdateBlock(r, job);\n\tconst info = column(r, 1);\n\ttext(info, job.title, { size: 13, font: Font.mediumSystemFont(13) });\n\tconst detail = [job.time || job.when, job.location || job.client].filter(Boolean).join(' · ');\n\ttext(info, job.tentative ? `Tentative · ${detail}` : detail, { size: 11, color: C.muted });\n\tr.addSpacer();\n\tr.url = job.url;\n}\n\nfunction taskRow(parent, task) {\n\tconst r = row(parent, 8);\n\tr.centerAlignContent();\n\tconst dot = r.addStack();\n\tdot.size = new Size(6, 6);\n\tdot.cornerRadius = 3;\n\tdot.backgroundColor =\n\t\ttask.kind === 'overdue' ? C.danger : task.kind === 'deliver' ? C.warning : C.highlight;\n\ttext(r, task.label, { size: 12, font: Font.mediumSystemFont(12) });\n\tr.addSpacer();\n\ttext(r, task.detail, { size: 11, color: C.muted });\n\tr.url = task.url;\n}\n\nfunction chart(data, width, height) {\n\tconst daily = data.activity.daily;\n\tconst ctx = new DrawContext();\n\tctx.size = new Size(width, height);\n\tctx.opaque = false;\n\tctx.respectScreenScale = true;\n\tconst max = Math.max(1, ...daily.map((d) => d.views + d.downloads));\n\tconst gap = 3;\n\tconst bar = (width - gap * (daily.length - 1)) / daily.length;\n\tdaily.forEach((d, i) => {\n\t\tconst x = i * (bar + gap);\n\t\tconst viewsH = Math.max(1, (d.views / max) * height);\n\t\tconst downloadsH = (d.downloads / max) * height;\n\t\t// The last seven days in the highlight colour, the week before muted.\n\t\tconst recent = i >= daily.length - 7;\n\t\tctx.setFillColor(color(recent ? C.chart.text : C.chart.border));\n\t\tctx.fillRect(new Rect(x, height - viewsH - downloadsH, bar, viewsH));\n\t\tif (downloadsH > 0) {\n\t\t\tctx.setFillColor(color(recent ? C.chart.highlight : C.chart.subtle));\n\t\t\tctx.fillRect(new Rect(x, height - downloadsH, bar, downloadsH));\n\t\t}\n\t});\n\treturn ctx.getImage();\n}\n\n// ---------------------------------------------------------------- widgets\n\nconst isLock = (family) => family.startsWith('accessory');\n\nfunction nothingBooked(parent) {\n\tserif(parent, 'Nothing booked', 16, { color: C.muted, lines: 2 });\n}\n\nconst widgets = {\n\toverview(w, data, family) {\n\t\tconst job = data.jobs[0];\n\t\tconst m = data.money;\n\t\tif (family === 'accessoryInline') {\n\t\t\ttext(w, job ? `${job.when}: ${job.title}` : `${m.outstanding} outstanding`);\n\t\t\treturn;\n\t\t}\n\t\tif (family === 'accessoryCircular') return circular(w, data.todo.count, 'to do');\n\t\tif (family === 'accessoryRectangular') {\n\t\t\ttext(w, job ? `${job.when} · ${job.time || job.day}` : 'Nothing booked', {\n\t\t\t\tfont: Font.boldSystemFont(12)\n\t\t\t});\n\t\t\tif (job) text(w, job.title, { size: 12 });\n\t\t\ttext(w, `${m.outstanding} outstanding`, { size: 12 });\n\t\t\treturn;\n\t\t}\n\t\tw.url = data.site.url;\n\t\tif (family === 'small') {\n\t\t\tlabel(w, job ? job.when : 'Next job', C.highlight);\n\t\t\tw.addSpacer(4);\n\t\t\tif (job) {\n\t\t\t\tserif(w, job.title, 16, { lines: 2 });\n\t\t\t\ttext(w, job.time || job.day, { size: 11, color: C.muted });\n\t\t\t} else nothingBooked(w);\n\t\t\tw.addSpacer();\n\t\t\tstat(w, 'Outstanding', m.outstanding, { size: 18 });\n\t\t\treturn;\n\t\t}\n\t\tif (family === 'medium') {\n\t\t\tconst r = row(w, 14);\n\t\t\tconst left = column(r, 3);\n\t\t\tlabel(left, job ? job.when : 'Next job', C.highlight);\n\t\t\tif (job) {\n\t\t\t\tserif(left, job.title, 17, { lines: 2 });\n\t\t\t\ttext(left, jobWhen(job), { size: 11, color: C.muted });\n\t\t\t\tif (job.location) text(left, job.location, { size: 11, color: C.subtle });\n\t\t\t} else nothingBooked(left);\n\t\t\tleft.addSpacer();\n\t\t\tr.addSpacer();\n\t\t\tconst right = column(r, 8);\n\t\t\tstat(right, 'Outstanding', m.outstanding, {\n\t\t\t\tsize: 18,\n\t\t\t\tnote: m.overdueCount ? `${m.overdue} overdue` : plural(m.unpaidCount, 'unpaid invoice')\n\t\t\t});\n\t\t\tstat(right, 'This week', `${data.activity.views} views`, {\n\t\t\t\tsize: 14,\n\t\t\t\tnote: plural(data.activity.downloads, 'download')\n\t\t\t});\n\t\t\treturn;\n\t\t}\n\t\t// large and extra large\n\t\tlabel(w, data.site.title);\n\t\tw.addSpacer(8);\n\t\tlabel(w, 'Coming up', C.highlight);\n\t\tw.addSpacer(6);\n\t\tconst jobs = column(w, 8);\n\t\tif (!data.jobs.length) nothingBooked(jobs);\n\t\tdata.jobs.slice(0, 3).forEach((j) => jobRow(jobs, j));\n\t\tw.addSpacer(12);\n\t\thairline(w);\n\t\tw.addSpacer(10);\n\t\tconst money = row(w);\n\t\tstat(money, 'Outstanding', m.outstanding, { size: 18 });\n\t\tmoney.addSpacer();\n\t\tstat(money, 'Overdue', m.overdue, { size: 18, color: m.overdueCount ? C.danger : C.text });\n\t\tmoney.addSpacer();\n\t\tstat(money, 'This month', m.paidThisMonth, { size: 18 });\n\t\tw.addSpacer(10);\n\t\thairline(w);\n\t\tw.addSpacer(10);\n\t\tconst activity = row(w);\n\t\tstat(activity, 'Views this week', String(data.activity.views), {\n\t\t\tsize: 18,\n\t\t\tnote: change(data.activity.views, data.activity.previousViews)\n\t\t});\n\t\tactivity.addSpacer();\n\t\tstat(activity, 'Downloads', String(data.activity.downloads), { size: 18 });\n\t\tactivity.addSpacer();\n\t\tstat(activity, 'To do', String(data.todo.count), {\n\t\t\tsize: 18,\n\t\t\tcolor: data.todo.count ? C.highlight : C.text\n\t\t});\n\t\tw.addSpacer();\n\t},\n\n\tjobs(w, data, family) {\n\t\tconst job = data.jobs[0];\n\t\tif (family === 'accessoryInline') {\n\t\t\ttext(w, job ? `${job.when}: ${job.title}` : 'Nothing booked');\n\t\t\treturn;\n\t\t}\n\t\tif (family === 'accessoryCircular') {\n\t\t\tif (!job) return circular(w, '–', 'jobs');\n\t\t\treturn job.daysUntil === 0\n\t\t\t\t? circular(w, 'Today', '')\n\t\t\t\t: circular(w, job.daysUntil, job.daysUntil === 1 ? 'day' : 'days');\n\t\t}\n\t\tif (family === 'accessoryRectangular') {\n\t\t\tif (!job) return void text(w, 'Nothing booked', { font: Font.boldSystemFont(13) });\n\t\t\ttext(w, `${job.when}${job.time ? ` · ${job.time}` : ''}`, { font: Font.boldSystemFont(12) });\n\t\t\ttext(w, job.title, { size: 12, lines: 2 });\n\t\t\tif (job.location) text(w, job.location, { size: 11 });\n\t\t\treturn;\n\t\t}\n\t\tw.url = `${SITE}/admin/jobs`;\n\t\tif (family === 'small') {\n\t\t\tlabel(w, job ? job.when : 'Coming up', C.highlight);\n\t\t\tw.addSpacer(4);\n\t\t\tif (!job) return void nothingBooked(w);\n\t\t\tw.url = job.url;\n\t\t\tserif(w, job.title, 17, { lines: 3 });\n\t\t\tw.addSpacer(3);\n\t\t\ttext(w, jobWhen(job), { size: 11, color: C.muted });\n\t\t\tif (job.location) text(w, job.location, { size: 11, color: C.subtle });\n\t\t\tw.addSpacer();\n\t\t\tif (data.jobs.length > 1) text(w, `Then ${data.jobs[1].day}`, { size: 10, color: C.subtle });\n\t\t\treturn;\n\t\t}\n\t\tlabel(w, 'Coming up', C.highlight);\n\t\tw.addSpacer(8);\n\t\tconst list = column(w, family === 'medium' ? 7 : 10);\n\t\tif (!data.jobs.length) nothingBooked(list);\n\t\tdata.jobs.slice(0, family === 'medium' ? 3 : 7).forEach((j) => jobRow(list, j));\n\t\tw.addSpacer();\n\t},\n\n\tmoney(w, data, family) {\n\t\tconst m = data.money;\n\t\tif (family === 'accessoryInline') return void text(w, `${m.outstanding} outstanding`);\n\t\tif (family === 'accessoryCircular') return circular(w, m.unpaidCount, 'unpaid');\n\t\tif (family === 'accessoryRectangular') {\n\t\t\ttext(w, 'Outstanding', { font: Font.boldSystemFont(12) });\n\t\t\ttext(w, m.outstanding, { font: new Font(SERIF, 18) });\n\t\t\ttext(w, m.overdueCount ? `${m.overdue} overdue` : plural(m.unpaidCount, 'unpaid invoice'), {\n\t\t\t\tsize: 11\n\t\t\t});\n\t\t\treturn;\n\t\t}\n\t\tw.url = m.url;\n\t\tif (family === 'small') {\n\t\t\tlabel(w, 'Outstanding');\n\t\t\tw.addSpacer(4);\n\t\t\tserif(w, m.outstanding, 26, { scale: 0.5 });\n\t\t\ttext(w, plural(m.unpaidCount, 'unpaid invoice'), { size: 11, color: C.muted });\n\t\t\tw.addSpacer();\n\t\t\tif (m.overdueCount) {\n\t\t\t\tlabel(w, 'Overdue', C.danger);\n\t\t\t\tserif(w, m.overdue, 16, { color: C.danger });\n\t\t\t} else {\n\t\t\t\tlabel(w, 'This month');\n\t\t\t\tserif(w, m.paidThisMonth, 16);\n\t\t\t}\n\t\t\treturn;\n\t\t}\n\t\tconst grid = column(w, 12);\n\t\tconst top = row(grid);\n\t\tstat(top, 'Outstanding', m.outstanding, { size: 22, note: plural(m.unpaidCount, 'invoice') });\n\t\ttop.addSpacer();\n\t\tstat(top, 'Overdue', m.overdue, {\n\t\t\tsize: 22,\n\t\t\tcolor: m.overdueCount ? C.danger : C.text,\n\t\t\tnote: plural(m.overdueCount, 'invoice')\n\t\t});\n\t\tconst bottom = row(grid);\n\t\tstat(bottom, 'Paid this month', m.paidThisMonth, { size: 16 });\n\t\tbottom.addSpacer();\n\t\tstat(bottom, `Paid ${m.taxYear}`, m.paidThisTaxYear, { size: 16 });\n\t\tif (family !== 'medium') {\n\t\t\tw.addSpacer(14);\n\t\t\thairline(w);\n\t\t\tw.addSpacer(10);\n\t\t\tconst overdue = data.todo.tasks.filter((t) => t.kind === 'overdue');\n\t\t\tlabel(\n\t\t\t\tw,\n\t\t\t\toverdue.length ? 'Overdue invoices' : 'Nothing overdue',\n\t\t\t\toverdue.length ? C.danger : C.muted\n\t\t\t);\n\t\t\tw.addSpacer(6);\n\t\t\tconst list = column(w, 7);\n\t\t\toverdue.slice(0, 6).forEach((t) => taskRow(list, t));\n\t\t}\n\t\tw.addSpacer();\n\t},\n\n\tactivity(w, data, family) {\n\t\tconst a = data.activity;\n\t\tif (family === 'accessoryInline')\n\t\t\treturn void text(w, `${a.views} views · ${a.downloads} downloads`);\n\t\tif (family === 'accessoryCircular') return circular(w, a.views, 'views');\n\t\tif (family === 'accessoryRectangular') {\n\t\t\ttext(w, 'This week', { font: Font.boldSystemFont(12) });\n\t\t\ttext(w, `${a.views} views`, { size: 12 });\n\t\t\ttext(w, plural(a.downloads, 'download'), { size: 12 });\n\t\t\treturn;\n\t\t}\n\t\tw.url = a.url;\n\t\tif (family === 'small') {\n\t\t\tlabel(w, 'This week');\n\t\t\tw.addSpacer(4);\n\t\t\tserif(w, String(a.views), 30);\n\t\t\ttext(w, a.views === 1 ? 'view' : 'views', { size: 11, color: C.muted });\n\t\t\tw.addSpacer();\n\t\t\ttext(w, plural(a.downloads, 'download'), { size: 12, font: Font.mediumSystemFont(12) });\n\t\t\ttext(w, change(a.views, a.previousViews), { size: 10, color: C.subtle });\n\t\t\treturn;\n\t\t}\n\t\tconst top = row(w, 16);\n\t\tstat(top, 'Views this week', String(a.views), {\n\t\t\tsize: 24,\n\t\t\tnote: change(a.views, a.previousViews)\n\t\t});\n\t\tstat(top, 'Downloads', String(a.downloads), {\n\t\t\tsize: 24,\n\t\t\tnote: change(a.downloads, a.previousDownloads)\n\t\t});\n\t\ttop.addSpacer();\n\t\tw.addSpacer(10);\n\t\tconst image = w.addImage(\n\t\t\tchart(data, family === 'medium' ? 300 : 300, family === 'medium' ? 34 : 70)\n\t\t);\n\t\timage.imageSize = new Size(family === 'medium' ? 306 : 306, family === 'medium' ? 34 : 70);\n\t\timage.resizable = true;\n\t\tif (family !== 'medium') {\n\t\t\tw.addSpacer(6);\n\t\t\tlabel(w, 'Last 14 days · downloads highlighted', C.subtle);\n\t\t\tw.addSpacer(12);\n\t\t\thairline(w);\n\t\t\tw.addSpacer(10);\n\t\t\tlabel(w, 'Most visited this week');\n\t\t\tw.addSpacer(6);\n\t\t\tconst list = column(w, 6);\n\t\t\tif (!a.top.length) text(list, 'No visits yet', { size: 12, color: C.muted });\n\t\t\ta.top.slice(0, 5).forEach((album) => {\n\t\t\t\tconst r = row(list);\n\t\t\t\ttext(r, album.title, { size: 12, font: Font.mediumSystemFont(12) });\n\t\t\t\tr.addSpacer();\n\t\t\t\ttext(r, `${album.views} views · ${album.downloads} dl`, { size: 11, color: C.muted });\n\t\t\t});\n\t\t}\n\t\tw.addSpacer();\n\t},\n\n\ttodo(w, data, family) {\n\t\tconst t = data.todo;\n\t\tif (family === 'accessoryInline')\n\t\t\treturn void text(w, t.count ? `${t.count} to do` : 'All caught up');\n\t\tif (family === 'accessoryCircular') return circular(w, t.count, 'to do');\n\t\tif (family === 'accessoryRectangular') {\n\t\t\ttext(w, t.count ? `${t.count} to do` : 'All caught up', { font: Font.boldSystemFont(12) });\n\t\t\tt.tasks\n\t\t\t\t.slice(0, 2)\n\t\t\t\t.forEach((task) => text(w, `${task.label} — ${task.detail}`, { size: 11 }));\n\t\t\treturn;\n\t\t}\n\t\tw.url = t.url;\n\t\tif (family === 'small') {\n\t\t\tlabel(w, 'To do', t.count ? C.highlight : C.muted);\n\t\t\tw.addSpacer(2);\n\t\t\tserif(w, t.count ? String(t.count) : 'All caught up', t.count ? 30 : 16, { lines: 2 });\n\t\t\tw.addSpacer();\n\t\t\tconst list = column(w, 3);\n\t\t\tt.tasks.slice(0, 2).forEach((task) => {\n\t\t\t\ttext(list, task.label, { size: 11, font: Font.mediumSystemFont(11) });\n\t\t\t\ttext(list, task.detail, { size: 10, color: C.muted });\n\t\t\t});\n\t\t\treturn;\n\t\t}\n\t\tconst head = row(w);\n\t\tlabel(head, 'To do', t.count ? C.highlight : C.muted);\n\t\thead.addSpacer();\n\t\tif (t.count) label(head, plural(t.count, 'thing'));\n\t\tw.addSpacer(8);\n\t\tif (!t.count) serif(w, 'All caught up', 18, { color: C.muted });\n\t\tconst list = column(w, family === 'medium' ? 7 : 9);\n\t\tt.tasks.slice(0, family === 'medium' ? 4 : 10).forEach((task) => taskRow(list, task));\n\t\tw.addSpacer();\n\t}\n};\n\nfunction circular(w, value, caption) {\n\tw.addAccessoryWidgetBackground = true;\n\tconst s = column(w);\n\ts.centerAlignContent();\n\tconst top = row(s);\n\ttop.addSpacer();\n\ttext(top, String(value), {\n\t\tfont: new Font(SERIF, String(value).length > 3 ? 13 : 20),\n\t\tscale: 0.5\n\t});\n\ttop.addSpacer();\n\tif (caption) {\n\t\tconst bottom = row(s);\n\t\tbottom.addSpacer();\n\t\ttext(bottom, caption.toUpperCase(), { font: Font.mediumSystemFont(7) });\n\t\tbottom.addSpacer();\n\t}\n}\n\nfunction message(w, family, value) {\n\tif (isLock(family)) return void text(w, value, { size: 11, lines: 3 });\n\tlabel(w, 'Gallery');\n\tw.addSpacer(6);\n\ttext(w, value, { size: 12, lines: 5, color: C.muted });\n}\n\n/**\n * The widget a kind shows with the site's features: one whose feature is turned off shows the\n * nearest that's on. The same as src/lib/widget-kinds.ts.\n */\nfunction shownKind(kind, features) {\n\tif (!features) return kind;\n\tconst { jobs, invoices } = features;\n\tif (kind === 'jobs' && !jobs) return 'activity';\n\tif (kind === 'money' && !invoices) return 'activity';\n\tif (kind === 'todo' && !jobs && !invoices) return 'activity';\n\tif (kind === 'overview' && !(jobs && invoices)) {\n\t\treturn jobs ? 'jobs' : invoices ? 'money' : 'activity';\n\t}\n\treturn kind;\n}\n\n/** Builds a widget. `parameter` is “<kind> [theme]”. */\nasync function build(family, parameter, result) {\n\tconst [kindWord, themeWord] = (parameter ?? '').trim().toLowerCase().split(/\\s+/);\n\tconst kind = KINDS.includes(kindWord) ? kindWord : 'overview';\n\tconst w = new ListWidget();\n\tw.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);\n\n\tif (!result.data) {\n\t\tC = {\n\t\t\ttext: Color.dynamic(Color.black(), Color.white()),\n\t\t\tmuted: Color.gray(),\n\t\t\tsubtle: Color.gray(),\n\t\t\tborder: Color.gray()\n\t\t};\n\t\tmessage(w, family, result.problem ?? 'Open Scriptable to finish setting up.');\n\t\treturn w;\n\t}\n\n\tC = palette(result.data, themeWord);\n\tif (!isLock(family)) {\n\t\tw.backgroundColor = C.bg;\n\t\tw.setPadding(14, 15, 12, 15);\n\t}\n\twidgets[shownKind(kind, result.data.features)](w, result.data, family);\n\n\tif (result.stale && !isLock(family)) {\n\t\tw.addSpacer(2);\n\t\tconst time = new Date(result.data.generatedAt).toLocaleTimeString('en-GB', {\n\t\t\thour: '2-digit',\n\t\t\tminute: '2-digit'\n\t\t});\n\t\ttext(w, `Offline · updated ${time}`, { size: 8, color: C.subtle });\n\t}\n\treturn w;\n}\n\n// ------------------------------------------------------------------- main\n\nasync function main() {\n\tif (config.runsInWidget || config.runsInAccessoryWidget) {\n\t\tconst token = storedToken();\n\t\tconst result = token\n\t\t\t? await load(token)\n\t\t\t: { problem: 'Open Scriptable and run this script once to add your token.' };\n\t\tScript.setWidget(await build(config.widgetFamily ?? 'small', args.widgetParameter, result));\n\t\treturn;\n\t}\n\n\t// Run inside the app: set up the token, then preview any widget.\n\tlet token = storedToken() ?? (await askForToken());\n\tif (!token) return;\n\tlet result = await load(token);\n\tif (result.revoked) {\n\t\ttoken = await askForToken('That token was revoked. Paste a new one from Admin → Widgets.');\n\t\tif (!token) return;\n\t\tresult = await load(token);\n\t}\n\n\tconst pick = new Alert();\n\tpick.title = 'Preview a widget';\n\tpick.message =\n\t\tresult.problem ?? 'Add widgets from the Home Screen: Scriptable, then this script.';\n\tconst names = {\n\t\toverview: 'Overview',\n\t\tjobs: 'Jobs',\n\t\tmoney: 'Money',\n\t\tactivity: 'Activity',\n\t\ttodo: 'To Do'\n\t};\n\tfor (const kind of KINDS) pick.addAction(names[kind]);\n\tpick.addAction('Change Token');\n\tpick.addCancelAction('Done');\n\tconst choice = await pick.presentSheet();\n\tif (choice === -1) return;\n\tif (choice === KINDS.length) {\n\t\tawait askForToken();\n\t\treturn;\n\t}\n\n\tconst size = new Alert();\n\tsize.title = 'Size';\n\t['Small', 'Medium', 'Large'].forEach((name) => size.addAction(name));\n\tsize.addCancelAction('Cancel');\n\tconst family = ['small', 'medium', 'large'][await size.presentSheet()];\n\tif (!family) return;\n\tconst w = await build(family, KINDS[choice], result);\n\tif (family === 'small') await w.presentSmall();\n\telse if (family === 'medium') await w.presentMedium();\n\telse await w.presentLarge();\n}\n\nawait main();\nScript.complete();\n"
+}

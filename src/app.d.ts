@@ -9,6 +9,8 @@ declare global {
 		}
 		interface Locals {
 			isAdmin: boolean;
+			/** The iPhone app's token this request came with (app-auth.ts); it's signed in as the admin. */
+			appToken?: number;
 			/** When the page stops being one every visitor can be sent (cdn.ts, page-cache.ts). */
 			keepUntil?: number;
 		}

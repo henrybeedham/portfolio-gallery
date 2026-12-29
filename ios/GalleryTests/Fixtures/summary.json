@@ -1,0 +1,1147 @@
+{
+ "site": {
+  "title": "Sample Studio",
+  "url": "https://photos.example.com/admin"
+ },
+ "generatedAt": "2026-12-28T22:52:22.646Z",
+ "theme": "harbour",
+ "scheme": "light",
+ "siteScheme": "system",
+ "themes": {
+  "paper-light": {
+   "name": "Paper",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#f6f1e8",
+     1
+    ],
+    "surface": [
+     "#efe8dc",
+     1
+    ],
+    "text": [
+     "#26231f",
+     1
+    ],
+    "muted": [
+     "#6d655a",
+     1
+    ],
+    "subtle": [
+     "#9b9284",
+     1
+    ],
+    "border": [
+     "#ddd4c5",
+     1
+    ],
+    "highlight": [
+     "#26231f",
+     1
+    ],
+    "danger": [
+     "#9d3b2b",
+     1
+    ],
+    "warning": [
+     "#8f6a1d",
+     1
+    ],
+    "success": [
+     "#3e6a4a",
+     1
+    ]
+   }
+  },
+  "paper-dark": {
+   "name": "Paper",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#141311",
+     1
+    ],
+    "surface": [
+     "#22201c",
+     1
+    ],
+    "text": [
+     "#ece5d9",
+     1
+    ],
+    "muted": [
+     "#a99f90",
+     1
+    ],
+    "subtle": [
+     "#7a7266",
+     1
+    ],
+    "border": [
+     "#33302a",
+     1
+    ],
+    "highlight": [
+     "#ece5d9",
+     1
+    ],
+    "danger": [
+     "#e08470",
+     1
+    ],
+    "warning": [
+     "#e0b860",
+     1
+    ],
+    "success": [
+     "#8cc29b",
+     1
+    ]
+   }
+  },
+  "paper": {
+   "name": "Paper",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#f6f1e8",
+     1
+    ],
+    "surface": [
+     "#efe8dc",
+     1
+    ],
+    "text": [
+     "#26231f",
+     1
+    ],
+    "muted": [
+     "#6d655a",
+     1
+    ],
+    "subtle": [
+     "#9b9284",
+     1
+    ],
+    "border": [
+     "#ddd4c5",
+     1
+    ],
+    "highlight": [
+     "#26231f",
+     1
+    ],
+    "danger": [
+     "#9d3b2b",
+     1
+    ],
+    "warning": [
+     "#8f6a1d",
+     1
+    ],
+    "success": [
+     "#3e6a4a",
+     1
+    ]
+   }
+  },
+  "green-light": {
+   "name": "Green",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#dbe8d5",
+     1
+    ],
+    "surface": [
+     "#cfe0c8",
+     1
+    ],
+    "text": [
+     "#122a1c",
+     1
+    ],
+    "muted": [
+     "#2c4d38",
+     1
+    ],
+    "subtle": [
+     "#4c6b56",
+     1
+    ],
+    "border": [
+     "#bdd2b5",
+     1
+    ],
+    "highlight": [
+     "#8f6c18",
+     1
+    ],
+    "danger": [
+     "#9c3b26",
+     1
+    ],
+    "warning": [
+     "#7a5a0c",
+     1
+    ],
+    "success": [
+     "#1f6b37",
+     1
+    ]
+   }
+  },
+  "green-dark": {
+   "name": "Green",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#14261c",
+     1
+    ],
+    "surface": [
+     "#1c3226",
+     1
+    ],
+    "text": [
+     "#efe8d6",
+     1
+    ],
+    "muted": [
+     "#b3b29b",
+     1
+    ],
+    "subtle": [
+     "#828b76",
+     1
+    ],
+    "border": [
+     "#2a4334",
+     1
+    ],
+    "highlight": [
+     "#e2c068",
+     1
+    ],
+    "danger": [
+     "#e39a83",
+     1
+    ],
+    "warning": [
+     "#e2c178",
+     1
+    ],
+    "success": [
+     "#a8d0a6",
+     1
+    ]
+   }
+  },
+  "green": {
+   "name": "Green",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#dbe8d5",
+     1
+    ],
+    "surface": [
+     "#cfe0c8",
+     1
+    ],
+    "text": [
+     "#122a1c",
+     1
+    ],
+    "muted": [
+     "#2c4d38",
+     1
+    ],
+    "subtle": [
+     "#4c6b56",
+     1
+    ],
+    "border": [
+     "#bdd2b5",
+     1
+    ],
+    "highlight": [
+     "#8f6c18",
+     1
+    ],
+    "danger": [
+     "#9c3b26",
+     1
+    ],
+    "warning": [
+     "#7a5a0c",
+     1
+    ],
+    "success": [
+     "#1f6b37",
+     1
+    ]
+   }
+  },
+  "linen-light": {
+   "name": "Linen",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#f6f1e9",
+     1
+    ],
+    "surface": [
+     "#efe8dc",
+     1
+    ],
+    "text": [
+     "#2b211a",
+     1
+    ],
+    "muted": [
+     "#5a4b3f",
+     1
+    ],
+    "subtle": [
+     "#7a6b5d",
+     1
+    ],
+    "border": [
+     "#e0d6c6",
+     1
+    ],
+    "highlight": [
+     "#b4532f",
+     1
+    ],
+    "danger": [
+     "#a83a2c",
+     1
+    ],
+    "warning": [
+     "#865c0d",
+     1
+    ],
+    "success": [
+     "#3d6b3a",
+     1
+    ]
+   }
+  },
+  "linen-dark": {
+   "name": "Linen",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#1a150e",
+     1
+    ],
+    "surface": [
+     "#251f17",
+     1
+    ],
+    "text": [
+     "#ebe7e1",
+     1
+    ],
+    "muted": [
+     "#a09a92",
+     1
+    ],
+    "subtle": [
+     "#767169",
+     1
+    ],
+    "border": [
+     "#342d23",
+     1
+    ],
+    "highlight": [
+     "#f9916c",
+     1
+    ],
+    "danger": [
+     "#f69c8d",
+     1
+    ],
+    "warning": [
+     "#dcaf61",
+     1
+    ],
+    "success": [
+     "#8ec899",
+     1
+    ]
+   }
+  },
+  "linen": {
+   "name": "Linen",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#f6f1e9",
+     1
+    ],
+    "surface": [
+     "#efe8dc",
+     1
+    ],
+    "text": [
+     "#2b211a",
+     1
+    ],
+    "muted": [
+     "#5a4b3f",
+     1
+    ],
+    "subtle": [
+     "#7a6b5d",
+     1
+    ],
+    "border": [
+     "#e0d6c6",
+     1
+    ],
+    "highlight": [
+     "#b4532f",
+     1
+    ],
+    "danger": [
+     "#a83a2c",
+     1
+    ],
+    "warning": [
+     "#865c0d",
+     1
+    ],
+    "success": [
+     "#3d6b3a",
+     1
+    ]
+   }
+  },
+  "harbour-light": {
+   "name": "Harbour",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#e9eff4",
+     1
+    ],
+    "surface": [
+     "#dde6ed",
+     1
+    ],
+    "text": [
+     "#14243a",
+     1
+    ],
+    "muted": [
+     "#3a4d63",
+     1
+    ],
+    "subtle": [
+     "#5b6d81",
+     1
+    ],
+    "border": [
+     "#ccd8e2",
+     1
+    ],
+    "highlight": [
+     "#0f6e78",
+     1
+    ],
+    "danger": [
+     "#a8342f",
+     1
+    ],
+    "warning": [
+     "#7f5a0a",
+     1
+    ],
+    "success": [
+     "#226b4a",
+     1
+    ]
+   }
+  },
+  "harbour-dark": {
+   "name": "Harbour",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#11171b",
+     1
+    ],
+    "surface": [
+     "#1a2126",
+     1
+    ],
+    "text": [
+     "#e4e8ec",
+     1
+    ],
+    "muted": [
+     "#959ca1",
+     1
+    ],
+    "subtle": [
+     "#6c7377",
+     1
+    ],
+    "border": [
+     "#273036",
+     1
+    ],
+    "highlight": [
+     "#6fc0cb",
+     1
+    ],
+    "danger": [
+     "#f69c8d",
+     1
+    ],
+    "warning": [
+     "#dcaf61",
+     1
+    ],
+    "success": [
+     "#8ec899",
+     1
+    ]
+   }
+  },
+  "harbour": {
+   "name": "Harbour",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#e9eff4",
+     1
+    ],
+    "surface": [
+     "#dde6ed",
+     1
+    ],
+    "text": [
+     "#14243a",
+     1
+    ],
+    "muted": [
+     "#3a4d63",
+     1
+    ],
+    "subtle": [
+     "#5b6d81",
+     1
+    ],
+    "border": [
+     "#ccd8e2",
+     1
+    ],
+    "highlight": [
+     "#0f6e78",
+     1
+    ],
+    "danger": [
+     "#a8342f",
+     1
+    ],
+    "warning": [
+     "#7f5a0a",
+     1
+    ],
+    "success": [
+     "#226b4a",
+     1
+    ]
+   }
+  },
+  "midnight-ink-light": {
+   "name": "Midnight Ink",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#e9f0ff",
+     1
+    ],
+    "surface": [
+     "#dfe7f7",
+     1
+    ],
+    "text": [
+     "#1a2540",
+     1
+    ],
+    "muted": [
+     "#56627b",
+     1
+    ],
+    "subtle": [
+     "#7d889f",
+     1
+    ],
+    "border": [
+     "#ccd5e7",
+     1
+    ],
+    "highlight": [
+     "#9d4522",
+     1
+    ],
+    "danger": [
+     "#a04034",
+     1
+    ],
+    "warning": [
+     "#815c0a",
+     1
+    ],
+    "success": [
+     "#337344",
+     1
+    ]
+   }
+  },
+  "midnight-ink-dark": {
+   "name": "Midnight Ink",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#0f1729",
+     1
+    ],
+    "surface": [
+     "#18233b",
+     1
+    ],
+    "text": [
+     "#eef1f8",
+     1
+    ],
+    "muted": [
+     "#a9b3c9",
+     1
+    ],
+    "subtle": [
+     "#7d89a3",
+     1
+    ],
+    "border": [
+     "#243150",
+     1
+    ],
+    "highlight": [
+     "#ff9e7a",
+     1
+    ],
+    "danger": [
+     "#ff8e8e",
+     1
+    ],
+    "warning": [
+     "#f5c86b",
+     1
+    ],
+    "success": [
+     "#7fd6a8",
+     1
+    ]
+   }
+  },
+  "midnight-ink": {
+   "name": "Midnight Ink",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#e9f0ff",
+     1
+    ],
+    "surface": [
+     "#dfe7f7",
+     1
+    ],
+    "text": [
+     "#1a2540",
+     1
+    ],
+    "muted": [
+     "#56627b",
+     1
+    ],
+    "subtle": [
+     "#7d889f",
+     1
+    ],
+    "border": [
+     "#ccd5e7",
+     1
+    ],
+    "highlight": [
+     "#9d4522",
+     1
+    ],
+    "danger": [
+     "#a04034",
+     1
+    ],
+    "warning": [
+     "#815c0a",
+     1
+    ],
+    "success": [
+     "#337344",
+     1
+    ]
+   }
+  },
+  "aubergine-light": {
+   "name": "Aubergine",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#f7ebff",
+     1
+    ],
+    "surface": [
+     "#eee1f7",
+     1
+    ],
+    "text": [
+     "#301d3b",
+     1
+    ],
+    "muted": [
+     "#6c5a77",
+     1
+    ],
+    "subtle": [
+     "#91819c",
+     1
+    ],
+    "border": [
+     "#decfe7",
+     1
+    ],
+    "highlight": [
+     "#915026",
+     1
+    ],
+    "danger": [
+     "#a04034",
+     1
+    ],
+    "warning": [
+     "#815c0a",
+     1
+    ],
+    "success": [
+     "#337344",
+     1
+    ]
+   }
+  },
+  "aubergine-dark": {
+   "name": "Aubergine",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#22142a",
+     1
+    ],
+    "surface": [
+     "#2f1d38",
+     1
+    ],
+    "text": [
+     "#f6ecf3",
+     1
+    ],
+    "muted": [
+     "#c8b2c4",
+     1
+    ],
+    "subtle": [
+     "#9a8399",
+     1
+    ],
+    "border": [
+     "#3f2a4a",
+     1
+    ],
+    "highlight": [
+     "#ffb58a",
+     1
+    ],
+    "danger": [
+     "#ff8f9c",
+     1
+    ],
+    "warning": [
+     "#f2c879",
+     1
+    ],
+    "success": [
+     "#9fd8b0",
+     1
+    ]
+   }
+  },
+  "aubergine": {
+   "name": "Aubergine",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#f7ebff",
+     1
+    ],
+    "surface": [
+     "#eee1f7",
+     1
+    ],
+    "text": [
+     "#301d3b",
+     1
+    ],
+    "muted": [
+     "#6c5a77",
+     1
+    ],
+    "subtle": [
+     "#91819c",
+     1
+    ],
+    "border": [
+     "#decfe7",
+     1
+    ],
+    "highlight": [
+     "#915026",
+     1
+    ],
+    "danger": [
+     "#a04034",
+     1
+    ],
+    "warning": [
+     "#815c0a",
+     1
+    ],
+    "success": [
+     "#337344",
+     1
+    ]
+   }
+  },
+  "light": {
+   "name": "Harbour",
+   "scheme": "light",
+   "colors": {
+    "bg": [
+     "#e9eff4",
+     1
+    ],
+    "surface": [
+     "#dde6ed",
+     1
+    ],
+    "text": [
+     "#14243a",
+     1
+    ],
+    "muted": [
+     "#3a4d63",
+     1
+    ],
+    "subtle": [
+     "#5b6d81",
+     1
+    ],
+    "border": [
+     "#ccd8e2",
+     1
+    ],
+    "highlight": [
+     "#0f6e78",
+     1
+    ],
+    "danger": [
+     "#a8342f",
+     1
+    ],
+    "warning": [
+     "#7f5a0a",
+     1
+    ],
+    "success": [
+     "#226b4a",
+     1
+    ]
+   }
+  },
+  "dark": {
+   "name": "Harbour",
+   "scheme": "dark",
+   "colors": {
+    "bg": [
+     "#11171b",
+     1
+    ],
+    "surface": [
+     "#1a2126",
+     1
+    ],
+    "text": [
+     "#e4e8ec",
+     1
+    ],
+    "muted": [
+     "#959ca1",
+     1
+    ],
+    "subtle": [
+     "#6c7377",
+     1
+    ],
+    "border": [
+     "#273036",
+     1
+    ],
+    "highlight": [
+     "#6fc0cb",
+     1
+    ],
+    "danger": [
+     "#f69c8d",
+     1
+    ],
+    "warning": [
+     "#dcaf61",
+     1
+    ],
+    "success": [
+     "#8ec899",
+     1
+    ]
+   }
+  }
+ },
+ "themeChoices": [
+  {
+   "id": "paper",
+   "name": "Paper"
+  },
+  {
+   "id": "green",
+   "name": "Green"
+  },
+  {
+   "id": "linen",
+   "name": "Linen"
+  },
+  {
+   "id": "harbour",
+   "name": "Harbour"
+  },
+  {
+   "id": "midnight-ink",
+   "name": "Midnight Ink"
+  },
+  {
+   "id": "aubergine",
+   "name": "Aubergine"
+  }
+ ],
+ "jobs": [
+  {
+   "title": "Harvest Supper 1769",
+   "client": "Northwind",
+   "location": "",
+   "day": "Mon 28 Dec",
+   "weekday": "Mon",
+   "date": "28",
+   "time": "",
+   "daysUntil": 0,
+   "when": "Today",
+   "tentative": false,
+   "url": "https://photos.example.com/admin/jobs/11"
+  },
+  {
+   "title": "Winter Ball",
+   "client": "Acme Events Ltd",
+   "location": "Town Hall, Exampleton",
+   "day": "Thu 31 Dec",
+   "weekday": "Thu",
+   "date": "31",
+   "time": "18:00–23:00",
+   "daysUntil": 3,
+   "when": "In 3 days",
+   "tentative": false,
+   "url": "https://photos.example.com/admin/jobs/1"
+  },
+  {
+   "title": "Product Shoot",
+   "client": "Northwind",
+   "location": "Studio 2",
+   "day": "Thu 31 Dec",
+   "weekday": "Thu",
+   "date": "31",
+   "time": "19:00–21:00",
+   "daysUntil": 3,
+   "when": "In 3 days",
+   "tentative": true,
+   "url": "https://photos.example.com/admin/jobs/2"
+  },
+  {
+   "title": "Spring Concert",
+   "client": "City Choir",
+   "location": "St Mark’s",
+   "day": "Fri 26 Feb",
+   "weekday": "Fri",
+   "date": "26",
+   "time": "",
+   "daysUntil": 60,
+   "when": "In 60 days",
+   "tentative": false,
+   "url": "https://photos.example.com/admin/jobs/6"
+  }
+ ],
+ "money": {
+  "outstanding": "£760.00",
+  "unpaidCount": 2,
+  "overdue": "£300.00",
+  "overdueCount": 1,
+  "paidThisMonth": "£60.00",
+  "paidThisMonthCount": 1,
+  "paidThisTaxYear": "£870.00",
+  "taxYear": "2026–27",
+  "url": "https://photos.example.com/admin/invoices"
+ },
+ "activity": {
+  "views": 40,
+  "downloads": 0,
+  "previousViews": 0,
+  "previousDownloads": 0,
+  "daily": [
+   {
+    "day": "2026-12-15",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-16",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-17",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-18",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-19",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-20",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-21",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-22",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-23",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-24",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-25",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-26",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-27",
+    "views": 0,
+    "downloads": 0
+   },
+   {
+    "day": "2026-12-28",
+    "views": 40,
+    "downloads": 0
+   }
+  ],
+  "top": [
+   {
+    "title": "Coastal Light",
+    "views": 14,
+    "downloads": 0
+   },
+   {
+    "title": "Charity Gala 2026",
+    "views": 13,
+    "downloads": 0
+   },
+   {
+    "title": "Studio Portraits",
+    "views": 13,
+    "downloads": 0
+   }
+  ],
+  "url": "https://photos.example.com/admin/analytics"
+ },
+ "todo": {
+  "count": 3,
+  "tasks": [
+   {
+    "label": "Acme Events Ltd",
+    "detail": "£300.00 overdue",
+    "kind": "overdue",
+    "url": "https://photos.example.com/admin/invoices/1"
+   },
+   {
+    "label": "Winter Ball",
+    "detail": "Draft invoice to send",
+    "kind": "invoice",
+    "url": "https://photos.example.com/admin/jobs/1"
+   },
+   {
+    "label": "Spring Concert",
+    "detail": "To invoice",
+    "kind": "invoice",
+    "url": "https://photos.example.com/admin/jobs/6"
+   }
+  ],
+  "url": "https://photos.example.com/admin"
+ },
+ "features": {
+  "jobs": true,
+  "invoices": true
+ }
+}

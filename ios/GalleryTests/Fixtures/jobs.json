@@ -1,0 +1,324 @@
+{
+ "bookings": [
+  {
+   "id": 10,
+   "title": "Book Launch",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Library",
+   "startsAt": "2026-03-03T18:00",
+   "endsAt": "2026-03-03T20:00",
+   "status": "confirmed",
+   "delivered": true,
+   "notes": "",
+   "total": 12000,
+   "invoices": [
+    {
+     "id": 5,
+     "number": "78193642",
+     "total": 12000,
+     "paidAt": "2026-04-22",
+     "paidAmount": 12000,
+     "dueDate": null,
+     "state": "paid",
+     "imported": false,
+     "share": 12000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "paid",
+   "upcoming": false
+  },
+  {
+   "id": 9,
+   "title": "Team Day",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Riverside",
+   "startsAt": "2026-06-11T10:00",
+   "endsAt": "2026-06-11T16:00",
+   "status": "confirmed",
+   "delivered": true,
+   "notes": "",
+   "total": 36000,
+   "invoices": [
+    {
+     "id": 4,
+     "number": "43130034",
+     "total": 36000,
+     "paidAt": "2026-07-01",
+     "paidAmount": 36000,
+     "dueDate": null,
+     "state": "paid",
+     "imported": false,
+     "share": 36000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "paid",
+   "upcoming": false
+  },
+  {
+   "id": 5,
+   "title": "Headshots",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Northwind Offices",
+   "startsAt": "2026-10-19T09:00",
+   "endsAt": "2026-10-19T12:00",
+   "status": "confirmed",
+   "delivered": true,
+   "notes": "",
+   "total": 33000,
+   "invoices": [
+    {
+     "id": 2,
+     "number": "44597656",
+     "total": 18000,
+     "paidAt": "2026-11-28",
+     "paidAmount": 18000,
+     "dueDate": "2026-11-23",
+     "state": "paid",
+     "imported": false,
+     "share": 18000,
+     "sharedWith": []
+    },
+    {
+     "id": 7,
+     "number": "EXT-1",
+     "total": 15000,
+     "paidAt": "2026-11-08",
+     "paidAmount": 15000,
+     "dueDate": null,
+     "state": "paid",
+     "imported": true,
+     "share": 15000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "paid",
+   "upcoming": false
+  },
+  {
+   "id": 4,
+   "title": "Charity Gala",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Grand Hotel",
+   "startsAt": "2026-11-13T18:30",
+   "endsAt": "2026-11-13T23:30",
+   "status": "confirmed",
+   "delivered": true,
+   "notes": "",
+   "total": 30000,
+   "invoices": [
+    {
+     "id": 1,
+     "number": "87400537",
+     "total": 30000,
+     "paidAt": null,
+     "paidAmount": 0,
+     "dueDate": "2026-12-18",
+     "state": "overdue",
+     "imported": false,
+     "share": 30000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [
+    {
+     "id": 3,
+     "title": "Charity Gala 2026",
+     "slug": "charity-gala-2026"
+    }
+   ],
+   "payment": "overdue",
+   "upcoming": false
+  },
+  {
+   "id": 3,
+   "title": "Harbour Wedding",
+   "client": "Sam and Alex",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Harbour House",
+   "startsAt": "2026-12-08T11:00",
+   "endsAt": "2026-12-08T22:00",
+   "status": "confirmed",
+   "delivered": true,
+   "notes": "",
+   "total": 66000,
+   "invoices": [
+    {
+     "id": 6,
+     "number": "84495948",
+     "total": 66000,
+     "paidAt": "2026-12-27",
+     "paidAmount": 20000,
+     "dueDate": "2027-01-17",
+     "state": "part-paid",
+     "imported": false,
+     "share": 66000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [
+    {
+     "id": 2,
+     "title": "Harbour Wedding",
+     "slug": "harbour-wedding"
+    }
+   ],
+   "payment": "part-paid",
+   "upcoming": false
+  },
+  {
+   "id": 8,
+   "title": "Cancelled Fair",
+   "client": "City Choir",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Market Square",
+   "startsAt": "2026-12-18T10:00",
+   "endsAt": null,
+   "status": "cancelled",
+   "delivered": false,
+   "notes": "",
+   "total": 0,
+   "invoices": [],
+   "albums": [],
+   "payment": "not-invoiced",
+   "upcoming": false
+  },
+  {
+   "id": 11,
+   "title": "Harvest Supper 1769",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "",
+   "startsAt": "2026-12-28",
+   "endsAt": null,
+   "status": "confirmed",
+   "delivered": false,
+   "notes": "",
+   "total": 6000,
+   "invoices": [
+    {
+     "id": 8,
+     "number": "70501554",
+     "total": 6000,
+     "paidAt": "2026-12-28",
+     "paidAmount": 6000,
+     "dueDate": null,
+     "state": "paid",
+     "imported": false,
+     "share": 6000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "paid",
+   "upcoming": true
+  },
+  {
+   "id": 1,
+   "title": "Winter Ball",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Town Hall, Exampleton",
+   "startsAt": "2026-12-31T18:00",
+   "endsAt": "2026-12-31T23:00",
+   "status": "confirmed",
+   "delivered": false,
+   "notes": "Two photographers. Bring the wide lens.",
+   "total": 30000,
+   "invoices": [
+    {
+     "id": 3,
+     "number": "17711154",
+     "total": 30000,
+     "paidAt": null,
+     "paidAmount": 0,
+     "dueDate": null,
+     "state": "draft",
+     "imported": false,
+     "share": 30000,
+     "sharedWith": []
+    }
+   ],
+   "albums": [],
+   "payment": "draft",
+   "upcoming": true
+  },
+  {
+   "id": 2,
+   "title": "Product Shoot",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "Studio 2",
+   "startsAt": "2026-12-31T19:00",
+   "endsAt": "2026-12-31T21:00",
+   "status": "tentative",
+   "delivered": false,
+   "notes": "",
+   "total": 0,
+   "invoices": [],
+   "albums": [],
+   "payment": "not-invoiced",
+   "upcoming": true
+  },
+  {
+   "id": 6,
+   "title": "Spring Concert",
+   "client": "City Choir",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "St Mark’s",
+   "startsAt": "2027-02-26",
+   "endsAt": null,
+   "status": "confirmed",
+   "delivered": false,
+   "notes": "",
+   "total": 0,
+   "invoices": [],
+   "albums": [],
+   "payment": "not-invoiced",
+   "upcoming": true
+  },
+  {
+   "id": 7,
+   "title": "Undated Family Shoot",
+   "client": "The Taylors",
+   "billingAddressId": null,
+   "billingLabel": null,
+   "location": "",
+   "startsAt": null,
+   "endsAt": null,
+   "status": "tentative",
+   "delivered": false,
+   "notes": "",
+   "total": 0,
+   "invoices": [],
+   "albums": [],
+   "payment": "not-invoiced",
+   "upcoming": true
+  }
+ ],
+ "stats": {
+  "upcoming": 3,
+  "toDeliver": 0,
+  "toInvoice": 2,
+  "outstanding": 76000,
+  "paid": 107000
+ }
+}

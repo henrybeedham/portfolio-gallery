@@ -1,0 +1,25 @@
+// Settings every target shares. To run the app on your own device, copy Local.example.xcconfig to
+// Local.xcconfig (which git ignores) and fill in your team and a bundle prefix of your own.
+
+BUNDLE_PREFIX = com.example
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"
+
+APP_ID = $(BUNDLE_PREFIX).gallery
+APP_GROUP = group.$(APP_ID)
+
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+TARGETED_DEVICE_FAMILY = 1,2
+SWIFT_VERSION = 6.0
+CODE_SIGN_STYLE = Automatic
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MACCATALYST = NO
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
+GENERATE_INFOPLIST_FILE = NO
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+SWIFT_EMIT_LOC_STRINGS = YES

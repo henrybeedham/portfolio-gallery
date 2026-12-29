@@ -1,0 +1,43 @@
+{
+ "indexable": false,
+ "summary": "",
+ "theme": {
+  "id": "harbour",
+  "scheme": "system",
+  "color": {
+   "light": "#e9eff4",
+   "dark": "#11171b"
+  },
+  "css": ":root{--accent:#164a73;--accent-text:#f3f6f9;--bg:#e9eff4;--bg-elevated:#f3f6f9;--border:#ccd8e2;--border-strong:#93a6b8;--danger:#a8342f;--danger-soft:rgba(168, 52, 47, 0.1);--header-bg:rgba(233, 239, 244, 0.78);--highlight:#0f6e78;--lightbox-bg:rgba(243, 246, 249, 0.96);--overlay:rgba(233, 239, 244, 0.84);--placeholder:#d6e0e8;--success:#226b4a;--success-soft:rgba(34, 107, 74, 0.1);--surface:#dde6ed;--surface-strong:#cfdbe5;--text:#14243a;--text-muted:#3a4d63;--text-subtle:#5b6d81;--warning:#7f5a0a;--warning-soft:rgba(127, 90, 10, 0.1);color-scheme:light}\n@media (prefers-color-scheme: dark){:root{--accent:#6fc0cb;--accent-text:#11171b;--bg:#11171b;--bg-elevated:#161d21;--border:#273036;--border-strong:#3a454c;--danger:#f69c8d;--danger-soft:rgba(246, 156, 141, 0.1);--header-bg:rgba(17, 23, 27, 0.76);--highlight:#6fc0cb;--lightbox-bg:rgba(5, 8, 10, 0.95);--overlay:rgba(17, 23, 27, 0.84);--placeholder:#1d252a;--success:#8ec899;--success-soft:rgba(142, 200, 153, 0.1);--surface:#1a2126;--surface-strong:#21282e;--text:#e4e8ec;--text-muted:#959ca1;--text-subtle:#6c7377;--warning:#dcaf61;--warning-soft:rgba(220, 175, 97, 0.1);color-scheme:dark}}\n@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-400-normal.DnxXpLNu.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-ext-400-normal.CyviI4c-.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Lora';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-400-italic.DYjZp4sZ.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Lora';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-ext-400-italic.D02B-RQB.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-400-normal.C38fXH4l.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-400-normal.C1nco2VV.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/_app/immutable/assets/inter-latin-500-normal.Cerq10X2.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-500-normal.CV4jyFjo.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/_app/immutable/assets/inter-latin-600-normal.LgqL8muc.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-600-normal.D2bJ5OIk.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(/_app/immutable/assets/inter-latin-700-normal.Yt3aPRUw.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-700-normal.Ca8adRJv.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-400-italic.D1l0FflY.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-400-italic.CGFCRmTM.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n:root{--font-serif:'Lora',Georgia, 'Times New Roman', serif;--font-sans:'Inter',ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}\n:root{--radius:11px;--radius-sm:6.6px;--text-scale:1;--density:1;--glass:0.72;--photo-gap:10px}",
+  "fonts": [
+   "/_app/immutable/assets/lora-latin-400-normal.DnxXpLNu.woff2",
+   "/_app/immutable/assets/inter-latin-400-normal.C38fXH4l.woff2"
+  ],
+  "icons": {
+   "favicon": "/site/icon/harbour/system/favicon.svg?v=2-b43f8245dd-S",
+   "touch": "/site/icon/harbour/light/180.png?v=2-b43f8245dd-S"
+  }
+ },
+ "album": {
+  "id": 2,
+  "slug": "harbour-wedding",
+  "title": "Harbour Wedding",
+  "albumDate": "2026-11-14",
+  "expiresAt": null,
+  "layout": "grid",
+  "sortOrder": "oldest",
+  "sectionsCollapsed": false,
+  "hasPassword": true,
+  "isPublic": true
+ },
+ "preview": true,
+ "expired": false,
+ "origin": "https://photos.example.com",
+ "shareImage": {
+  "key": "C8nS0AUcXjnDEZyg",
+  "v": 1,
+  "w": 1800,
+  "h": 1200
+ },
+ "status": "locked"
+}

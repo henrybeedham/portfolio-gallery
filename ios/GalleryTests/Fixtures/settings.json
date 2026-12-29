@@ -1,0 +1,282 @@
+{
+ "current": {
+  "siteTitle": "Sample Studio",
+  "copyright": "© {year} {title}. All rights reserved.",
+  "heroTitle": "Photographs of people\nand the coast",
+  "heroDescription": "Weddings, events and landscapes.",
+  "heroImage": null,
+  "featuredAlbumId": 1,
+  "galleriesIntro": "Recent work.",
+  "aboutTitle": "About",
+  "aboutText": "A small studio by the sea.\n\nAvailable for events and portraits.",
+  "contactEmail": "studio@example.com",
+  "contactPhone": "01234 567890",
+  "showContactOnHome": true,
+  "features": {
+   "jobs": true,
+   "invoices": true,
+   "enquiries": true,
+   "analytics": true,
+   "lightroom": true,
+   "app": true,
+   "widgets": true,
+   "mcp": true
+  },
+  "discordWebhook": "",
+  "notifications": {
+   "enquiry": true,
+   "albumDownload": true,
+   "sectionDownload": true,
+   "selectionDownload": true,
+   "photoDownload": true,
+   "error": true,
+   "update": true
+  },
+  "theme": "harbour",
+  "scheme": "system",
+  "adminTheme": "",
+  "adminScheme": "",
+  "headingFont": "lora",
+  "bodyFont": "inter",
+  "radius": 11,
+  "contrast": 100,
+  "textSize": 15,
+  "density": "comfortable",
+  "photoGap": 10,
+  "glass": 72,
+  "defaultDescription": "",
+  "defaultAlbumTheme": "",
+  "defaultAlbumScheme": "",
+  "defaultLayout": "grid",
+  "defaultSort": "oldest",
+  "defaultPublic": true,
+  "defaultShowOnHome": false,
+  "defaultExpiryDays": 0
+ },
+ "featurable": [
+  {
+   "id": 9,
+   "title": "Test Album 6336",
+   "expired": false,
+   "locked": false
+  },
+  {
+   "id": 8,
+   "title": "Test Album 1067",
+   "expired": false,
+   "locked": false
+  },
+  {
+   "id": 7,
+   "title": "Test Album 6087",
+   "expired": false,
+   "locked": false
+  },
+  {
+   "id": 6,
+   "title": "Test Album 4502",
+   "expired": false,
+   "locked": false
+  },
+  {
+   "id": 4,
+   "title": "Studio Portraits",
+   "expired": false,
+   "locked": false
+  },
+  {
+   "id": 3,
+   "title": "Charity Gala 2026",
+   "expired": false,
+   "locked": false
+  },
+  {
+   "id": 2,
+   "title": "Harbour Wedding",
+   "expired": false,
+   "locked": true
+  },
+  {
+   "id": 1,
+   "title": "Coastal Light",
+   "expired": false,
+   "locked": false
+  }
+ ],
+ "themes": [
+  {
+   "id": "paper",
+   "name": "Paper",
+   "description": "Warm paper and ink, or charcoal and cream.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f6f1e8",
+     "surface": "#fbf8f2",
+     "text": "#26231f",
+     "muted": "#6d655a",
+     "border": "#ddd4c5",
+     "accent": "#26231f"
+    },
+    "dark": {
+     "bg": "#141311",
+     "surface": "#1b1a17",
+     "text": "#ece5d9",
+     "muted": "#a99f90",
+     "border": "#33302a",
+     "accent": "#ece5d9"
+    }
+   }
+  },
+  {
+   "id": "green",
+   "name": "Green",
+   "description": "Bottle green and antique gold, or soft sage with bottle-green type.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#dbe8d5",
+     "surface": "#e6efe1",
+     "text": "#122a1c",
+     "muted": "#2c4d38",
+     "border": "#bdd2b5",
+     "accent": "#8f6c18"
+    },
+    "dark": {
+     "bg": "#14261c",
+     "surface": "#182c21",
+     "text": "#efe8d6",
+     "muted": "#b3b29b",
+     "border": "#2a4334",
+     "accent": "#e2c068"
+    }
+   }
+  },
+  {
+   "id": "linen",
+   "name": "Linen",
+   "description": "Warm linen paper with espresso type and terracotta accents.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": true
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f6f1e9",
+     "surface": "#fbf8f3",
+     "text": "#2b211a",
+     "muted": "#5a4b3f",
+     "border": "#e0d6c6",
+     "accent": "#b4532f"
+    },
+    "dark": {
+     "bg": "#1a150e",
+     "surface": "#201b13",
+     "text": "#ebe7e1",
+     "muted": "#a09a92",
+     "border": "#342d23",
+     "accent": "#f9916c"
+    }
+   }
+  },
+  {
+   "id": "harbour",
+   "name": "Harbour",
+   "description": "Cool sea-mist blue with navy type and teal accents.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": true
+   },
+   "swatch": {
+    "light": {
+     "bg": "#e9eff4",
+     "surface": "#f3f6f9",
+     "text": "#14243a",
+     "muted": "#3a4d63",
+     "border": "#ccd8e2",
+     "accent": "#0f6e78"
+    },
+    "dark": {
+     "bg": "#11171b",
+     "surface": "#161d21",
+     "text": "#e4e8ec",
+     "muted": "#959ca1",
+     "border": "#273036",
+     "accent": "#6fc0cb"
+    }
+   }
+  },
+  {
+   "id": "midnight-ink",
+   "name": "Midnight Ink",
+   "description": "Deep navy with soft white type and warm coral accents.",
+   "source": "built-in",
+   "generated": {
+    "light": true,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#e9f0ff",
+     "surface": "#f3f7ff",
+     "text": "#1a2540",
+     "muted": "#56627b",
+     "border": "#ccd5e7",
+     "accent": "#9d4522"
+    },
+    "dark": {
+     "bg": "#0f1729",
+     "surface": "#131c31",
+     "text": "#eef1f8",
+     "muted": "#a9b3c9",
+     "border": "#243150",
+     "accent": "#ff9e7a"
+    }
+   }
+  },
+  {
+   "id": "aubergine",
+   "name": "Aubergine",
+   "description": "Dark plum with blush type and peach highlights.",
+   "source": "built-in",
+   "generated": {
+    "light": true,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f7ebff",
+     "surface": "#fbf4ff",
+     "text": "#301d3b",
+     "muted": "#6c5a77",
+     "border": "#decfe7",
+     "accent": "#915026"
+    },
+    "dark": {
+     "bg": "#22142a",
+     "surface": "#281830",
+     "text": "#f6ecf3",
+     "muted": "#c8b2c4",
+     "border": "#3f2a4a",
+     "accent": "#ffb58a"
+    }
+   }
+  }
+ ],
+ "push": {
+  "publicKey": "BNysxFXEntn6Vcq9kFaHNCUt-FWe8LZDM-4-TmrE7KmOslcVcQexzBBw6ynARnPgPt586BU2drvmtdmaZ61gH_8",
+  "devices": []
+ },
+ "passkeys": [],
+ "username": "admin"
+}

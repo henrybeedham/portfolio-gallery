@@ -1,0 +1,91 @@
+{
+ "year": 2026,
+ "basis": "paid",
+ "label": "2026–27",
+ "years": [
+  {
+   "value": 2026,
+   "label": "2026–27"
+  },
+  {
+   "value": 2025,
+   "label": "2025–26"
+  }
+ ],
+ "invoices": [
+  {
+   "id": 5,
+   "number": "78193642",
+   "client": "Northwind",
+   "jobs": "Book Launch",
+   "issueDate": "2026-03-13",
+   "dueDate": null,
+   "paidAt": "2026-04-22",
+   "paidAmount": 12000,
+   "total": 12000,
+   "imported": false
+  },
+  {
+   "id": 4,
+   "number": "43130034",
+   "client": "Acme Events Ltd",
+   "jobs": "Team Day",
+   "issueDate": "2026-06-21",
+   "dueDate": null,
+   "paidAt": "2026-07-01",
+   "paidAmount": 36000,
+   "total": 36000,
+   "imported": false
+  },
+  {
+   "id": 7,
+   "number": "EXT-1",
+   "client": "Northwind",
+   "jobs": "Headshots",
+   "issueDate": "2026-10-29",
+   "dueDate": null,
+   "paidAt": "2026-11-08",
+   "paidAmount": 15000,
+   "total": 15000,
+   "imported": true
+  },
+  {
+   "id": 2,
+   "number": "44597656",
+   "client": "Northwind",
+   "jobs": "Headshots",
+   "issueDate": "2026-10-24",
+   "dueDate": "2026-11-23",
+   "paidAt": "2026-11-28",
+   "paidAmount": 18000,
+   "total": 18000,
+   "imported": false
+  },
+  {
+   "id": 6,
+   "number": "84495948",
+   "client": "Sam and Alex",
+   "jobs": "Harbour Wedding",
+   "issueDate": "2026-12-23",
+   "dueDate": "2027-01-17",
+   "paidAt": "2026-12-27",
+   "paidAmount": 20000,
+   "total": 66000,
+   "imported": false
+  },
+  {
+   "id": 8,
+   "number": "70501554",
+   "client": "Northwind",
+   "jobs": "Harvest Supper 1769",
+   "issueDate": "2026-12-28",
+   "dueDate": null,
+   "paidAt": "2026-12-28",
+   "paidAmount": 6000,
+   "total": 6000,
+   "imported": false
+  }
+ ],
+ "total": 153000,
+ "unpaid": 46000
+}

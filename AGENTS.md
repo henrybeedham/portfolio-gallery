@@ -203,8 +203,9 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
   are a Scriptable script, `scriptable/Gallery.js`, bundled like the Lightroom plugin and copied from
   `/admin/widgets` with the site's address (and a fresh token) filled in (`widget-script.ts`). It
   takes a **widget** token: API tokens have a `scope`, `full` (Lightroom, `requireToken(event)`),
-  `mcp` (the MCP server) or `widget` (read-only, `requireToken(event, 'widget')`). `WidgetPreview.svelte` mirrors the
+  `mcp` (the MCP server), `app` (the iPhone app) or `widget` (read-only, `requireToken(event, 'widget')`). `WidgetPreview.svelte` mirrors the
   script's layouts for the admin page; change both together.
+- **iPhone app API:** `/api/app/v1/…`, for the app in `ios/` (see iPhone app below).
 - **Search engines.** Only albums reachable from the homepage are indexed: `isIndexable()` in
   `albums.ts` (public, listed on the homepage or featured, no password, not expired). Every other
   album is link-only, so its pages send `noindex` (meta tag and `X-Robots-Tag`) and so do its images
@@ -262,7 +263,7 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 ## Features
 
 Parts of the app can be turned off under Settings → Features and in the setup wizard: `jobs`,
-`invoices`, `enquiries`, `analytics`, `lightroom`, `widgets` and `mcp` (`src/lib/features.ts`).
+`invoices`, `enquiries`, `analytics`, `lightroom`, `app`, `widgets` and `mcp` (`src/lib/features.ts`).
 Galleries are always on. They're `SiteSettings.features` (so `data.settings.features` is on every
 page), read on the server with `featureOn()`. A feature that's off must leave no trace:
 
@@ -305,6 +306,36 @@ page), read on the server with `featureOn()`. A feature that's off must leave no
   `src/instrumentation.server.ts` sends them over OTLP only when `OTEL_EXPORTER_OTLP_ENDPOINT` is
   set. `server.js` imports the built instrumentation before the handler and flushes it on
   shutdown. `LOG_FORMAT=json` makes `server.js` write the console as JSON lines.
+
+## iPhone app
+
+- **The app** (`ios/`, Swift 6 and SwiftUI, iOS 26 and later) runs a site from an iPhone or iPad: all
+  of the admin, and the public pages as visitors see them. It works with any site; nothing about one
+  site or owner is in it. `ios/README.md` says how to build, sign and test it.
+- **Its API** is `/api/app/v1/…` (`src/routes/api/app/v1/routes.ts`), one table of addresses, each
+  the admin's own `load`, form action or endpoint run through `adapt.ts` (`view`, `submit`, `as`).
+  Write the logic for the website and add a line to the table; never write it twice. The hook lets a
+  request in with an `app` token, and nothing else there uses the session cookie.
+  `tests/integration/app.test.ts` checks every address in the table refuses anyone else.
+- **When you add an admin feature**, add its address to the table and its screen or control to the
+  app, as with MCP. Changing what a `load` returns can break copies of the app that are already
+  installed: add fields rather than renaming or removing them.
+- **Signing in** (`app-auth.ts`) is the site's own OAuth with one built-in client, `gallery-ios`,
+  returning to `portfolio-gallery://oauth`. It gives an API token with scope `app`: full access, like
+  the session, so it's only given on the consent page, is listed under Apps → iPhone App and can be
+  revoked there.
+- **Passkeys** can only be made by a page at the site's own address, so the app opens
+  `/admin/app/passkey` in a sheet, which goes back to `portfolio-gallery://passkey`.
+- **Copies of the site's code** in `ios/Shared/Core`: theme colours (`ColorMaths`, `ThemeColors`), the
+  shuffle and job clashes (`JobLogic`), dates (`Format`) and money (`Money`). After changing the
+  originals, change these, run `bun ios/scripts/reference.ts` and the app's tests;
+  `tests/unit/ios.test.ts` fails until the reference is up to date.
+- **Layout**: `Shared/` is for the app, its widgets (`GalleryWidgets/`) and the share extension
+  (`GalleryShare/`); `Gallery/Screens` has a file or folder for each section of the admin. New files
+  are picked up by the Xcode project on their own.
+- Pages load with `ResourceView("path", as: Model.self)`, which also keeps the last answer for reading
+  offline (`OfflineStore`); change things with `app.perform`, which reloads what's showing. Colours
+  come from `Palette`, the site's theme, never fixed ones; headings use `Font.heading`.
 
 ## Lightroom plugin
 

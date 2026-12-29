@@ -1,0 +1,167 @@
+{
+ "invoices": [
+  {
+   "id": 3,
+   "number": "17711154",
+   "jobs": [
+    {
+     "id": 1,
+     "title": "Winter Ball"
+    }
+   ],
+   "billToName": "Acme Events Ltd",
+   "issueDate": "2026-12-28",
+   "dueDate": null,
+   "total": 30000,
+   "paidAt": null,
+   "paidAmount": 0,
+   "state": "draft",
+   "imported": false,
+   "style": "harbour"
+  },
+  {
+   "id": 8,
+   "number": "70501554",
+   "jobs": [
+    {
+     "id": 11,
+     "title": "Harvest Supper 1769"
+    }
+   ],
+   "billToName": "Northwind",
+   "issueDate": "2026-12-28",
+   "dueDate": null,
+   "total": 6000,
+   "paidAt": "2026-12-28",
+   "paidAmount": 6000,
+   "state": "paid",
+   "imported": false,
+   "style": "harbour"
+  },
+  {
+   "id": 6,
+   "number": "84495948",
+   "jobs": [
+    {
+     "id": 3,
+     "title": "Harbour Wedding"
+    }
+   ],
+   "billToName": "Sam and Alex",
+   "issueDate": "2026-12-23",
+   "dueDate": "2027-01-17",
+   "total": 66000,
+   "paidAt": "2026-12-27",
+   "paidAmount": 20000,
+   "state": "part-paid",
+   "imported": false,
+   "style": "harbour"
+  },
+  {
+   "id": 1,
+   "number": "87400537",
+   "jobs": [
+    {
+     "id": 4,
+     "title": "Charity Gala"
+    }
+   ],
+   "billToName": "Acme Events Ltd",
+   "issueDate": "2026-11-18",
+   "dueDate": "2026-12-18",
+   "total": 30000,
+   "paidAt": null,
+   "paidAmount": 0,
+   "state": "overdue",
+   "imported": false,
+   "style": "harbour"
+  },
+  {
+   "id": 7,
+   "number": "EXT-1",
+   "jobs": [
+    {
+     "id": 5,
+     "title": "Headshots"
+    }
+   ],
+   "billToName": "Northwind",
+   "issueDate": "2026-10-29",
+   "dueDate": null,
+   "total": 15000,
+   "paidAt": "2026-11-08",
+   "paidAmount": 15000,
+   "state": "paid",
+   "imported": true,
+   "style": "harbour"
+  },
+  {
+   "id": 2,
+   "number": "44597656",
+   "jobs": [
+    {
+     "id": 5,
+     "title": "Headshots"
+    }
+   ],
+   "billToName": "Northwind",
+   "issueDate": "2026-10-24",
+   "dueDate": "2026-11-23",
+   "total": 18000,
+   "paidAt": "2026-11-28",
+   "paidAmount": 18000,
+   "state": "paid",
+   "imported": false,
+   "style": "harbour"
+  },
+  {
+   "id": 4,
+   "number": "43130034",
+   "jobs": [
+    {
+     "id": 9,
+     "title": "Team Day"
+    }
+   ],
+   "billToName": "Acme Events Ltd",
+   "issueDate": "2026-06-21",
+   "dueDate": null,
+   "total": 36000,
+   "paidAt": "2026-07-01",
+   "paidAmount": 36000,
+   "state": "paid",
+   "imported": false,
+   "style": "harbour"
+  },
+  {
+   "id": 5,
+   "number": "78193642",
+   "jobs": [
+    {
+     "id": 10,
+     "title": "Book Launch"
+    }
+   ],
+   "billToName": "Northwind",
+   "issueDate": "2026-03-13",
+   "dueDate": null,
+   "total": 12000,
+   "paidAt": "2026-04-22",
+   "paidAmount": 12000,
+   "state": "paid",
+   "imported": false,
+   "style": "harbour"
+  }
+ ],
+ "stats": {
+  "outstanding": 76000,
+  "unpaidCount": 2,
+  "overdue": 30000,
+  "overdueCount": 1,
+  "paidThisYear": 87000,
+  "paidThisYearCount": 5,
+  "drafted": 30000,
+  "draftCount": 1,
+  "year": "2026"
+ }
+}

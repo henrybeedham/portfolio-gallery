@@ -1,0 +1,7 @@
+// Copy to Local.xcconfig and fill in. A free Apple ID is enough: see ios/README.md.
+
+// Your team's id: Xcode → Settings → Accounts, or the OU of your signing certificate.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Anything of your own, in reverse-domain form. Bundle ids are unique across all of Apple.
+BUNDLE_PREFIX = com.yourname

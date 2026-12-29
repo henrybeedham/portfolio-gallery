@@ -1,0 +1,516 @@
+{
+ "insights": {
+  "range": {
+   "period": "all",
+   "from": "2026-03-01",
+   "to": "2026-12-31",
+   "label": "All time",
+   "previous": null
+  },
+  "stats": {
+   "paid": 107000,
+   "invoiced": 76000,
+   "uninvoiced": 30000,
+   "tentative": 0,
+   "booked": 213000,
+   "jobs": 7,
+   "averageJob": 30429,
+   "daysToPayment": 21
+  },
+  "previous": null,
+  "monthly": [
+   {
+    "key": "2026-03",
+    "short": "Mar",
+    "long": "Mar 2026",
+    "year": "2026",
+    "future": false,
+    "values": {
+     "paid": 12000,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 1
+   },
+   {
+    "key": "2026-04",
+    "short": "Apr",
+    "long": "Apr 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 0,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 0
+   },
+   {
+    "key": "2026-05",
+    "short": "May",
+    "long": "May 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 0,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 0
+   },
+   {
+    "key": "2026-06",
+    "short": "Jun",
+    "long": "Jun 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 36000,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 1
+   },
+   {
+    "key": "2026-07",
+    "short": "Jul",
+    "long": "Jul 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 0,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 0
+   },
+   {
+    "key": "2026-08",
+    "short": "Aug",
+    "long": "Aug 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 0,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 0
+   },
+   {
+    "key": "2026-09",
+    "short": "Sep",
+    "long": "Sep 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 0,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 0
+   },
+   {
+    "key": "2026-10",
+    "short": "Oct",
+    "long": "Oct 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 33000,
+     "invoiced": 0,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 1
+   },
+   {
+    "key": "2026-11",
+    "short": "Nov",
+    "long": "Nov 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 0,
+     "invoiced": 30000,
+     "booked": 0,
+     "tentative": 0
+    },
+    "jobs": 1
+   },
+   {
+    "key": "2026-12",
+    "short": "Dec",
+    "long": "Dec 2026",
+    "year": "",
+    "future": false,
+    "values": {
+     "paid": 26000,
+     "invoiced": 46000,
+     "booked": 30000,
+     "tentative": 0
+    },
+    "jobs": 3
+   }
+  ],
+  "byClient": [
+   {
+    "key": "Acme Events Ltd",
+    "label": "Acme Events Ltd",
+    "value": 96000
+   },
+   {
+    "key": "Sam and Alex",
+    "label": "Sam and Alex",
+    "value": 66000
+   },
+   {
+    "key": "Northwind",
+    "label": "Northwind",
+    "value": 51000
+   }
+  ],
+  "byBilling": [
+   {
+    "key": "Other",
+    "label": "Other",
+    "value": 213000
+   }
+  ],
+  "gallery": {
+   "trackingSince": "2026-12-28",
+   "weeks": [
+    {
+     "key": "2026-12-28",
+     "label": "w/c 28 Dec 2026",
+     "views": 40,
+     "photos": 0,
+     "albums": 0
+    }
+   ],
+   "totals": {
+    "views": 40,
+    "photos": 0,
+    "albums": 0
+   },
+   "top": [
+    {
+     "id": 1,
+     "title": "Coastal Light",
+     "views": 14,
+     "photos": 0,
+     "albums": 0
+    },
+    {
+     "id": 3,
+     "title": "Charity Gala 2026",
+     "views": 13,
+     "photos": 0,
+     "albums": 0
+    },
+    {
+     "id": 4,
+     "title": "Studio Portraits",
+     "views": 13,
+     "photos": 0,
+     "albums": 0
+    }
+   ]
+  }
+ },
+ "audience": {
+  "trafficSince": "2026-12-28",
+  "galleries": {
+   "sources": [
+    {
+     "key": "instagram",
+     "label": "Instagram",
+     "value": 26
+    },
+    {
+     "key": "direct",
+     "label": "Direct or an app",
+     "value": 14
+    }
+   ],
+   "devices": [
+    {
+     "key": "computer",
+     "label": "Computer",
+     "value": 20
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "value": 20
+    }
+   ]
+  },
+  "portfolio": {
+   "views": 20,
+   "enquiries": 2,
+   "conversion": 10,
+   "months": [
+    {
+     "month": "2026-12",
+     "views": 20,
+     "enquiries": 2
+    }
+   ],
+   "sources": [
+    {
+     "key": "search",
+     "label": "Search engines",
+     "value": 20
+    }
+   ],
+   "devices": [
+    {
+     "key": "phone",
+     "label": "Phone",
+     "value": 20
+    }
+   ]
+  },
+  "delivery": {
+   "published": 6,
+   "opened": 3,
+   "downloadedFrom": 0,
+   "hoursToView": 0,
+   "hoursToDownload": null,
+   "downloadRate": null,
+   "downloadRateSince": null,
+   "unopened": []
+  },
+  "favourites": []
+ },
+ "business": {
+  "enquiries": {
+   "received": 2,
+   "read": 0,
+   "jobs": 0,
+   "confirmed": 0,
+   "paid": 0,
+   "hoursToRead": null,
+   "value": 0
+  },
+  "leadTime": {
+   "counted": 1,
+   "medianDays": 3,
+   "buckets": [
+    {
+     "key": "week",
+     "label": "Under a week",
+     "value": 1
+    },
+    {
+     "key": "month",
+     "label": "1–4 weeks",
+     "value": 0
+    },
+    {
+     "key": "quarter",
+     "label": "1–3 months",
+     "value": 0
+    },
+    {
+     "key": "half",
+     "label": "3–6 months",
+     "value": 0
+    },
+    {
+     "key": "later",
+     "label": "Over 6 months",
+     "value": 0
+    }
+   ]
+  },
+  "seasonality": {
+   "months": [
+    {
+     "key": "1",
+     "label": "Jan",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "2",
+     "label": "Feb",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "3",
+     "label": "Mar",
+     "jobs": 1,
+     "money": 12000
+    },
+    {
+     "key": "4",
+     "label": "Apr",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "5",
+     "label": "May",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "6",
+     "label": "Jun",
+     "jobs": 1,
+     "money": 36000
+    },
+    {
+     "key": "7",
+     "label": "Jul",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "8",
+     "label": "Aug",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "9",
+     "label": "Sep",
+     "jobs": 0,
+     "money": 0
+    },
+    {
+     "key": "10",
+     "label": "Oct",
+     "jobs": 1,
+     "money": 33000
+    },
+    {
+     "key": "11",
+     "label": "Nov",
+     "jobs": 1,
+     "money": 30000
+    },
+    {
+     "key": "12",
+     "label": "Dec",
+     "jobs": 3,
+     "money": 102000
+    }
+   ],
+   "weekdays": [
+    {
+     "key": "0",
+     "label": "Mon",
+     "jobs": 2
+    },
+    {
+     "key": "1",
+     "label": "Tue",
+     "jobs": 2
+    },
+    {
+     "key": "2",
+     "label": "Wed",
+     "jobs": 0
+    },
+    {
+     "key": "3",
+     "label": "Thu",
+     "jobs": 2
+    },
+    {
+     "key": "4",
+     "label": "Fri",
+     "jobs": 1
+    },
+    {
+     "key": "5",
+     "label": "Sat",
+     "jobs": 0
+    },
+    {
+     "key": "6",
+     "label": "Sun",
+     "jobs": 0
+    }
+   ]
+  },
+  "hourly": {
+   "rate": 6469,
+   "hours": 32,
+   "jobs": 6,
+   "byClient": [
+    {
+     "key": "northwind",
+     "label": "Northwind",
+     "value": 9000,
+     "note": "5 hours"
+    },
+    {
+     "key": "acme events ltd",
+     "label": "Acme Events Ltd",
+     "value": 6000,
+     "note": "16 hours"
+    },
+    {
+     "key": "sam and alex",
+     "label": "Sam and Alex",
+     "value": 6000,
+     "note": "11 hours"
+    }
+   ]
+  },
+  "clients": {
+   "clients": 3,
+   "new": 3,
+   "returning": 0,
+   "returningShare": 46.5,
+   "byYear": [
+    {
+     "key": "2025",
+     "label": "2025–26",
+     "new": 2,
+     "returning": 0
+    },
+    {
+     "key": "2026",
+     "label": "2026–27",
+     "new": 2,
+     "returning": 2
+    }
+   ]
+  }
+ },
+ "presets": [
+  {
+   "id": "academic",
+   "label": "2026–27"
+  },
+  {
+   "id": "academic-prev",
+   "label": "2025–26"
+  },
+  {
+   "id": "12m",
+   "label": "Last 12 months"
+  },
+  {
+   "id": "year",
+   "label": "2026"
+  },
+  {
+   "id": "all",
+   "label": "All time"
+  }
+ ]
+}

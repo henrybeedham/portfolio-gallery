@@ -68,7 +68,9 @@ const LARGE_BODY_PATHS = [
 	/^\/admin\/api\/albums\/\d+\/upload\/?$/,
 	/^\/api\/lightroom\/albums\/\d+\/photos\/?$/,
 	/^\/admin\/settings\/?$/,
-	/^\/admin\/api\/fonts\/?$/
+	/^\/admin\/api\/fonts\/?$/,
+	// The same, for the iPhone app.
+	/^\/api\/app\/v1\/(?:albums\/\d+\/upload|backups\/upload|settings|fonts)\/?$/
 ];
 /** Every other request body (forms, JSON) must fit in this many bytes. */
 const SMALL_BODY_LIMIT = 1024 * 1024;
