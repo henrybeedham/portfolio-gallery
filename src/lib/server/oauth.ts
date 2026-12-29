@@ -11,12 +11,16 @@ import { claim } from './ephemeral.js';
  *   name and redirect addresses, signed, so any id this site gave out can be checked.
  * - Authorisation, /admin/oauth/authorize: you sign in (password or passkey) and allow the app.
  *   PKCE with S256 is required. The code is signed too, lives five minutes and works once.
+ * - The iPhone app signs in the same way, as the one client that isn't registered: APP_CLIENT_ID.
+ *   Its code becomes an 'app' token, which can do everything you can, so nothing registered here can
+ *   ask for one, and codes for it only ever go to the app's own address.
  * - Token, /oauth/token: the code becomes an ordinary 'mcp' API token, named after the app, which
  *   doesn't expire and is revoked under Apps → MCP like any other.
  */
 import crypto from 'node:crypto';
-import { createApiToken } from './api-tokens.js';
+import { createApiToken, type TokenScope } from './api-tokens.js';
 import { sign, unsign } from './auth.js';
+import { featureOn } from './settings.js';
 
 const CODE_TTL = 5 * 60 * 1000;
 export const SCOPE = 'gallery';
@@ -67,6 +71,15 @@ interface Client {
 	/** The app's name, shown when you're asked to allow it. */
 	name: string;
 	redirectUris: string[];
+}
+
+/** The iPhone app (ios/), which every copy of the site knows without it registering. */
+export const APP_CLIENT_ID = 'gallery-ios';
+const APP_CLIENT: Client = { name: 'Gallery', redirectUris: ['portfolio-gallery://oauth'] };
+
+/** The feature that lets a client connect, which is also the scope of the token it's given. */
+export function clientKind(clientId: string): Extract<TokenScope, 'app' | 'mcp'> {
+	return clientId === APP_CLIENT_ID ? 'app' : 'mcp';
 }
 
 /**
@@ -136,6 +149,7 @@ export function registerClient(raw: unknown): RegisterResult {
 }
 
 export function readClient(clientId: string | null): Client | null {
+	if (clientId === APP_CLIENT_ID) return APP_CLIENT;
 	if (!clientId?.startsWith('mcp_')) return null;
 	const value = unsign(clientId.slice(4));
 	const data = value ? decode(value) : null;
@@ -203,13 +217,14 @@ export function issueCode(
 	clientId: string,
 	client: Client,
 	redirectUri: string,
-	challenge: string
+	challenge: string,
+	device = ''
 ) {
 	const payload: CodePayload = {
 		c: clientId,
 		r: redirectUri,
 		p: challenge,
-		n: client.name,
+		n: device || client.name,
 		e: Date.now() + CODE_TTL,
 		j: crypto.randomBytes(12).toString('base64url')
 	};
@@ -219,7 +234,7 @@ export function issueCode(
 type TokenResult =
 	{ ok: true; body: Record<string, unknown> } | { ok: false; error: string; description: string };
 
-/** Exchanges an authorisation code for an access token (an 'mcp' API token). */
+/** Exchanges an authorisation code for an access token (an 'mcp' or 'app' API token). */
 export async function exchangeCode(params: URLSearchParams): Promise<TokenResult> {
 	const fail = (error: string, description: string): TokenResult => ({
 		ok: false,
@@ -234,6 +249,8 @@ export async function exchangeCode(params: URLSearchParams): Promise<TokenResult
 	if (!isCode(code) || code.e < Date.now())
 		return fail('invalid_grant', 'The code is wrong or has expired.');
 
+	const kind = clientKind(code.c);
+	if (!featureOn(kind)) return fail('invalid_client', 'This kind of app is turned off here.');
 	const clientId = params.get('client_id');
 	if (clientId && clientId !== code.c)
 		return fail('invalid_grant', 'The code is for another client.');
@@ -256,7 +273,10 @@ export async function exchangeCode(params: URLSearchParams): Promise<TokenResult
 		month: 'short',
 		year: 'numeric'
 	});
-	const token = await createApiToken(`${code.n} (connected ${date})`, 'mcp');
+	const token = await createApiToken(
+		kind === 'app' ? code.n : `${code.n} (connected ${date})`,
+		kind
+	);
 	return {
 		ok: true,
 		body: { access_token: token, token_type: 'Bearer', scope: SCOPE }

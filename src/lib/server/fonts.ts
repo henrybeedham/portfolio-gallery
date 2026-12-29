@@ -322,6 +322,23 @@ export async function fontForPdf(
 	return row ? Buffer.from(row.data) : null;
 }
 
+/**
+ * A font for the iPhone app, in the nearest weight, or null for the device's own. iOS reads WOFF2
+ * too, so an upload that's only WOFF2 works there.
+ */
+export async function fontForApp(id: string, weight: number): Promise<Buffer | null> {
+	const font = await fontForPdf(id, weight, id);
+	if (font || !uploadedFonts().some((row) => row.id === id)) return font;
+	const row = await get<{ data: Uint8Array }>(
+		`SELECT data FROM font_files WHERE font_id = ? AND style = 'normal'
+		 ORDER BY LEAST(ABS(weight_min - ?::int), ABS(weight_max - ?::int)) LIMIT 1`,
+		id,
+		weight,
+		weight
+	);
+	return row ? Buffer.from(row.data) : null;
+}
+
 /** The bundled default for a role, as PDFKit can read it. */
 export async function defaultFontForPdf(role: 'heading' | 'body', weight: number): Promise<Buffer> {
 	const id = role === 'heading' ? DEFAULT_HEADING_FONT : DEFAULT_BODY_FONT;

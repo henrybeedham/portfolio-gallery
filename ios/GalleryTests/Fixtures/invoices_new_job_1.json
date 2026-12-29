@@ -1,0 +1,349 @@
+{
+ "initial": {
+  "number": "51881924",
+  "bookingIds": [
+   1
+  ],
+  "billingAddressId": null,
+  "issueDate": "2026-12-28",
+  "dueDate": null,
+  "billToName": "Acme Events Ltd",
+  "billToAddress": "",
+  "sender": {
+   "name": "Sample Studio",
+   "address": "1 Sample Street\nSampletown",
+   "phone": "01234 567890",
+   "email": "studio@example.com"
+  },
+  "paymentDetails": "Bank: Sample\nAccount: 00000000",
+  "notes": "Thank you.",
+  "items": [
+   {
+    "description": "Photography",
+    "quantity": 5,
+    "rate": 6000
+   }
+  ],
+  "discount": null,
+  "style": "harbour",
+  "paidAt": null,
+  "paidAmount": 0,
+  "draft": false,
+  "imported": false
+ },
+ "duplicate": false,
+ "addresses": [
+  {
+   "id": 1,
+   "label": "Acme",
+   "organisation": "Acme Events Ltd",
+   "address": "2 Example Road\nExampleton"
+  }
+ ],
+ "jobs": [
+  {
+   "id": 11,
+   "title": "Harvest Supper 1769",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "startsAt": "2026-12-28",
+   "endsAt": null,
+   "status": "confirmed"
+  },
+  {
+   "id": 1,
+   "title": "Winter Ball",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "startsAt": "2026-12-31T18:00",
+   "endsAt": "2026-12-31T23:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 2,
+   "title": "Product Shoot",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "startsAt": "2026-12-31T19:00",
+   "endsAt": "2026-12-31T21:00",
+   "status": "tentative"
+  },
+  {
+   "id": 6,
+   "title": "Spring Concert",
+   "client": "City Choir",
+   "billingAddressId": null,
+   "startsAt": "2027-02-26",
+   "endsAt": null,
+   "status": "confirmed"
+  },
+  {
+   "id": 7,
+   "title": "Undated Family Shoot",
+   "client": "The Taylors",
+   "billingAddressId": null,
+   "startsAt": null,
+   "endsAt": null,
+   "status": "tentative"
+  },
+  {
+   "id": 8,
+   "title": "Cancelled Fair",
+   "client": "City Choir",
+   "billingAddressId": null,
+   "startsAt": "2026-12-18T10:00",
+   "endsAt": null,
+   "status": "cancelled"
+  },
+  {
+   "id": 3,
+   "title": "Harbour Wedding",
+   "client": "Sam and Alex",
+   "billingAddressId": null,
+   "startsAt": "2026-12-08T11:00",
+   "endsAt": "2026-12-08T22:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 4,
+   "title": "Charity Gala",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "startsAt": "2026-11-13T18:30",
+   "endsAt": "2026-11-13T23:30",
+   "status": "confirmed"
+  },
+  {
+   "id": 5,
+   "title": "Headshots",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "startsAt": "2026-10-19T09:00",
+   "endsAt": "2026-10-19T12:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 9,
+   "title": "Team Day",
+   "client": "Acme Events Ltd",
+   "billingAddressId": null,
+   "startsAt": "2026-06-11T10:00",
+   "endsAt": "2026-06-11T16:00",
+   "status": "confirmed"
+  },
+  {
+   "id": 10,
+   "title": "Book Launch",
+   "client": "Northwind",
+   "billingAddressId": null,
+   "startsAt": "2026-03-03T18:00",
+   "endsAt": "2026-03-03T20:00",
+   "status": "confirmed"
+  }
+ ],
+ "clients": [
+  {
+   "client": "Acme Events Ltd",
+   "billingAddressId": null
+  },
+  {
+   "client": "City Choir",
+   "billingAddressId": null
+  },
+  {
+   "client": "Northwind",
+   "billingAddressId": null
+  },
+  {
+   "client": "Sam and Alex",
+   "billingAddressId": null
+  },
+  {
+   "client": "The Taylors",
+   "billingAddressId": null
+  }
+ ],
+ "themes": [
+  {
+   "id": "paper",
+   "name": "Paper",
+   "description": "Warm paper and ink, or charcoal and cream.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f6f1e8",
+     "surface": "#fbf8f2",
+     "text": "#26231f",
+     "muted": "#6d655a",
+     "border": "#ddd4c5",
+     "accent": "#26231f"
+    },
+    "dark": {
+     "bg": "#141311",
+     "surface": "#1b1a17",
+     "text": "#ece5d9",
+     "muted": "#a99f90",
+     "border": "#33302a",
+     "accent": "#ece5d9"
+    }
+   }
+  },
+  {
+   "id": "green",
+   "name": "Green",
+   "description": "Bottle green and antique gold, or soft sage with bottle-green type.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#dbe8d5",
+     "surface": "#e6efe1",
+     "text": "#122a1c",
+     "muted": "#2c4d38",
+     "border": "#bdd2b5",
+     "accent": "#8f6c18"
+    },
+    "dark": {
+     "bg": "#14261c",
+     "surface": "#182c21",
+     "text": "#efe8d6",
+     "muted": "#b3b29b",
+     "border": "#2a4334",
+     "accent": "#e2c068"
+    }
+   }
+  },
+  {
+   "id": "linen",
+   "name": "Linen",
+   "description": "Warm linen paper with espresso type and terracotta accents.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": true
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f6f1e9",
+     "surface": "#fbf8f3",
+     "text": "#2b211a",
+     "muted": "#5a4b3f",
+     "border": "#e0d6c6",
+     "accent": "#b4532f"
+    },
+    "dark": {
+     "bg": "#1a150e",
+     "surface": "#201b13",
+     "text": "#ebe7e1",
+     "muted": "#a09a92",
+     "border": "#342d23",
+     "accent": "#f9916c"
+    }
+   }
+  },
+  {
+   "id": "harbour",
+   "name": "Harbour",
+   "description": "Cool sea-mist blue with navy type and teal accents.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": true
+   },
+   "swatch": {
+    "light": {
+     "bg": "#e9eff4",
+     "surface": "#f3f6f9",
+     "text": "#14243a",
+     "muted": "#3a4d63",
+     "border": "#ccd8e2",
+     "accent": "#0f6e78"
+    },
+    "dark": {
+     "bg": "#11171b",
+     "surface": "#161d21",
+     "text": "#e4e8ec",
+     "muted": "#959ca1",
+     "border": "#273036",
+     "accent": "#6fc0cb"
+    }
+   }
+  },
+  {
+   "id": "midnight-ink",
+   "name": "Midnight Ink",
+   "description": "Deep navy with soft white type and warm coral accents.",
+   "source": "built-in",
+   "generated": {
+    "light": true,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#e9f0ff",
+     "surface": "#f3f7ff",
+     "text": "#1a2540",
+     "muted": "#56627b",
+     "border": "#ccd5e7",
+     "accent": "#9d4522"
+    },
+    "dark": {
+     "bg": "#0f1729",
+     "surface": "#131c31",
+     "text": "#eef1f8",
+     "muted": "#a9b3c9",
+     "border": "#243150",
+     "accent": "#ff9e7a"
+    }
+   }
+  },
+  {
+   "id": "aubergine",
+   "name": "Aubergine",
+   "description": "Dark plum with blush type and peach highlights.",
+   "source": "built-in",
+   "generated": {
+    "light": true,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f7ebff",
+     "surface": "#fbf4ff",
+     "text": "#301d3b",
+     "muted": "#6c5a77",
+     "border": "#decfe7",
+     "accent": "#915026"
+    },
+    "dark": {
+     "bg": "#22142a",
+     "surface": "#281830",
+     "text": "#f6ecf3",
+     "muted": "#c8b2c4",
+     "border": "#3f2a4a",
+     "accent": "#ffb58a"
+    }
+   }
+  }
+ ],
+ "invoiceSettings": {
+  "sender": {
+   "name": "Sample Studio",
+   "address": "1 Sample Street\nSampletown",
+   "phone": "01234 567890",
+   "email": "studio@example.com"
+  },
+  "paymentDetails": "Bank: Sample\nAccount: 00000000",
+  "notes": "Thank you.",
+  "itemDescription": "Photography",
+  "hourlyRate": 6000,
+  "style": "harbour"
+ }
+}

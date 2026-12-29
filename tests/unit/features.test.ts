@@ -59,6 +59,9 @@ describe('routes', () => {
 		['/admin/analytics', 'analytics'],
 		['/api/lightroom/albums', 'lightroom'],
 		['/admin/lightroom/plugin.zip', 'lightroom'],
+		['/admin/app', 'app'],
+		['/admin/api/app', 'app'],
+		['/api/app/v1/albums/3', 'app'],
 		['/api/widget', 'widgets'],
 		['/admin/api/widgets', 'widgets'],
 		['/mcp', 'mcp'],
@@ -88,6 +91,16 @@ describe('routes', () => {
 		await updateSettings({ features: { ...ALL_FEATURES, jobs: false } });
 		expect(disabledFeatureFor('/admin/jobs')).toBe('jobs');
 		expect(disabledFeatureFor('/admin/invoices')).toBeNull();
+	});
+
+	test('the iPhone app can still sign in while MCP is off', async () => {
+		await updateSettings({ features: { ...ALL_FEATURES, mcp: false } });
+		expect(disabledFeatureFor('/mcp')).toBe('mcp');
+		expect(disabledFeatureFor('/oauth/register')).toBe('mcp');
+		expect(disabledFeatureFor('/oauth/token')).toBeNull();
+		expect(disabledFeatureFor('/admin/oauth/authorize')).toBeNull();
+		await updateSettings({ features: { ...ALL_FEATURES, mcp: false, app: false } });
+		expect(disabledFeatureFor('/oauth/token')).toBe('mcp');
 	});
 });
 

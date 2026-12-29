@@ -2,13 +2,14 @@
  * Tokens for apps that talk to the site on your behalf, such as the Lightroom plugin. A token is
  * shown once when it's made; only its SHA-256 hash is stored. A 'full' token has the same power as
  * being signed in; an 'mcp' token can use the MCP server (mcp.ts), made by hand or by an app
- * connecting through OAuth (oauth.ts); a 'widget' token can only read the widget summary. Revoke
- * any you no longer use.
+ * connecting through OAuth (oauth.ts); a 'widget' token can only read the widget summary; an 'app'
+ * token belongs to an iPhone or iPad signed in to the app (app-auth.ts), and works only for its API.
+ * Revoke any you no longer use.
  */
 import crypto from 'node:crypto';
 import { all, get, run } from './db.js';
 
-export type TokenScope = 'full' | 'widget' | 'mcp';
+export type TokenScope = 'full' | 'widget' | 'mcp' | 'app';
 
 interface ApiToken {
 	id: number;
@@ -50,6 +51,28 @@ export async function createApiToken(name: string, scope: TokenScope): Promise<s
 
 export async function revokeApiToken(id: number, scope: TokenScope) {
 	await run('DELETE FROM api_tokens WHERE id = ? AND scope = ?', id, scope);
+}
+
+/** Signs out every device using the app, except the one whose token is `keep`. */
+export async function revokeAppTokens(keep = 0) {
+	await run(`DELETE FROM api_tokens WHERE scope = 'app' AND id != ?`, keep);
+}
+
+/** How often an app token's last use is written down; the app makes many requests a minute. */
+const NOTE_USE_MS = 60_000;
+
+/** The id of an iPhone app's token, or null. Other kinds of token don't work for the app's API. */
+export async function verifyAppToken(token: string): Promise<number | null> {
+	if (!token.startsWith(PREFIX) || token.length > 200) return null;
+	const row = await get<{ id: number; last_used_at: string | null }>(
+		`SELECT id, last_used_at FROM api_tokens WHERE token_hash = ? AND scope = 'app'`,
+		hash(token)
+	);
+	if (!row) return null;
+	if (!row.last_used_at || Date.now() - Date.parse(row.last_used_at) > NOTE_USE_MS) {
+		await run('UPDATE api_tokens SET last_used_at = iso_now() WHERE id = ?', row.id);
+	}
+	return row.id;
 }
 
 /**

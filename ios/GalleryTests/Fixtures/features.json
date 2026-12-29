@@ -1,0 +1,12 @@
+{
+ "features": {
+  "jobs": true,
+  "invoices": true,
+  "enquiries": true,
+  "analytics": true,
+  "lightroom": true,
+  "app": true,
+  "widgets": true,
+  "mcp": true
+ }
+}

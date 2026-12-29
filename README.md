@@ -27,6 +27,9 @@ Example site: [henrybeedham.com](https://henrybeedham.com)
 - **Jobs, invoices and enquiries**: a calendar of shoots, PDF invoices, an enquiry form and
   analytics of income and visits. Only want the galleries? Turn the rest off.
 - **Notifications** on your phone or in Discord when clients download, and iPhone widgets.
+- **An iPhone and iPad app** that does everything the admin area does, with widgets, Siri and
+  sharing straight into an album. [Build it yourself](ios/README.md) for now; it isn’t on the App
+  Store.
 - **An MCP server**, so AI assistants (Claude, ChatGPT, Cursor and others) can look things up and
   make changes. Nothing they do can delete anything.
 - **Backups** you can restore anywhere, and photos on your own disk, in an S3 bucket or in Vercel
@@ -151,15 +154,16 @@ The database is backed up automatically before every update.
 
 Under **Settings → Features** (and in the setup wizard), turn off any of:
 
-| Feature   | What goes                                                           |
-| --------- | ------------------------------------------------------------------- |
-| Jobs      | Jobs, the calendar feed, linking galleries to jobs                  |
-| Invoices  | Invoices, money on the dashboard, fees on jobs, the tax year export |
-| Enquiries | The homepage enquiry form and the Enquiries page                    |
-| Analytics | The Analytics page and visit sources (views are still counted)      |
-| Lightroom | The plugin and its API                                              |
-| Widgets   | The iPhone widgets and their API                                    |
-| MCP       | The MCP server and its sign-in                                      |
+| Feature    | What goes                                                           |
+| ---------- | ------------------------------------------------------------------- |
+| Jobs       | Jobs, the calendar feed, linking galleries to jobs                  |
+| Invoices   | Invoices, money on the dashboard, fees on jobs, the tax year export |
+| Enquiries  | The homepage enquiry form and the Enquiries page                    |
+| Analytics  | The Analytics page and visit sources (views are still counted)      |
+| Lightroom  | The plugin and its API                                              |
+| iPhone App | The app’s sign-in and API                                           |
+| Widgets    | The Scriptable iPhone widgets and their API                         |
+| MCP        | The MCP server and its sign-in                                      |
 
 <img src="assets/screenshots/admin-features.jpg" width="640" alt="Settings → Features">
 
@@ -232,7 +236,8 @@ bun run build && bun run start   # the production build on http://localhost:3000
 ```
 
 The stack: SvelteKit and Svelte 5, Tailwind CSS and shadcn-svelte, Postgres (or PGlite) with
-Drizzle, sharp for images and PDFKit for invoices. [AGENTS.md](AGENTS.md) explains the codebase.
+Drizzle, sharp for images and PDFKit for invoices. [AGENTS.md](AGENTS.md) explains the codebase. The
+iPhone app is in [ios](ios/README.md).
 
 ## FAQ
 

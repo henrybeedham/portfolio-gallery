@@ -29,6 +29,7 @@ const PAGES = [
 	'/admin/settings/features',
 	'/admin/settings/errors',
 	'/admin/lightroom',
+	'/admin/app',
 	'/admin/widgets',
 	'/admin/mcp'
 ];
@@ -231,6 +232,33 @@ test('changing the site title shows on the homepage', async ({ page }, testInfo)
 	await expect(page.getByText('Settings saved')).toBeVisible();
 	await page.goto('/');
 	await expect(page).toHaveTitle(new RegExp(title));
+});
+
+test('a passkey is added from the page the iPhone app opens', async ({ page, baseURL }) => {
+	const session = await page.context().newCDPSession(page);
+	await session.send('WebAuthn.enable');
+	await session.send('WebAuthn.addVirtualAuthenticator', {
+		options: {
+			protocol: 'ctap2',
+			transport: 'internal',
+			hasResidentKey: true,
+			hasUserVerification: true,
+			isUserVerified: true
+		}
+	});
+	// Passkeys need a name, not an IP address; the session cookie is for the address signed in at.
+	const { port } = new URL(baseURL!);
+	const cookies = await page.context().cookies();
+	await page.context().addCookies(cookies.map((cookie) => ({ ...cookie, domain: 'localhost' })));
+	await page.goto(`http://localhost:${port}/admin/app/passkey?name=Test%20Phone`);
+	await expect(page.getByText('“Test Phone” will sign in')).toBeVisible();
+	await page.getByRole('button', { name: 'Add Passkey' }).click();
+	await expect(page.getByRole('heading', { name: 'Passkey added' })).toBeVisible();
+	await page.goto(`http://localhost:${port}/admin/settings#sign-in`);
+	// Taken away again, so the sign-in page is as the other tests expect it.
+	await page.getByRole('button', { name: 'Remove Test Phone' }).click();
+	await page.getByRole('button', { name: 'Remove Passkey' }).click();
+	await expect(page.getByRole('cell', { name: 'Test Phone' })).toHaveCount(0);
 });
 
 test('signing out returns to the login page', async ({ browser }) => {

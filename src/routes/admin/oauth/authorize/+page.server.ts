@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { issueCode, matchesRedirect, readClient } from '#lib/server/oauth.js';
+import { clientKind, issueCode, matchesRedirect, readClient } from '#lib/server/oauth.js';
+import { featureOn } from '#lib/server/settings.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /**
@@ -15,6 +16,16 @@ function check(params: URLSearchParams) {
 		return {
 			ok: false as const,
 			problem: 'This app isn’t registered here. Try connecting it again.'
+		};
+	}
+	const kind = clientKind(clientId);
+	if (!featureOn(kind)) {
+		return {
+			ok: false as const,
+			problem:
+				kind === 'app'
+					? 'The iPhone app is turned off. Turn it on under Settings → Features.'
+					: 'MCP is turned off. Turn it on under Settings → Features.'
 		};
 	}
 	if (!matchesRedirect(client, redirectUri)) {
@@ -38,6 +49,14 @@ function check(params: URLSearchParams) {
 				'This app didn’t include the security check this site needs (PKCE with S256). Try updating it, then connect it again.'
 		};
 	}
+	// Which phone or iPad it is, to tell them apart in the list of devices.
+	const device =
+		kind === 'app'
+			? (params.get('device') ?? '')
+					.replace(/[\u0000-\u001f]/g, '')
+					.trim()
+					.slice(0, 60) || 'iPhone'
+			: '';
 	const back = (error: string, description: string) => {
 		const url = new URL(redirectUri);
 		url.searchParams.set('error', error);
@@ -46,7 +65,7 @@ function check(params: URLSearchParams) {
 		if (state) url.searchParams.set('state', state);
 		return url.href;
 	};
-	return { ok: true as const, clientId, client, redirectUri, challenge, back };
+	return { ok: true as const, clientId, client, redirectUri, challenge, kind, device, back };
 }
 
 export const load: PageServerLoad = ({ locals, url }) => {
@@ -58,6 +77,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	return {
 		problem: null,
 		app: request.client.name,
+		kind: request.kind,
+		device: request.device,
 		returnsTo: new URL(request.redirectUri).host || request.redirectUri,
 		params: Object.fromEntries(url.searchParams)
 	};
@@ -80,7 +101,13 @@ export const actions: Actions = {
 		const url = new URL(checked.redirectUri);
 		url.searchParams.set(
 			'code',
-			issueCode(checked.clientId, checked.client, checked.redirectUri, checked.challenge)
+			issueCode(
+				checked.clientId,
+				checked.client,
+				checked.redirectUri,
+				checked.challenge,
+				checked.device
+			)
 		);
 		const state = params.get('state');
 		if (state) url.searchParams.set('state', state);

@@ -5,6 +5,7 @@ import {
 	updateAdminAccount,
 	verifyAdminCredentials
 } from '#lib/server/account.js';
+import { revokeAppTokens } from '#lib/server/api-tokens.js';
 import { createAdminSession } from '#lib/server/auth.js';
 import { requireAdmin } from '#lib/server/guard.js';
 import { clientIp, rateLimit } from '#lib/server/ratelimit.js';
@@ -12,7 +13,7 @@ import type { RequestHandler } from './$types';
 
 /**
  * Changes the admin username and password (Settings → Sign-in). Every other session is signed
- * out; this browser gets a new one.
+ * out, and so is every iPhone app; this browser (or app) stays signed in.
  */
 export const POST: RequestHandler = async (event) => {
 	const { request, locals } = event;
@@ -32,6 +33,7 @@ export const POST: RequestHandler = async (event) => {
 	const problem = checkCredentials(username, password);
 	if (problem) error(400, problem);
 	await updateAdminAccount(username, password);
-	createAdminSession(event);
+	await revokeAppTokens(locals.appToken);
+	if (!locals.appToken) createAdminSession(event);
 	return Response.json({ ok: true, username });
 };

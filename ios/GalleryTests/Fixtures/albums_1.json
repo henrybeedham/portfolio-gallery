@@ -1,0 +1,713 @@
+{
+ "origin": "https://photos.example.com",
+ "importDir": "/data/data/import",
+ "serverless": false,
+ "album": {
+  "id": 1,
+  "title": "Coastal Light",
+  "slug": "coastal-light",
+  "isPublic": true,
+  "hasPassword": false,
+  "expired": false,
+  "coverPhotoId": null,
+  "effectiveCoverId": 18,
+  "albumDate": "2026-11-14",
+  "expiresAt": null,
+  "listed": true,
+  "backgroundPhotoId": null,
+  "views": 14,
+  "photoDownloads": 0,
+  "albumDownloads": 0,
+  "createdAt": "2026-12-28T21:35:30.445Z"
+ },
+ "form": {
+  "title": "Coastal Light",
+  "slug": "coastal-light",
+  "description": "A week on the **north coast** in early spring.\n\n- Sea stacks\n- Harbour walls\n\nSee [the map](https://example.com).",
+  "albumDate": "2026-11-14",
+  "isPublic": true,
+  "showOnHome": true,
+  "passwordEnabled": false,
+  "expiresAt": "",
+  "theme": "",
+  "scheme": "",
+  "layout": "grid",
+  "sortOrder": "oldest",
+  "sectionsCollapsed": false
+ },
+ "themes": [
+  {
+   "id": "paper",
+   "name": "Paper",
+   "description": "Warm paper and ink, or charcoal and cream.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f6f1e8",
+     "surface": "#fbf8f2",
+     "text": "#26231f",
+     "muted": "#6d655a",
+     "border": "#ddd4c5",
+     "accent": "#26231f"
+    },
+    "dark": {
+     "bg": "#141311",
+     "surface": "#1b1a17",
+     "text": "#ece5d9",
+     "muted": "#a99f90",
+     "border": "#33302a",
+     "accent": "#ece5d9"
+    }
+   }
+  },
+  {
+   "id": "green",
+   "name": "Green",
+   "description": "Bottle green and antique gold, or soft sage with bottle-green type.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#dbe8d5",
+     "surface": "#e6efe1",
+     "text": "#122a1c",
+     "muted": "#2c4d38",
+     "border": "#bdd2b5",
+     "accent": "#8f6c18"
+    },
+    "dark": {
+     "bg": "#14261c",
+     "surface": "#182c21",
+     "text": "#efe8d6",
+     "muted": "#b3b29b",
+     "border": "#2a4334",
+     "accent": "#e2c068"
+    }
+   }
+  },
+  {
+   "id": "linen",
+   "name": "Linen",
+   "description": "Warm linen paper with espresso type and terracotta accents.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": true
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f6f1e9",
+     "surface": "#fbf8f3",
+     "text": "#2b211a",
+     "muted": "#5a4b3f",
+     "border": "#e0d6c6",
+     "accent": "#b4532f"
+    },
+    "dark": {
+     "bg": "#1a150e",
+     "surface": "#201b13",
+     "text": "#ebe7e1",
+     "muted": "#a09a92",
+     "border": "#342d23",
+     "accent": "#f9916c"
+    }
+   }
+  },
+  {
+   "id": "harbour",
+   "name": "Harbour",
+   "description": "Cool sea-mist blue with navy type and teal accents.",
+   "source": "built-in",
+   "generated": {
+    "light": false,
+    "dark": true
+   },
+   "swatch": {
+    "light": {
+     "bg": "#e9eff4",
+     "surface": "#f3f6f9",
+     "text": "#14243a",
+     "muted": "#3a4d63",
+     "border": "#ccd8e2",
+     "accent": "#0f6e78"
+    },
+    "dark": {
+     "bg": "#11171b",
+     "surface": "#161d21",
+     "text": "#e4e8ec",
+     "muted": "#959ca1",
+     "border": "#273036",
+     "accent": "#6fc0cb"
+    }
+   }
+  },
+  {
+   "id": "midnight-ink",
+   "name": "Midnight Ink",
+   "description": "Deep navy with soft white type and warm coral accents.",
+   "source": "built-in",
+   "generated": {
+    "light": true,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#e9f0ff",
+     "surface": "#f3f7ff",
+     "text": "#1a2540",
+     "muted": "#56627b",
+     "border": "#ccd5e7",
+     "accent": "#9d4522"
+    },
+    "dark": {
+     "bg": "#0f1729",
+     "surface": "#131c31",
+     "text": "#eef1f8",
+     "muted": "#a9b3c9",
+     "border": "#243150",
+     "accent": "#ff9e7a"
+    }
+   }
+  },
+  {
+   "id": "aubergine",
+   "name": "Aubergine",
+   "description": "Dark plum with blush type and peach highlights.",
+   "source": "built-in",
+   "generated": {
+    "light": true,
+    "dark": false
+   },
+   "swatch": {
+    "light": {
+     "bg": "#f7ebff",
+     "surface": "#fbf4ff",
+     "text": "#301d3b",
+     "muted": "#6c5a77",
+     "border": "#decfe7",
+     "accent": "#915026"
+    },
+    "dark": {
+     "bg": "#22142a",
+     "surface": "#281830",
+     "text": "#f6ecf3",
+     "muted": "#c8b2c4",
+     "border": "#3f2a4a",
+     "accent": "#ffb58a"
+    }
+   }
+  }
+ ],
+ "siteTheme": "harbour",
+ "siteScheme": "system",
+ "photos": [
+  {
+   "id": 18,
+   "key": "8vWPYdtncoBw8_av",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0018.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAwAgCdASoQAAsAA4BaJZACdAYoBvqwuJ3dAAD+54SKmaydPgJq/AiB0E+JgvUqcsOhnEce2bqa65DUMi+eAAAA",
+   "section": 2,
+   "tags": [
+    1
+   ],
+   "size": 37427,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-10T10:00:00",
+   "createdAt": "2026-12-28T21:35:33.425Z"
+  },
+  {
+   "id": 10,
+   "key": "8Prr5MVhqWCQE3wt",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0010.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAABwAgCdASoQAAsAA4BaJYgCdIE5wABaZCWZ1drgAP7nhemH1tzLllNYxKAeveBDRxw1VGBMniS0ShyDUHMBgAAA",
+   "section": 2,
+   "tags": [
+    1
+   ],
+   "size": 37472,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-11T11:00:00",
+   "createdAt": "2026-12-28T21:35:32.124Z"
+  },
+  {
+   "id": 2,
+   "key": "UJFgfnVvXZ8OcB3p",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0002.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJbACdAEOenFIQsgA/upwsIi4AxOFrokXQIMWpcgFiP5GaWiM4lDRK0TQmpZriFSZpoExycgAAA==",
+   "tags": [
+    1
+   ],
+   "size": 36935,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-12T12:00:00",
+   "createdAt": "2026-12-28T21:35:30.832Z"
+  },
+  {
+   "id": 20,
+   "key": "l59gWT3qbc-r98Dr",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0020.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADwAQCdASoLABAAA4BaJaACdAEOem2rm5wA/q5+GQpnUcHSStBriQf60WBP37yW/4QFAEwRA1gHfswA",
+   "section": 2,
+   "tags": [
+    1
+   ],
+   "size": 34535,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-12T12:00:00",
+   "createdAt": "2026-12-28T21:35:33.774Z"
+  },
+  {
+   "id": 12,
+   "key": "crl1YX2TqW1d4mUQ",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0012.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAAAQAgCdASoQAAsAA4BaJYgCdGuAAs08he1AAP7TAhHTBmdlORrGhkQMl7AS0FmGzkPZCfheNfXBdtwAAAA=",
+   "section": 2,
+   "tags": [],
+   "size": 35880,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-13T13:00:00",
+   "createdAt": "2026-12-28T21:35:32.445Z"
+  },
+  {
+   "id": 4,
+   "key": "cmKMzQG0W-odQtBH",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0004.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAABQAgCdASoQAAsAA4BaJYgCdIE5wABZrMlZqcAA/ucT38egbIK23KYTrKzyD/ySG7UYOwuJN0seIs/AAAA=",
+   "tags": [],
+   "size": 33904,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-14T14:00:00",
+   "createdAt": "2026-12-28T21:35:31.150Z"
+  },
+  {
+   "id": 22,
+   "key": "z37SOowhr5y5_B8h",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0022.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJYgCdAEO5NOAe6AA/tMyo6aGvON3KAGovP/ezVIVsAhBzGPbwmwjNioSWroAAAA=",
+   "section": 2,
+   "tags": [],
+   "size": 37175,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-14T14:00:00",
+   "createdAt": "2026-12-28T21:35:34.133Z"
+  },
+  {
+   "id": 14,
+   "key": "fBZJzg1rZFIpgqT2",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0014.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJagCdAEOjcuLWQAA/tMCp/IvU9xvt/3n4tR678i2KXasaIO6B58ky/9AUtLGrOyGuX1DFVgAAA==",
+   "section": 2,
+   "tags": [],
+   "size": 36498,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-15T15:00:00",
+   "createdAt": "2026-12-28T21:35:32.768Z"
+  },
+  {
+   "id": 6,
+   "key": "32xltq6M-nLy05ig",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0006.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAABwAgCdASoQAAsAA4BaJYgCdH8IwABZrSZVQpwAAP7FW5bX0DZBmvBMS45ROdN0GNSw3EmOWwtc9YBwZrQAAA==",
+   "tags": [],
+   "size": 39560,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-16T16:00:00",
+   "createdAt": "2026-12-28T21:35:31.475Z"
+  },
+  {
+   "id": 24,
+   "key": "BJfyKcz5ltwLvQgv",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0024.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAABQAgCdASoQAAsAA4BaJZACdH8AggC/xMvqhTgA/u0/ArV4u/50nzAJorXl4FTJDM0KWfKfGcQZMMhHqbjSKgAA",
+   "section": 2,
+   "tags": [],
+   "size": 36083,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-16T16:00:00",
+   "createdAt": "2026-12-28T21:35:34.514Z"
+  },
+  {
+   "id": 16,
+   "key": "IwK3BaVG5JoADnXb",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0016.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAAAwAgCdASoQAAsAA4BaJYgCdAYoBvpAaODmAAD+6s+1LI6Uq2qhLNFj5OHkyX8fQSRsJZPK9v95f/4hHqb+kWqQAAA=",
+   "section": 2,
+   "tags": [],
+   "size": 39542,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-17T17:00:00",
+   "createdAt": "2026-12-28T21:35:33.098Z"
+  },
+  {
+   "id": 8,
+   "key": "ApJke5sNNz1EvkUI",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0008.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAQAgCdASoLABAAA4BaJaACdAEOeqVzKAaAAP7fm+/9dyI0U5rtLgj8yy485Y/kZpaQkMibHyGOwPF42V2GEnK8NbEup8AA",
+   "tags": [],
+   "size": 39374,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-18T18:00:00",
+   "createdAt": "2026-12-28T21:35:31.803Z"
+  },
+  {
+   "id": 26,
+   "key": "M7XViGosIr0rRATJ",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0026.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAQAgCdASoLABAAA4BaJbACw7EPAiD25SIAAP7nCu6DWj7Z7MvtDENyun+slOuTMr4EVvRvyUn6xbtYO7E+LHvtEgMMAAAA",
+   "section": 2,
+   "tags": [],
+   "size": 37202,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-10-18T18:00:00",
+   "createdAt": "2026-12-28T21:35:34.932Z"
+  },
+  {
+   "id": 9,
+   "key": "Ps3n7BaxsDbdwOwh",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0009.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAAAQAgCdASoQAAsAA4BaJZAAD4AQbUe8bY8AAP7tPwHwdJ0PNLNB1JPGxc1rFRmTK19j+vrfY1x54kxAXEgAAA==",
+   "tags": [],
+   "size": 35408,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-10T10:00:00",
+   "createdAt": "2026-12-28T21:35:31.963Z"
+  },
+  {
+   "id": 1,
+   "key": "1hf2AfnyvsuMG2Zk",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0001.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAABwAgCdASoQAAsAA4BaJZACdH8AggDBRrbBMEQAAP7tlg8+29++DENQWXqWMPaxx2Ow+OaG0uLn0IDPEmIEXs25IAA=",
+   "tags": [],
+   "size": 36461,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-11T11:00:00",
+   "createdAt": "2026-12-28T21:35:30.669Z"
+  },
+  {
+   "id": 19,
+   "key": "Zp6O6IMvWkN0qoBT",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0019.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAsAA4BaJZgCdAEO5NOAeiwA/ucT380GUpLYBVuqtQreTpGIk/QsOpjhzQgx50jGKMBdYwIAAA==",
+   "section": 1,
+   "tags": [],
+   "size": 34131,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-11T11:00:00",
+   "createdAt": "2026-12-28T21:35:33.576Z"
+  },
+  {
+   "id": 11,
+   "key": "H_1N0Lq6p0j5jOI0",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0011.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAwAgCdASoLABAAA4BaJbAC7AEPAiNCoNCGgAD+5wrug1o+2ezL7QxDcqeJ02lDPVGKTMYWhuGF6fkfMsXYUp315lmyAAAA",
+   "section": 1,
+   "tags": [],
+   "size": 37301,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-12T12:00:00",
+   "createdAt": "2026-12-28T21:35:32.286Z"
+  },
+  {
+   "id": 3,
+   "key": "cX3xclArFfarbZmE",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0003.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAAAQAgCdASoQAAsAA4BaJZAAD4AQbk04B/AAAP7qdchLtd1uNtR175L74f2SlTjYihZ8qt+F8TOS2FMMi/KAAA==",
+   "tags": [],
+   "size": 36944,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-13T13:00:00",
+   "createdAt": "2026-12-28T21:35:30.997Z"
+  },
+  {
+   "id": 21,
+   "key": "qLnXXmW91YUd7QUA",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0021.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJZACdAEO1HvG9vgA/sU7Qp6Zun16bht9ml5LfL+t2o0uNRapdWUrmBE9DMsQAAA=",
+   "section": 1,
+   "tags": [],
+   "size": 38520,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-13T13:00:00",
+   "createdAt": "2026-12-28T21:35:33.957Z"
+  },
+  {
+   "id": 13,
+   "key": "u68av97bwB-DUQpz",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0013.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoQAAsAA4BaJZAC7AEOzdyrAAD+sTRRstnV5AbylYnoVkEBXPYEYGf5HW+Lz4ADhQP5oAAA",
+   "section": 1,
+   "tags": [],
+   "size": 38901,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-14T14:00:00",
+   "createdAt": "2026-12-28T21:35:32.608Z"
+  },
+  {
+   "id": 5,
+   "key": "h0pcDOp49NuOC1E0",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0005.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAACwAQCdASoLABAAA4BaJaAAAuXjAJTwAP6LVmn2V2MRP2eDD+47MTi7x/HptJxvC42V/7vaCGs/UMVWAAA=",
+   "tags": [],
+   "size": 36322,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-15T15:00:00",
+   "createdAt": "2026-12-28T21:35:31.318Z"
+  },
+  {
+   "id": 23,
+   "key": "-c5X6ZPP7dZAclQr",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0023.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJbACdAEO5qY+aQgA/sU8bS0952e4WIuClBn9ntRuIarfiBOZTC6tE0JiiaPJ7YV3sb6yzo8AAA==",
+   "section": 1,
+   "tags": [],
+   "size": 39075,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-15T15:00:00",
+   "createdAt": "2026-12-28T21:35:34.308Z"
+  },
+  {
+   "id": 15,
+   "key": "BVSQ0NKD7ln5ZD5b",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0015.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJZgCdAEO5NOAe6AA/tSD/NbOZcsNvD3GUQY3boDnsWABpr9VrmPmIYrAfd09AAA=",
+   "section": 1,
+   "tags": [],
+   "size": 38466,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-16T16:00:00",
+   "createdAt": "2026-12-28T21:35:32.932Z"
+  },
+  {
+   "id": 7,
+   "key": "wzBenLQHyNmf8jwi",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0007.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoQAAsAA4BaJZAAAubkb5YPAAD+xVuTTWRcNgaydvwurLSIWvqCzDy+7eE2EZsVCS7gaAAA",
+   "tags": [],
+   "size": 37448,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-17T17:00:00",
+   "createdAt": "2026-12-28T21:35:31.633Z"
+  },
+  {
+   "id": 25,
+   "key": "Ee7u4xHcPnOiRFXs",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0025.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAABQAgCdASoQAAsAA4BaJYgCdH8IwABZrSZVOAAA/upwyGYAZfH6JlXJ1FOL7zBplaJWzO+JjNMe2J7iVQAAAA==",
+   "section": 1,
+   "tags": [],
+   "size": 37065,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-17T17:00:00",
+   "createdAt": "2026-12-28T21:35:34.729Z"
+  },
+  {
+   "id": 17,
+   "key": "Tp6R0cokVcNRXMuz",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0017.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAQAgCdASoLABAAA4BaJbACdAEOenFbCpkAAP7qcNQcNutaptN/CKTg6v6vKcH052Apg0KqiAFn37Sliv2C85cy0NjEAAAA",
+   "section": 1,
+   "tags": [],
+   "size": 36488,
+   "downloads": 0,
+   "opens": 0,
+   "takenAt": "2026-11-18T18:00:00",
+   "createdAt": "2026-12-28T21:35:33.260Z"
+  }
+ ],
+ "tags": [
+  {
+   "id": 1,
+   "name": "Favourites"
+  }
+ ],
+ "sections": [
+  {
+   "id": 1,
+   "title": "Arrivals",
+   "description": "",
+   "count": 8
+  },
+  {
+   "id": 2,
+   "title": "Main Event",
+   "description": "",
+   "count": 9
+  }
+ ],
+ "stats": {
+  "count": 26,
+  "bytes": 964117
+ },
+ "activity": [
+  {
+   "day": "2026-12-28",
+   "views": 14,
+   "downloads": 0
+  }
+ ],
+ "audience": {
+  "publishedAt": "2026-12-28T21:35:30.669Z",
+  "firstViewedAt": "2026-12-28T21:35:43.936Z",
+  "firstDownloadAt": null,
+  "hoursToView": 0,
+  "hoursToDownload": null,
+  "sources": [
+   {
+    "key": "direct",
+    "label": "Direct or an app",
+    "value": 14
+   }
+  ],
+  "devices": [
+   {
+    "key": "computer",
+    "label": "Computer",
+    "value": 7
+   },
+   {
+    "key": "phone",
+    "label": "Phone",
+    "value": 7
+   }
+  ],
+  "favourites": []
+ },
+ "job": null,
+ "bookings": []
+}

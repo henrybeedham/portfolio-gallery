@@ -1,0 +1,17 @@
+{
+ "backups": [
+  {
+   "name": "gallery-2026-12-28T22-06-50-809Z-update.json.gz",
+   "reason": "update",
+   "createdAt": "2026-12-28T22:06:50.809Z",
+   "size": 10434
+  },
+  {
+   "name": "gallery-2026-12-28T21-35-44-194Z-manual.json.gz",
+   "reason": "manual",
+   "createdAt": "2026-12-28T21:35:44.194Z",
+   "size": 10378
+  }
+ ],
+ "originalBytes": 5334451
+}

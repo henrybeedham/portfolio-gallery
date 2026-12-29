@@ -290,7 +290,7 @@ export const apiTokens = pgTable('api_tokens', {
 	token_hash: text().notNull().unique(),
 	created_at: now(),
 	last_used_at: text(),
-	/** 'full', 'mcp' or 'widget'. */
+	/** 'full', 'mcp', 'widget' or 'app'. */
 	scope: text().notNull().default('full')
 });
 

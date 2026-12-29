@@ -9,6 +9,7 @@ import Inbox from '@lucide/svelte/icons/inbox';
 import Receipt from '@lucide/svelte/icons/receipt';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import Aperture from '@lucide/svelte/icons/aperture';
+import AppWindow from '@lucide/svelte/icons/tablet-smartphone';
 import Smartphone from '@lucide/svelte/icons/smartphone';
 import Plug from '@lucide/svelte/icons/plug';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
@@ -66,6 +67,7 @@ export function adminNav(features: Features, options: { updates: boolean }): Nav
 			label: 'Apps',
 			links: [
 				{ href: '/admin/lightroom', label: 'Lightroom', icon: Aperture, feature: 'lightroom' },
+				{ href: '/admin/app', label: 'iPhone App', icon: AppWindow, feature: 'app' },
 				{ href: '/admin/widgets', label: 'Widgets', icon: Smartphone, feature: 'widgets' },
 				{ href: '/admin/mcp', label: 'MCP', icon: Plug, feature: 'mcp' }
 			]

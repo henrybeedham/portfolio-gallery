@@ -14,6 +14,7 @@ const PATHS: [RegExp, Feature][] = [
 	[/^\/admin\/(?:enquiries|api\/enquiries)(?:\/|$)/, 'enquiries'],
 	[/^\/admin\/analytics(?:\/|$)/, 'analytics'],
 	[/^\/(?:admin\/lightroom|admin\/api\/lightroom|api\/lightroom)(?:\/|$)/, 'lightroom'],
+	[/^\/(?:admin\/app|admin\/api\/app|api\/app)(?:\/|$)/, 'app'],
 	[/^\/(?:admin\/widgets|admin\/api\/widgets|api\/widget)(?:\/|$)/, 'widgets'],
 	[
 		/^\/(?:mcp|admin\/mcp|admin\/api\/mcp|admin\/oauth|oauth|\.well-known\/(?:oauth-[a-z-]+|openid-configuration))(?:\/|$)/,
@@ -27,8 +28,12 @@ export function featureForPath(pathname: string): Feature | null {
 	return null;
 }
 
+/** Where the iPhone app signs in too, so these stay open for it while MCP is off (oauth.ts). */
+const SHARED_WITH_APP = /^\/(?:admin\/oauth|oauth\/token)(?:\/|$)/;
+
 /** The feature a path belongs to, when that feature is turned off. */
 export function disabledFeatureFor(pathname: string): Feature | null {
+	if (SHARED_WITH_APP.test(pathname) && featureOn('app')) return null;
 	const feature = featureForPath(pathname);
 	return feature && !featureOn(feature) ? feature : null;
 }

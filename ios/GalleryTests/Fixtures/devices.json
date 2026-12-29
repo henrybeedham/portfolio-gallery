@@ -1,0 +1,25 @@
+{
+ "devices": [
+  {
+   "id": 5,
+   "name": "iPhone 18 Pro",
+   "createdAt": "2026-12-28T22:42:22.966Z",
+   "lastUsedAt": "2026-12-28T22:51:13.413Z",
+   "current": false
+  },
+  {
+   "id": 2,
+   "name": "Seed script",
+   "createdAt": "2026-12-28T22:06:56.126Z",
+   "lastUsedAt": "2026-12-28T22:51:39.291Z",
+   "current": true
+  },
+  {
+   "id": 1,
+   "name": "Seed script",
+   "createdAt": "2026-12-28T21:35:30.316Z",
+   "lastUsedAt": "2026-12-28T21:35:30.443Z",
+   "current": false
+  }
+ ]
+}

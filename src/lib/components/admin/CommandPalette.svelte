@@ -35,6 +35,7 @@
 		['Tax Year Export', '/admin/invoices/tax-year', 'invoices'],
 		['Analytics', '/admin/analytics', 'analytics'],
 		['Lightroom', '/admin/lightroom', 'lightroom'],
+		['iPhone App', '/admin/app', 'app'],
 		['Widgets', '/admin/widgets', 'widgets'],
 		['MCP', '/admin/mcp', 'mcp'],
 		['Settings', '/admin/settings'],

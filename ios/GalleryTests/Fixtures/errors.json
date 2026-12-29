@@ -1,0 +1,23 @@
+{
+ "errors": [
+  {
+   "id": 1,
+   "source": "server",
+   "name": "Error",
+   "message": "A test error, sent from Settings → Errors at 2026-12-28T21:35:44.139Z",
+   "stack": "Error: A test error, sent from Settings → Errors at 2026-12-28T21:35:44.139Z\n    at Object.POST [as handler] (file:///app/build/server/chunks/_server16.js:26:28)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async respond (file:///app/build/server/entries/endpoints/api/app/v1/_...path_/_server.ts.js:395:19)\n    at async file:///app/build/server/chunks/internal.js:208:11\n    at async render_endpoint (file:///app/build/server/chunks/instance.js:32:20)\n    at async resolve (file:///app/build/server/chunks/instance.js:3360:31)\n    at async file:///app/build/server/chunks/internal.js:208:11\n    at async Object.handle (file:///app/build/server/entries/hooks.server.js:213:19)\n    at async fn (file:///app/build/server/chunks/instance.js:3252:12)\n    at async file:///app/build/server/chunks/internal.js:208:11",
+   "path": "/api/app/v1/errors",
+   "method": "POST",
+   "userAgent": "",
+   "count": 1,
+   "firstSeen": "2026-12-28T21:35:44.141Z",
+   "lastSeen": "2026-12-28T21:35:44.141Z",
+   "resolvedAt": null
+  }
+ ],
+ "observability": {
+  "sentry": false,
+  "tracing": null,
+  "jsonLogs": false
+ }
+}

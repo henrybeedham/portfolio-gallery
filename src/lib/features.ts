@@ -10,6 +10,7 @@ export const FEATURES = [
 	'enquiries',
 	'analytics',
 	'lightroom',
+	'app',
 	'widgets',
 	'mcp'
 ] as const;
@@ -52,6 +53,12 @@ export const FEATURE_INFO: FeatureInfo[] = [
 	{
 		id: 'lightroom',
 		label: 'Lightroom',
+		group: 'apps'
+	},
+	{
+		id: 'app',
+		label: 'iPhone App',
+		description: 'Run the site from the iPhone and iPad app.',
 		group: 'apps'
 	},
 	{

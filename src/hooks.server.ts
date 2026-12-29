@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { announceSetupCode, isSetUp } from '#lib/server/account.js';
+import { appTokenFor, isAppRequest } from '#lib/server/app-auth.js';
 import { isAdminSession } from '#lib/server/auth.js';
 import { purgeIfChanged, shareNotFound } from '#lib/server/cdn.js';
 import { recordError } from '#lib/server/errors.js';
@@ -46,6 +47,9 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** OAuth endpoints for MCP apps, which may run in a browser on another site. Neither uses cookies. */
 const CROSS_ORIGIN_PATHS = new Set(['/oauth/register', '/oauth/token']);
+
+/** Takes no cookies as proof of anything, so a form can't be sent to it in someone's name. */
+const withoutCookies = (path: string) => CROSS_ORIGIN_PATHS.has(path) || isAppRequest(path);
 
 /** What a plain HTML form can send, which is what a cross-site form attack would use. */
 function isForm(request: Request) {
@@ -176,7 +180,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			if (host !== event.url.host && !CROSS_ORIGIN_PATHS.has(event.url.pathname)) {
 				return new Response('Cross-site request blocked', { status: 403 });
 			}
-		} else if (isForm(event.request) && !CROSS_ORIGIN_PATHS.has(event.url.pathname)) {
+		} else if (isForm(event.request) && !withoutCookies(event.url.pathname)) {
 			return new Response('Cross-site form submissions are forbidden', { status: 403 });
 		}
 	}
@@ -193,7 +197,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (!page) return new Response('Not found', { status: 404 });
 	}
 
-	event.locals.isAdmin = isAdminSession(event.cookies);
+	// The iPhone app is signed in by its token. Its API never goes by the session cookie.
+	const appToken = await appTokenFor(event);
+	if (appToken) event.locals.appToken = appToken;
+	event.locals.isAdmin =
+		!!appToken || (!isAppRequest(event.url.pathname) && isAdminSession(event.cookies));
 
 	// Pages that are the same for every visitor are kept once rendered (page-cache.ts). The request's
 	// own address is the key, since event.url leaves out what marks a data request.

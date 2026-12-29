@@ -265,6 +265,8 @@ export async function prepareAccount() {
 				`UPDATE settings SET value = ? WHERE key = 'admin'`,
 				JSON.stringify({ ...account, passwordHash: hashPassword(RESET_ADMIN_PASSWORD) })
 			);
+			// As with a password changed under Settings: every iPhone app is signed out too.
+			await run(`DELETE FROM api_tokens WHERE scope = 'app'`);
 			console.warn(
 				`[gallery] The admin password was reset from RESET_ADMIN_PASSWORD. Sign in as “${account.username}”, then remove the variable.`
 			);

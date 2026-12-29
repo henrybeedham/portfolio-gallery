@@ -1,0 +1,30 @@
+{
+ "enquiries": [
+  {
+   "id": 2,
+   "name": "Priya N",
+   "email": "priya@example.com",
+   "phone": "07000 000000",
+   "eventDate": "2027-04-27",
+   "location": "Exampleton",
+   "message": "Do you do corporate headshots for a team of twelve?",
+   "createdAt": "2026-12-28T21:35:43.913Z",
+   "read": false,
+   "archived": false,
+   "bookingId": null
+  },
+  {
+   "id": 1,
+   "name": "Jordan Lee",
+   "email": "jordan@example.com",
+   "phone": "07000 000000",
+   "eventDate": "2027-04-27",
+   "location": "Exampleton",
+   "message": "Are you free for our wedding next June? We loved the harbour photos.",
+   "createdAt": "2026-12-28T21:35:43.904Z",
+   "read": false,
+   "archived": false,
+   "bookingId": null
+  }
+ ]
+}

@@ -1,0 +1,489 @@
+{
+ "indexable": true,
+ "summary": "A week on the north coast in early spring. Sea stacks Harbour walls See the map .",
+ "theme": {
+  "id": "harbour",
+  "scheme": "system",
+  "color": {
+   "light": "#e9eff4",
+   "dark": "#11171b"
+  },
+  "css": ":root{--accent:#164a73;--accent-text:#f3f6f9;--bg:#e9eff4;--bg-elevated:#f3f6f9;--border:#ccd8e2;--border-strong:#93a6b8;--danger:#a8342f;--danger-soft:rgba(168, 52, 47, 0.1);--header-bg:rgba(233, 239, 244, 0.78);--highlight:#0f6e78;--lightbox-bg:rgba(243, 246, 249, 0.96);--overlay:rgba(233, 239, 244, 0.84);--placeholder:#d6e0e8;--success:#226b4a;--success-soft:rgba(34, 107, 74, 0.1);--surface:#dde6ed;--surface-strong:#cfdbe5;--text:#14243a;--text-muted:#3a4d63;--text-subtle:#5b6d81;--warning:#7f5a0a;--warning-soft:rgba(127, 90, 10, 0.1);color-scheme:light}\n@media (prefers-color-scheme: dark){:root{--accent:#6fc0cb;--accent-text:#11171b;--bg:#11171b;--bg-elevated:#161d21;--border:#273036;--border-strong:#3a454c;--danger:#f69c8d;--danger-soft:rgba(246, 156, 141, 0.1);--header-bg:rgba(17, 23, 27, 0.76);--highlight:#6fc0cb;--lightbox-bg:rgba(5, 8, 10, 0.95);--overlay:rgba(17, 23, 27, 0.84);--placeholder:#1d252a;--success:#8ec899;--success-soft:rgba(142, 200, 153, 0.1);--surface:#1a2126;--surface-strong:#21282e;--text:#e4e8ec;--text-muted:#959ca1;--text-subtle:#6c7377;--warning:#dcaf61;--warning-soft:rgba(220, 175, 97, 0.1);color-scheme:dark}}\n@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-400-normal.DnxXpLNu.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Lora';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-ext-400-normal.CyviI4c-.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Lora';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-400-italic.DYjZp4sZ.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Lora';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/lora-latin-ext-400-italic.D02B-RQB.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-400-normal.C38fXH4l.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-400-normal.C1nco2VV.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/_app/immutable/assets/inter-latin-500-normal.Cerq10X2.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-500-normal.CV4jyFjo.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/_app/immutable/assets/inter-latin-600-normal.LgqL8muc.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-600-normal.D2bJ5OIk.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(/_app/immutable/assets/inter-latin-700-normal.Yt3aPRUw.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-700-normal.Ca8adRJv.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n@font-face{font-family:'Inter';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-400-italic.D1l0FflY.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}\n@font-face{font-family:'Inter';font-style:italic;font-weight:400;font-display:swap;src:url(/_app/immutable/assets/inter-latin-ext-400-italic.CGFCRmTM.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}\n:root{--font-serif:'Lora',Georgia, 'Times New Roman', serif;--font-sans:'Inter',ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif}\n:root{--radius:11px;--radius-sm:6.6px;--text-scale:1;--density:1;--glass:0.72;--photo-gap:10px}",
+  "fonts": [
+   "/_app/immutable/assets/lora-latin-400-normal.DnxXpLNu.woff2",
+   "/_app/immutable/assets/inter-latin-400-normal.C38fXH4l.woff2"
+  ],
+  "icons": {
+   "favicon": "/site/icon/harbour/system/favicon.svg?v=2-b43f8245dd-S",
+   "touch": "/site/icon/harbour/light/180.png?v=2-b43f8245dd-S"
+  }
+ },
+ "album": {
+  "id": 1,
+  "slug": "coastal-light",
+  "title": "Coastal Light",
+  "albumDate": "2026-11-14",
+  "expiresAt": null,
+  "layout": "grid",
+  "sortOrder": "oldest",
+  "sectionsCollapsed": false,
+  "hasPassword": false,
+  "isPublic": true
+ },
+ "preview": false,
+ "expired": false,
+ "origin": "https://photos.example.com",
+ "shareImage": {
+  "key": "8vWPYdtncoBw8_av",
+  "v": 1,
+  "w": 1800,
+  "h": 1200
+ },
+ "status": "ok",
+ "descriptionHtml": "<p>A week on the <strong>north coast</strong> in early spring.</p>\n<ul>\n<li>Sea stacks</li>\n<li>Harbour walls</li>\n</ul>\n<p>See <a href=\"https://example.com\" target=\"_blank\" rel=\"noopener noreferrer\">the map</a>.</p>\n",
+ "tags": [
+  {
+   "id": 1,
+   "name": "Favourites"
+  }
+ ],
+ "sections": [
+  {
+   "id": 1,
+   "title": "Arrivals",
+   "description": "",
+   "count": 8,
+   "start": 9,
+   "preview": [
+    {
+     "id": 19,
+     "key": "Zp6O6IMvWkN0qoBT",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0019.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAsAA4BaJZgCdAEO5NOAeiwA/ucT380GUpLYBVuqtQreTpGIk/QsOpjhzQgx50jGKMBdYwIAAA==",
+     "section": 1
+    },
+    {
+     "id": 11,
+     "key": "H_1N0Lq6p0j5jOI0",
+     "v": 1,
+     "w": 1200,
+     "h": 1800,
+     "name": "DSC_0011.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAwAgCdASoLABAAA4BaJbAC7AEPAiNCoNCGgAD+5wrug1o+2ezL7QxDcqeJ02lDPVGKTMYWhuGF6fkfMsXYUp315lmyAAAA",
+     "section": 1
+    },
+    {
+     "id": 21,
+     "key": "qLnXXmW91YUd7QUA",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0021.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJZACdAEO1HvG9vgA/sU7Qp6Zun16bht9ml5LfL+t2o0uNRapdWUrmBE9DMsQAAA=",
+     "section": 1
+    },
+    {
+     "id": 13,
+     "key": "u68av97bwB-DUQpz",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0013.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoQAAsAA4BaJZAC7AEOzdyrAAD+sTRRstnV5AbylYnoVkEBXPYEYGf5HW+Lz4ADhQP5oAAA",
+     "section": 1
+    },
+    {
+     "id": 23,
+     "key": "-c5X6ZPP7dZAclQr",
+     "v": 1,
+     "w": 1200,
+     "h": 1800,
+     "name": "DSC_0023.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJbACdAEO5qY+aQgA/sU8bS0952e4WIuClBn9ntRuIarfiBOZTC6tE0JiiaPJ7YV3sb6yzo8AAA==",
+     "section": 1
+    },
+    {
+     "id": 15,
+     "key": "BVSQ0NKD7ln5ZD5b",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0015.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJZgCdAEO5NOAe6AA/tSD/NbOZcsNvD3GUQY3boDnsWABpr9VrmPmIYrAfd09AAA=",
+     "section": 1
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Main Event",
+   "description": "",
+   "count": 9,
+   "start": 17,
+   "preview": [
+    {
+     "id": 18,
+     "key": "8vWPYdtncoBw8_av",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0018.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAwAgCdASoQAAsAA4BaJZACdAYoBvqwuJ3dAAD+54SKmaydPgJq/AiB0E+JgvUqcsOhnEce2bqa65DUMi+eAAAA",
+     "section": 2
+    },
+    {
+     "id": 10,
+     "key": "8Prr5MVhqWCQE3wt",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0010.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAABwAgCdASoQAAsAA4BaJYgCdIE5wABaZCWZ1drgAP7nhemH1tzLllNYxKAeveBDRxw1VGBMniS0ShyDUHMBgAAA",
+     "section": 2
+    },
+    {
+     "id": 20,
+     "key": "l59gWT3qbc-r98Dr",
+     "v": 1,
+     "w": 1200,
+     "h": 1800,
+     "name": "DSC_0020.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADwAQCdASoLABAAA4BaJaACdAEOem2rm5wA/q5+GQpnUcHSStBriQf60WBP37yW/4QFAEwRA1gHfswA",
+     "section": 2
+    },
+    {
+     "id": 12,
+     "key": "crl1YX2TqW1d4mUQ",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0012.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAAAQAgCdASoQAAsAA4BaJYgCdGuAAs08he1AAP7TAhHTBmdlORrGhkQMl7AS0FmGzkPZCfheNfXBdtwAAAA=",
+     "section": 2
+    },
+    {
+     "id": 22,
+     "key": "z37SOowhr5y5_B8h",
+     "v": 1,
+     "w": 1800,
+     "h": 1200,
+     "name": "DSC_0022.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJYgCdAEO5NOAe6AA/tMyo6aGvON3KAGovP/ezVIVsAhBzGPbwmwjNioSWroAAAA=",
+     "section": 2
+    },
+    {
+     "id": 14,
+     "key": "fBZJzg1rZFIpgqT2",
+     "v": 1,
+     "w": 1200,
+     "h": 1800,
+     "name": "DSC_0014.jpg",
+     "alt": "Evening light over the headland",
+     "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJagCdAEOjcuLWQAA/tMCp/IvU9xvt/3n4tR678i2KXasaIO6B58ky/9AUtLGrOyGuX1DFVgAAA==",
+     "section": 2
+    }
+   ]
+  }
+ ],
+ "view": {
+  "sort": "oldest",
+  "tag": null,
+  "seed": null
+ },
+ "photos": [
+  {
+   "id": 2,
+   "key": "UJFgfnVvXZ8OcB3p",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0002.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJbACdAEOenFIQsgA/upwsIi4AxOFrokXQIMWpcgFiP5GaWiM4lDRK0TQmpZriFSZpoExycgAAA=="
+  },
+  {
+   "id": 4,
+   "key": "cmKMzQG0W-odQtBH",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0004.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAABQAgCdASoQAAsAA4BaJYgCdIE5wABZrMlZqcAA/ucT38egbIK23KYTrKzyD/ySG7UYOwuJN0seIs/AAAA="
+  },
+  {
+   "id": 6,
+   "key": "32xltq6M-nLy05ig",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0006.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAABwAgCdASoQAAsAA4BaJYgCdH8IwABZrSZVQpwAAP7FW5bX0DZBmvBMS45ROdN0GNSw3EmOWwtc9YBwZrQAAA=="
+  },
+  {
+   "id": 8,
+   "key": "ApJke5sNNz1EvkUI",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0008.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAQAgCdASoLABAAA4BaJaACdAEOeqVzKAaAAP7fm+/9dyI0U5rtLgj8yy485Y/kZpaQkMibHyGOwPF42V2GEnK8NbEup8AA"
+  },
+  {
+   "id": 9,
+   "key": "Ps3n7BaxsDbdwOwh",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0009.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAAAQAgCdASoQAAsAA4BaJZAAD4AQbUe8bY8AAP7tPwHwdJ0PNLNB1JPGxc1rFRmTK19j+vrfY1x54kxAXEgAAA=="
+  },
+  {
+   "id": 1,
+   "key": "1hf2AfnyvsuMG2Zk",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0001.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAABwAgCdASoQAAsAA4BaJZACdH8AggDBRrbBMEQAAP7tlg8+29++DENQWXqWMPaxx2Ow+OaG0uLn0IDPEmIEXs25IAA="
+  },
+  {
+   "id": 3,
+   "key": "cX3xclArFfarbZmE",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0003.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAAAQAgCdASoQAAsAA4BaJZAAD4AQbk04B/AAAP7qdchLtd1uNtR175L74f2SlTjYihZ8qt+F8TOS2FMMi/KAAA=="
+  },
+  {
+   "id": 5,
+   "key": "h0pcDOp49NuOC1E0",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0005.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAACwAQCdASoLABAAA4BaJaAAAuXjAJTwAP6LVmn2V2MRP2eDD+47MTi7x/HptJxvC42V/7vaCGs/UMVWAAA="
+  },
+  {
+   "id": 7,
+   "key": "wzBenLQHyNmf8jwi",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0007.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoQAAsAA4BaJZAAAubkb5YPAAD+xVuTTWRcNgaydvwurLSIWvqCzDy+7eE2EZsVCS7gaAAA"
+  },
+  {
+   "id": 19,
+   "key": "Zp6O6IMvWkN0qoBT",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0019.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAADwAQCdASoQAAsAA4BaJZgCdAEO5NOAeiwA/ucT380GUpLYBVuqtQreTpGIk/QsOpjhzQgx50jGKMBdYwIAAA==",
+   "section": 1
+  },
+  {
+   "id": 11,
+   "key": "H_1N0Lq6p0j5jOI0",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0011.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAwAgCdASoLABAAA4BaJbAC7AEPAiNCoNCGgAD+5wrug1o+2ezL7QxDcqeJ02lDPVGKTMYWhuGF6fkfMsXYUp315lmyAAAA",
+   "section": 1
+  },
+  {
+   "id": 21,
+   "key": "qLnXXmW91YUd7QUA",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0021.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJZACdAEO1HvG9vgA/sU7Qp6Zun16bht9ml5LfL+t2o0uNRapdWUrmBE9DMsQAAA=",
+   "section": 1
+  },
+  {
+   "id": 13,
+   "key": "u68av97bwB-DUQpz",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0013.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoQAAsAA4BaJZAC7AEOzdyrAAD+sTRRstnV5AbylYnoVkEBXPYEYGf5HW+Lz4ADhQP5oAAA",
+   "section": 1
+  },
+  {
+   "id": 23,
+   "key": "-c5X6ZPP7dZAclQr",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0023.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJbACdAEO5qY+aQgA/sU8bS0952e4WIuClBn9ntRuIarfiBOZTC6tE0JiiaPJ7YV3sb6yzo8AAA==",
+   "section": 1
+  },
+  {
+   "id": 15,
+   "key": "BVSQ0NKD7ln5ZD5b",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0015.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJZgCdAEO5NOAe6AA/tSD/NbOZcsNvD3GUQY3boDnsWABpr9VrmPmIYrAfd09AAA=",
+   "section": 1
+  },
+  {
+   "id": 25,
+   "key": "Ee7u4xHcPnOiRFXs",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0025.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkoAAABXRUJQVlA4ID4AAABQAgCdASoQAAsAA4BaJYgCdH8IwABZrSZVOAAA/upwyGYAZfH6JlXJ1FOL7zBplaJWzO+JjNMe2J7iVQAAAA==",
+   "section": 1
+  },
+  {
+   "id": 17,
+   "key": "Tp6R0cokVcNRXMuz",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0017.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAQAgCdASoLABAAA4BaJbACdAEOenFbCpkAAP7qcNQcNutaptN/CKTg6v6vKcH052Apg0KqiAFn37Sliv2C85cy0NjEAAAA",
+   "section": 1
+  },
+  {
+   "id": 18,
+   "key": "8vWPYdtncoBw8_av",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0018.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAAAwAgCdASoQAAsAA4BaJZACdAYoBvqwuJ3dAAD+54SKmaydPgJq/AiB0E+JgvUqcsOhnEce2bqa65DUMi+eAAAA",
+   "section": 2
+  },
+  {
+   "id": 10,
+   "key": "8Prr5MVhqWCQE3wt",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0010.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAABwAgCdASoQAAsAA4BaJYgCdIE5wABaZCWZ1drgAP7nhemH1tzLllNYxKAeveBDRxw1VGBMniS0ShyDUHMBgAAA",
+   "section": 2
+  },
+  {
+   "id": 20,
+   "key": "l59gWT3qbc-r98Dr",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0020.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADwAQCdASoLABAAA4BaJaACdAEOem2rm5wA/q5+GQpnUcHSStBriQf60WBP37yW/4QFAEwRA1gHfswA",
+   "section": 2
+  },
+  {
+   "id": 12,
+   "key": "crl1YX2TqW1d4mUQ",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0012.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAAAQAgCdASoQAAsAA4BaJYgCdGuAAs08he1AAP7TAhHTBmdlORrGhkQMl7AS0FmGzkPZCfheNfXBdtwAAAA=",
+   "section": 2
+  },
+  {
+   "id": 22,
+   "key": "z37SOowhr5y5_B8h",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0022.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAADwAQCdASoQAAsAA4BaJYgCdAEO5NOAe6AA/tMyo6aGvON3KAGovP/ezVIVsAhBzGPbwmwjNioSWroAAAA=",
+   "section": 2
+  },
+  {
+   "id": 14,
+   "key": "fBZJzg1rZFIpgqT2",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0014.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADwAQCdASoLABAAA4BaJagCdAEOjcuLWQAA/tMCp/IvU9xvt/3n4tR678i2KXasaIO6B58ky/9AUtLGrOyGuX1DFVgAAA==",
+   "section": 2
+  },
+  {
+   "id": 24,
+   "key": "BJfyKcz5ltwLvQgv",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0024.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRkwAAABXRUJQVlA4IEAAAABQAgCdASoQAAsAA4BaJZACdH8AggC/xMvqhTgA/u0/ArV4u/50nzAJorXl4FTJDM0KWfKfGcQZMMhHqbjSKgAA",
+   "section": 2
+  },
+  {
+   "id": 16,
+   "key": "IwK3BaVG5JoADnXb",
+   "v": 1,
+   "w": 1800,
+   "h": 1200,
+   "name": "DSC_0016.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAAAwAgCdASoQAAsAA4BaJYgCdAYoBvpAaODmAAD+6s+1LI6Uq2qhLNFj5OHkyX8fQSRsJZPK9v95f/4hHqb+kWqQAAA=",
+   "section": 2
+  },
+  {
+   "id": 26,
+   "key": "M7XViGosIr0rRATJ",
+   "v": 1,
+   "w": 1200,
+   "h": 1800,
+   "name": "DSC_0026.jpg",
+   "alt": "Evening light over the headland",
+   "placeholder": "data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAAAQAgCdASoLABAAA4BaJbACw7EPAiD25SIAAP7nCu6DWj7Z7MvtDENyun+slOuTMr4EVvRvyUn6xbtYO7E+LHvtEgMMAAAA",
+   "section": 2
+  }
+ ],
+ "total": 26,
+ "albumCount": 26,
+ "background": null
+}

@@ -1,0 +1,10 @@
+{
+ "current": {
+  "kind": "local"
+ },
+ "description": "This server’s disk",
+ "bytes": 5334451,
+ "serverless": false,
+ "blobInEnvironment": false,
+ "job": null
+}
