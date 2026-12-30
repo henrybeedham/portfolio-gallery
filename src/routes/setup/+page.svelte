@@ -12,7 +12,7 @@
 	import PasskeySettings from '#lib/components/admin/PasskeySettings.svelte';
 	import ThemePicker from '#lib/components/admin/ThemePicker.svelte';
 	import FeatureToggles from '#lib/components/admin/FeatureToggles.svelte';
-	import { ALL_FEATURES, type Features } from '#lib/features.js';
+	import { DEFAULT_FEATURES, type Features } from '#lib/features.js';
 	import SchemePicker from '#lib/components/admin/appearance/SchemePicker.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
@@ -50,7 +50,7 @@
 			scheme = data.look.scheme;
 		}
 	});
-	let features = $state<Features>({ ...ALL_FEATURES });
+	let features = $state<Features>({ ...DEFAULT_FEATURES });
 	$effect.pre(() => {
 		if (data.step === 'features' && 'features' in data && data.features) {
 			features = { ...data.features };

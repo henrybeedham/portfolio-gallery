@@ -1,5 +1,5 @@
 import { saveSetting, setting } from './snapshot.js';
-import { ALL_FEATURES, parseFeatures, type Feature } from '#lib/features.js';
+import { DEFAULT_FEATURES, parseFeatures, type Feature } from '#lib/features.js';
 import {
 	ALL_NOTIFICATIONS,
 	NOTIFICATION_INFO,
@@ -24,7 +24,7 @@ const defaultSettings: SiteSettings = {
 	contactEmail: '',
 	contactPhone: '',
 	showContactOnHome: true,
-	features: ALL_FEATURES,
+	features: DEFAULT_FEATURES,
 	discordWebhook: '',
 	notifications: ALL_NOTIFICATIONS,
 	theme: 'harbour',
@@ -69,8 +69,8 @@ export function getSettings(): SiteSettings {
 		const legacy = stored as { enquiryForm?: unknown; errorNotifications?: unknown };
 		const fallback =
 			typeof legacy.enquiryForm === 'boolean'
-				? { ...ALL_FEATURES, enquiries: legacy.enquiryForm }
-				: ALL_FEATURES;
+				? { ...DEFAULT_FEATURES, enquiries: legacy.enquiryForm }
+				: DEFAULT_FEATURES;
 		cache = {
 			from: raw,
 			settings: {

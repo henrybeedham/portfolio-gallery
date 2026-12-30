@@ -12,6 +12,7 @@ const PATHS: [RegExp, Feature][] = [
 	[/^\/site\/calendar\//, 'jobs'],
 	[/^\/admin\/(?:invoices|api\/invoices)(?:\/|$)/, 'invoices'],
 	[/^\/admin\/(?:enquiries|api\/enquiries)(?:\/|$)/, 'enquiries'],
+	[/^\/admin\/(?:leads|api\/leads)(?:\/|$)/, 'leads'],
 	[/^\/admin\/analytics(?:\/|$)/, 'analytics'],
 	[/^\/(?:admin\/lightroom|admin\/api\/lightroom|api\/lightroom)(?:\/|$)/, 'lightroom'],
 	[/^\/(?:admin\/widgets|admin\/api\/widgets|api\/widget)(?:\/|$)/, 'widgets'],

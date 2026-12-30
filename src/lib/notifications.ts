@@ -6,6 +6,7 @@ import type { Feature } from './features.js';
 
 export const NOTIFICATIONS = [
 	'enquiry',
+	'followUp',
 	'albumDownload',
 	'sectionDownload',
 	'selectionDownload',
@@ -34,6 +35,12 @@ export const NOTIFICATION_INFO: NotificationInfo[] = [
 		id: 'enquiry',
 		label: 'New enquiries',
 		feature: 'enquiries'
+	},
+	{
+		id: 'followUp',
+		label: 'Leads to follow up',
+		description: 'Once each, a week after you wrote.',
+		feature: 'leads'
 	},
 	{
 		id: 'albumDownload',

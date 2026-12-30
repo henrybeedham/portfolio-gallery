@@ -29,6 +29,13 @@
 			"when": 1797615928192,
 			"tag": "0003_slimy_logan",
 			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "7",
+			"when": 1798567193201,
+			"tag": "0004_purple_iron_patriot",
+			"breakpoints": true
 		}
 	]
 }

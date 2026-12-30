@@ -1,8 +1,10 @@
 /** Everything the admin ⌘K search looks through. It's filtered in the browser as you type. */
 import { listAdminAlbums } from './albums.js';
 import { listBookings } from './bookings.js';
+import { listLeads } from './leads.js';
 import { listInvoices } from './invoices.js';
 import { featureOn } from './settings.js';
+import { LEAD_STATUS_LABELS } from '#lib/leads.js';
 import { formatMoney } from '#lib/money.js';
 import type { InvoiceState, SearchEntry } from '#lib/types.js';
 import { formatJobDate, formatShortDay, invoiceLabel, plural } from '#lib/utils.js';
@@ -80,6 +82,18 @@ export async function searchIndex(): Promise<SearchEntry[]> {
 		if (name && !clients.has(name.toLowerCase())) {
 			clients.set(name.toLowerCase(), { name, jobs: 0 });
 		}
+	}
+
+	for (const lead of featureOn('leads') ? await listLeads() : []) {
+		entries.push({
+			kind: 'lead',
+			title: lead.name,
+			detail: [LEAD_STATUS_LABELS[lead.status], lead.category, lead.location]
+				.filter(Boolean)
+				.join(' · '),
+			href: `/admin/leads/${lead.id}`,
+			keywords: [lead.contactName, lead.email].join(' ')
+		});
 	}
 
 	for (const client of [...clients.values()].sort((a, b) => a.name.localeCompare(b.name))) {

@@ -246,3 +246,49 @@ test('signing out returns to the login page', async ({ browser }) => {
 	await expect(page).toHaveURL(/\/admin\/login/);
 	await context.close();
 });
+
+test('a lead is written to, followed up and becomes a job', async ({ page }, testInfo) => {
+	const errors = watchForErrors(page);
+	await page.goto('/admin/settings/features');
+	const toggle = page.getByRole('switch', { name: 'Leads' });
+	if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click();
+	await page.getByRole('button', { name: 'Save Features' }).click();
+	await expect(page.getByText('Features saved')).toBeVisible();
+
+	const name = unique(testInfo, 'Copper Kettle');
+	await page.goto('/admin/leads/profile');
+	await page.getByLabel('Areas').fill('York');
+	await page.getByRole('button', { name: 'Save Profile' }).click();
+	await expect(page.getByText('Profile saved')).toBeVisible();
+
+	await page.goto('/admin/leads/new');
+	await page.getByLabel('Name', { exact: true }).fill(name);
+	await page.getByLabel('Email', { exact: true }).fill('hello@example.com');
+	await page.getByLabel('Subject').fill('Your new menu');
+	await page.getByLabel('Message').fill('Hello,\nWould you like photographs?');
+	await page.getByLabel('Fit', { exact: true }).selectOption('Strong fit');
+	await page.getByRole('button', { name: 'Create Lead' }).click();
+	await expect(page).toHaveURL(/\/admin\/leads\/\d+$/);
+	// Saving again keeps the fit.
+	await page.reload();
+	await expect(page.getByLabel('Fit', { exact: true })).toHaveValue('5');
+	await expect(page.getByRole('link', { name: 'Open in Email' })).toHaveAttribute(
+		'href',
+		/^mailto:hello@example\.com\?subject=Your%20new%20menu&body=Hello%2C%0D%0AWould/
+	);
+
+	await page.getByRole('radio', { name: 'Contacted' }).click();
+	await expect(page.getByLabel('Follow up on')).not.toHaveValue('');
+	await page.setViewportSize({ width: 360, height: 780 });
+	await expectNoHorizontalScroll(page);
+	await page.goto('/admin/leads?show=contacted');
+	await expect(page.getByRole('link', { name })).toBeVisible();
+	await expectNoHorizontalScroll(page);
+
+	await page.getByRole('link', { name }).click();
+	await page.getByRole('radio', { name: 'Replied' }).click();
+	await page.getByRole('button', { name: 'Make Job' }).click();
+	await expect(page).toHaveURL(/\/admin\/jobs\/\d+$/);
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+	errors.check();
+});

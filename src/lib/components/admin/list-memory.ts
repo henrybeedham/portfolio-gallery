@@ -2,12 +2,13 @@
  * Remembers each list's filter and search (e.g. ?show=unpaid&q=boxing) so “← Jobs”, “← Invoices” and “← Galleries” go back to the view
  * you left, even after opening several jobs or reloading. Kept per browser tab.
  */
-export type ListName = 'jobs' | 'invoices' | 'galleries';
+export type ListName = 'jobs' | 'invoices' | 'galleries' | 'leads';
 
 const PATHS: Record<ListName, string> = {
 	jobs: '/admin/jobs',
 	invoices: '/admin/invoices',
-	galleries: '/admin/albums'
+	galleries: '/admin/albums',
+	leads: '/admin/leads'
 };
 
 /** A filter chip's link: `?show=` (left off for the default) with the current search kept. */

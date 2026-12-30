@@ -1,6 +1,6 @@
 <!--
 	Admin-wide search, opened with ⌘K / Ctrl+K or the sidebar button. Finds pages, galleries, jobs,
-	invoices and clients (only those whose features are on). The index is fetched each time it opens
+	invoices, leads and clients (only those whose features are on). The index is fetched each time it opens
 	and filtered as you type.
 -->
 <script lang="ts">
@@ -11,6 +11,7 @@
 	import Images from '@lucide/svelte/icons/images';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
 	import Receipt from '@lucide/svelte/icons/receipt';
+	import Telescope from '@lucide/svelte/icons/telescope';
 	import User from '@lucide/svelte/icons/user';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import type { SearchEntry } from '#lib/types.js';
@@ -29,6 +30,9 @@
 		['New Job', '/admin/jobs/new', 'jobs'],
 		['Calendar Feed', '/admin/jobs/calendar', 'jobs'],
 		['Enquiries', '/admin/enquiries', 'enquiries'],
+		['Leads', '/admin/leads', 'leads'],
+		['New Lead', '/admin/leads/new', 'leads'],
+		['Lead Profile', '/admin/leads/profile', 'leads'],
 		['Invoices', '/admin/invoices', 'invoices'],
 		['New Invoice', '/admin/invoices/new', 'invoices'],
 		['Invoice Settings', '/admin/invoices/settings', 'invoices'],
@@ -59,6 +63,7 @@
 			'galleries',
 			features?.jobs && 'jobs',
 			features?.invoices && 'invoices',
+			features?.leads && 'leads',
 			(features?.jobs || features?.invoices) && 'clients'
 		].filter(Boolean);
 		return kinds.length > 1 ? `${kinds.slice(0, -1).join(', ')} and ${kinds.at(-1)}` : 'galleries';
@@ -69,6 +74,7 @@
 		{ kind: 'job', label: 'Jobs', limit: 6 },
 		{ kind: 'gallery', label: 'Galleries', limit: 5 },
 		{ kind: 'invoice', label: 'Invoices', limit: 5 },
+		{ kind: 'lead', label: 'Leads', limit: 5 },
 		{ kind: 'client', label: 'Clients', limit: 4 }
 	];
 
@@ -77,7 +83,8 @@
 		gallery: Images,
 		job: Briefcase,
 		invoice: Receipt,
-		client: User
+		client: User,
+		lead: Telescope
 	};
 
 	let query = $state('');

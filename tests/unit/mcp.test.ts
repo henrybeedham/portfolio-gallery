@@ -5,6 +5,7 @@ import { handleMcp, MCP_TOOL_COUNT } from '#lib/server/mcp.js';
 import { TOOLS } from '#lib/server/mcp-tools.js';
 import { getAlbumBySlug } from '#lib/server/albums.js';
 import { getBooking } from '#lib/server/bookings.js';
+import { createLead, EMPTY_LEAD } from '#lib/server/leads.js';
 import { getInvoice } from '#lib/server/invoices.js';
 import { createSection } from '#lib/server/sections.js';
 import { updateSettings } from '#lib/server/settings.js';
@@ -23,6 +24,10 @@ type Reply = {
 	} & Record<string, unknown>;
 	error?: { code: number; message: string };
 };
+
+beforeAll(async () => {
+	await updateSettings({ features: ALL_FEATURES });
+});
 
 let nextId = 1;
 async function rpc(method: string, params?: Record<string, unknown>) {
@@ -167,6 +172,7 @@ describe('every read-only tool runs', () => {
 		ids.album = album.slug;
 		ids.job = job.id;
 		ids.invoice = invoice.id;
+		ids.lead = await createLead({ ...EMPTY_LEAD, name: 'MCP Café' });
 		await recordError({ source: 'server', error: new Error('MCP read') });
 		ids.error = (await listErrors())[0].id;
 	});

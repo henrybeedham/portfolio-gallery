@@ -98,6 +98,8 @@ describe('a new site', () => {
 		expect(features.headers.get('location')).toBe('/setup?step=site');
 		expect((await owner.get('/admin/jobs')).status).toBe(404);
 		expect((await owner.get('/admin/invoices/new')).status).toBe(404);
+		expect((await owner.get('/admin/leads')).status).toBe(404);
+		expect((await owner.json('/admin/api/leads', { id: 1, action: 'delete' })).status).toBe(404);
 		expect((await owner.json('/admin/api/enquiries', { id: 1, action: 'set-read' })).status).toBe(
 			404
 		);
@@ -106,13 +108,15 @@ describe('a new site', () => {
 		expect((await owner.get('/api/widget')).status).toBe(404);
 		expect((await owner.get('/admin/albums')).status).toBe(200);
 		const everything = Object.fromEntries(
-			['jobs', 'invoices', 'enquiries', 'analytics', 'lightroom', 'widgets', 'mcp'].map((id) => [
-				id,
-				'on'
-			])
+			['jobs', 'invoices', 'enquiries', 'leads', 'analytics', 'lightroom', 'widgets', 'mcp'].map(
+				(id) => [id, 'on']
+			)
 		);
 		expect((await owner.form('/setup?/features', everything)).status).toBe(303);
 		expect((await owner.get('/admin/jobs')).status).toBe(200);
+		for (const page of ['/admin/leads', '/admin/leads/new', '/admin/leads/profile']) {
+			expect((await owner.get(page)).status, page).toBe(200);
+		}
 
 		expect(
 			(await owner.form('/setup?/site', { siteTitle: 'Wizard Studio', ownerName: 'Sam' })).status

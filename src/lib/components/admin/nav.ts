@@ -6,6 +6,7 @@ import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 import Images from '@lucide/svelte/icons/images';
 import Briefcase from '@lucide/svelte/icons/briefcase';
 import Inbox from '@lucide/svelte/icons/inbox';
+import Telescope from '@lucide/svelte/icons/telescope';
 import Receipt from '@lucide/svelte/icons/receipt';
 import ChartColumn from '@lucide/svelte/icons/chart-column';
 import Aperture from '@lucide/svelte/icons/aperture';
@@ -57,6 +58,7 @@ export function adminNav(features: Features, options: { updates: boolean }): Nav
 				{ href: '/admin/albums', label: 'Galleries', icon: Images },
 				{ href: '/admin/jobs', label: 'Jobs', icon: Briefcase, feature: 'jobs' },
 				{ href: '/admin/enquiries', label: 'Enquiries', icon: Inbox, feature: 'enquiries' },
+				{ href: '/admin/leads', label: 'Leads', icon: Telescope, feature: 'leads' },
 				{ href: '/admin/invoices', label: 'Invoices', icon: Receipt, feature: 'invoices' },
 				{ href: '/admin/analytics', label: 'Analytics', icon: ChartColumn, feature: 'analytics' }
 			]

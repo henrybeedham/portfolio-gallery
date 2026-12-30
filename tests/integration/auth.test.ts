@@ -1,7 +1,8 @@
 /** Signing in, and that nothing in the admin answers without it. */
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { beforeAll, describe, expect, test } from 'vitest';
+import { FEATURES } from '../../src/lib/features.js';
 import { admin, Client } from './client.js';
 
 const ROUTES = path.resolve('src/routes');
@@ -33,6 +34,14 @@ function adminEndpoints() {
 	walk(path.join(ROUTES, 'admin'));
 	return endpoints.filter((e) => e.path !== '/admin/login/passkey');
 }
+
+// An endpoint of a feature that's off answers 404 before its guard is reached.
+beforeAll(async () => {
+	const client = await admin();
+	const everything = Object.fromEntries(FEATURES.map((feature) => [feature, 'on']));
+	const response = await client.form('/admin/settings/features?/save', everything);
+	expect(response.status).toBeLessThan(400);
+});
 
 describe('signed out', () => {
 	const visitor = new Client();
@@ -160,6 +169,9 @@ describe('signed in', () => {
 			'/admin/invoices/settings',
 			'/admin/invoices/tax-year',
 			'/admin/enquiries',
+			'/admin/leads',
+			'/admin/leads/new',
+			'/admin/leads/profile',
 			'/admin/analytics',
 			'/admin/analytics?tab=audience',
 			'/admin/settings/appearance',

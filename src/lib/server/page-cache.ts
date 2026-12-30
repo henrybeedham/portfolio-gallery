@@ -74,7 +74,7 @@ export async function keepPage(
 
 /** Tables that public pages show nothing from. */
 const PRIVATE_TABLES =
-	/^(?:INSERT INTO|UPDATE|DELETE FROM)\s+(?:album_daily_stats|traffic_daily|ephemeral|error_reports|enquiries|api_tokens|passkeys|push_subscriptions|bookings|booking_albums|billing_addresses|invoices|invoice_bookings)\b/i;
+	/^(?:INSERT INTO|UPDATE|DELETE FROM)\s+(?:album_daily_stats|traffic_daily|ephemeral|error_reports|enquiries|leads|api_tokens|passkeys|push_subscriptions|bookings|booking_albums|billing_addresses|invoices|invoice_bookings)\b/i;
 /** Counting views, opens and downloads, which happens on nearly every visit. */
 const COUNTERS =
 	/^UPDATE\s+(?:albums|photos)\s+SET\s+(?:(views|opens|downloads|photo_downloads|album_downloads)\s*=\s*\1\s*\+|first_download_at\s*=)/i;
