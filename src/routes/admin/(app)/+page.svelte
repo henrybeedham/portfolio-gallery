@@ -49,7 +49,8 @@
 		data.attention.overdue.length +
 			data.attention.deliver.length +
 			data.attention.invoice.length +
-			data.attention.unopened.length
+			data.attention.unopened.length +
+			data.attention.followUps.length
 	);
 
 	/** “Today”, “Tomorrow”, “In 3 days”. */
@@ -304,6 +305,34 @@
 									</li>
 								{/each}
 								{@render more(data.attention.invoice.length, '/admin/jobs?show=invoice')}
+							</ul>
+						</div>
+					{/if}
+
+					{#if data.attention.followUps.length}
+						<div class="not-first:border-t">
+							{@render group(
+								'awaiting',
+								'To follow up',
+								data.attention.followUps.length,
+								'/admin/leads?show=follow-up'
+							)}
+							<ul class="m-0 list-none p-0 pb-3 stage-awaiting">
+								{#each data.attention.followUps.slice(0, LIMIT) as lead (lead.id)}
+									<li class={row}>
+										<a class="group min-w-0 flex-1 no-underline" href="/admin/leads/{lead.id}">
+											<span
+												class="block font-serif text-[1.02rem] leading-[1.3] group-hover:underline group-hover:underline-offset-3"
+											>
+												{lead.name}
+											</span>
+											<span class="block text-[0.78rem] leading-normal text-subtle">
+												Contacted {formatShortDay(lead.contactedOn)}, no reply yet
+											</span>
+										</a>
+									</li>
+								{/each}
+								{@render more(data.attention.followUps.length, '/admin/leads?show=follow-up')}
 							</ul>
 						</div>
 					{/if}

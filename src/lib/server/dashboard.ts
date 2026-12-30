@@ -7,6 +7,7 @@ import { getStats, listAdminAlbums } from './albums.js';
 import { unopenedGalleries } from './audience.js';
 import { listBookings } from './bookings.js';
 import { listInvoices } from './invoices.js';
+import { leadsToFollowUp } from './leads.js';
 import { getSettings } from './settings.js';
 import { taxYearLabel, taxYearOf } from './tax-year.js';
 import { addDays, todayIso } from '#lib/utils.js';
@@ -51,8 +52,8 @@ export async function dashboard() {
 	// Gallery activity: this week (the last 7 days, today included) against the week before.
 	const weekFrom = addDays(today, -6);
 	// Asked for together: on serverless hosting each wait is a trip to the database.
-	const [bookings, invoices, top, unopened, week, previousWeek, albums, totals] = await Promise.all(
-		[
+	const [bookings, invoices, top, unopened, week, previousWeek, albums, totals, followUps] =
+		await Promise.all([
 			features.jobs ? listBookings() : [],
 			features.invoices ? listInvoices() : [],
 			topAlbums(weekFrom, today),
@@ -60,9 +61,9 @@ export async function dashboard() {
 			activityBetween(weekFrom, today),
 			activityBetween(addDays(today, -13), addDays(today, -7)),
 			listAdminAlbums(),
-			getStats()
-		]
-	);
+			getStats(),
+			features.leads ? leadsToFollowUp(today) : []
+		]);
 	const confirmed = bookings.filter((b) => b.status === 'confirmed');
 	const confirmedPast = confirmed.filter((b) => !b.upcoming);
 
@@ -93,7 +94,9 @@ export async function dashboard() {
 				? confirmed.filter((b) => b.payment === 'not-invoiced' || b.payment === 'draft')
 				: [],
 			// Delivered a few days ago and nobody has opened them: worth checking the link arrived.
-			unopened
+			unopened,
+			// Written to a week ago (or by the day chosen) without a reply.
+			followUps
 		},
 		comingUp,
 		aheadDays: AHEAD_DAYS,

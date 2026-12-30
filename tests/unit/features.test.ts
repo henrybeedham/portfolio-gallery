@@ -1,6 +1,12 @@
 /** Turning parts of the app off (Settings → Features): the settings, routes, MCP and widgets. */
 import { afterEach, describe, expect, test } from 'vitest';
-import { ALL_FEATURES, FEATURES, featuresFromForm, parseFeatures } from '#lib/features.js';
+import {
+	ALL_FEATURES,
+	DEFAULT_FEATURES,
+	FEATURES,
+	featuresFromForm,
+	parseFeatures
+} from '#lib/features.js';
 import { stageOf } from '#lib/job-stage.js';
 import { shownKind } from '#lib/widget-kinds.js';
 import { dashboard } from '#lib/server/dashboard.js';
@@ -18,10 +24,11 @@ afterEach(async () => {
 });
 
 describe('the setting', () => {
-	test('starts with everything on, and ignores unknown or broken values', () => {
-		expect(parseFeatures(undefined)).toEqual(ALL_FEATURES);
+	test('starts with everything but Leads on, and ignores unknown or broken values', () => {
+		expect(DEFAULT_FEATURES).toEqual({ ...ALL_FEATURES, leads: false });
+		expect(parseFeatures(undefined)).toEqual(DEFAULT_FEATURES);
 		expect(parseFeatures({ jobs: false, sparkles: true, invoices: 'no' })).toEqual({
-			...ALL_FEATURES,
+			...DEFAULT_FEATURES,
 			jobs: false
 		});
 	});
@@ -37,7 +44,7 @@ describe('the setting', () => {
 	test('takes Enquiries from the enquiry form switch it replaced', async () => {
 		const { features: _features, ...rest } = getSettings();
 		await saveSetting('site', JSON.stringify({ ...rest, enquiryForm: false }));
-		expect(getSettings().features).toEqual({ ...ALL_FEATURES, enquiries: false });
+		expect(getSettings().features).toEqual({ ...DEFAULT_FEATURES, enquiries: false });
 		await saveSetting('site', JSON.stringify({ ...rest, enquiryForm: true }));
 		expect(getSettings().features.enquiries).toBe(true);
 		// Once saved, Features wins.
@@ -56,6 +63,8 @@ describe('routes', () => {
 		['/admin/api/invoices/1/pdf', 'invoices'],
 		['/admin/enquiries', 'enquiries'],
 		['/admin/api/enquiries', 'enquiries'],
+		['/admin/leads/profile', 'leads'],
+		['/admin/api/leads', 'leads'],
 		['/admin/analytics', 'analytics'],
 		['/api/lightroom/albums', 'lightroom'],
 		['/admin/lightroom/plugin.zip', 'lightroom'],
@@ -127,8 +136,8 @@ describe('MCP', () => {
 			availableTools(features).map((tool) => tool.name);
 		expect(names()).toContain('list_invoices');
 
-		const off = { ...ALL_FEATURES, jobs: false, invoices: false, enquiries: false };
-		expect(names(off).filter((name) => /job|invoice|enquir|billing/.test(name))).toEqual([]);
+		const off = { ...ALL_FEATURES, jobs: false, invoices: false, enquiries: false, leads: false };
+		expect(names(off).filter((name) => /job|invoice|enquir|billing|lead/.test(name))).toEqual([]);
 		expect(names(off)).toContain('list_albums');
 		const create = availableTools(off).find((tool) => tool.name === 'create_album')!;
 		expect(create.inputSchema.properties).not.toHaveProperty('job');

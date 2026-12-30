@@ -26,6 +26,7 @@ export const TABLES = [
 	'api_tokens',
 	'push_subscriptions',
 	'enquiries',
+	'leads',
 	'passkeys',
 	'themes',
 	'fonts',
@@ -44,6 +45,7 @@ const IDENTITY_TABLES = new Set([
 	'api_tokens',
 	'push_subscriptions',
 	'enquiries',
+	'leads',
 	'font_files'
 ]);
 

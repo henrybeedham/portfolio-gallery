@@ -26,6 +26,8 @@ Example site: [henrybeedham.com](https://henrybeedham.com)
   spacing, and a theme editor that works from three colours. Any album can have its own look.
 - **Jobs, invoices and enquiries**: a calendar of shoots, PDF invoices, an enquiry form and
   analytics of income and visits. Only want the galleries? Turn the rest off.
+- **Leads**, if you turn them on: your own AI app looks at your portfolio, finds local businesses
+  and events that suit it, and drafts an email to each. You check it and send it yourself.
 - **Notifications** on your phone or in Discord when clients download, and iPhone widgets.
 - **An MCP server**, so AI assistants (Claude, ChatGPT, Cursor and others) can look things up and
   make changes. Nothing they do can delete anything.
@@ -156,6 +158,7 @@ Under **Settings → Features** (and in the setup wizard), turn off any of:
 | Jobs      | Jobs, the calendar feed, linking galleries to jobs                  |
 | Invoices  | Invoices, money on the dashboard, fees on jobs, the tax year export |
 | Enquiries | The homepage enquiry form and the Enquiries page                    |
+| Leads     | The Leads pages and their MCP tools (off until you turn it on)      |
 | Analytics | The Analytics page and visit sources (views are still counted)      |
 | Lightroom | The plugin and its API                                              |
 | Widgets   | The iPhone widgets and their API                                    |

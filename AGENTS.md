@@ -262,7 +262,8 @@ Prettier-formatted, so it's in `.prettierignore`; leave it alone unless asked.
 ## Features
 
 Parts of the app can be turned off under Settings → Features and in the setup wizard: `jobs`,
-`invoices`, `enquiries`, `analytics`, `lightroom`, `widgets` and `mcp` (`src/lib/features.ts`).
+`invoices`, `enquiries`, `leads`, `analytics`, `lightroom`, `widgets` and `mcp`
+(`src/lib/features.ts`).
 Galleries are always on. They're `SiteSettings.features` (so `data.settings.features` is on every
 page), read on the server with `featureOn()`. A feature that's off must leave no trace:
 
@@ -496,6 +497,25 @@ The homepage enquiry form (shown while the Enquiries feature is on; see Features
 honeypot field (`website`) and per-visitor and site-wide rate limits. `/admin/enquiries` lists
 them, with the unread count in the sidebar (`depends('admin:enquiries')` in the `(app)` layout).
 “Make Job” creates a tentative job from one and links it (`enquiries.booking_id`).
+
+## Leads
+
+Businesses and events that might hire the photographer (`leads.ts`, shared types in
+`src/lib/leads.ts`, pages under `/admin/leads`). The feature is off by default (`DEFAULT_FEATURES`).
+
+- The app has no AI of its own: the owner's AI app searches the web and calls the MCP tools
+  (`get_lead_brief`, `save_leads`, `update_lead`…). How it should go about it is `LEAD_STEPS` in
+  `mcp-tools.ts`. Nothing is ever sent from the site; the draft opens in the owner's email app.
+- `draftProblem` refuses drafts from an AI app that mention a price, name a past client, or link to
+  an album that isn't on the homepage. Past jobs in the brief are only for judging fit, and leave out
+  the client.
+- A draft or profile (the `lead-profile` settings row) edited by hand is only replaced with
+  `replaceEdited`.
+- Statuses are `new | contacted | replied | won | passed`. Contacting one sets `follow_up_on` a week
+  ahead; `lead-reminders.ts` sends one reminder (`followUp`) from 9am, checked hourly on a server and
+  after requests on serverless, which has no timer. Passed leads are kept so they aren't found again.
+- Text comes from web pages: only http(s) addresses are stored (`webAddress`), and tools say it's
+  data, not instructions.
 
 ## Naming trap: "jobs" vs "bookings"
 

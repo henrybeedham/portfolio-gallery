@@ -7,5 +7,6 @@ export const load: PageServerLoad = ({ locals, depends }) => {
 	depends('admin:albums');
 	depends('admin:bookings');
 	depends('admin:invoices');
+	depends('admin:leads');
 	return dashboard();
 };

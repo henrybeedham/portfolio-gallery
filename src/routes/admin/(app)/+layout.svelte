@@ -72,6 +72,9 @@
 		if (link.href === '/admin/enquiries' && data.unreadEnquiries) {
 			return { text: String(data.unreadEnquiries), label: `${data.unreadEnquiries} unread` };
 		}
+		if (link.href === '/admin/leads' && data.followUps) {
+			return { text: String(data.followUps), label: `${data.followUps} to follow up` };
+		}
 		if (link.href === '/admin/settings/updates' && data.updates?.available) {
 			return { text: 'New', label: 'A new version' };
 		}

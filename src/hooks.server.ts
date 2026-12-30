@@ -5,6 +5,7 @@ import { isAdminSession } from '#lib/server/auth.js';
 import { purgeIfChanged, shareNotFound } from '#lib/server/cdn.js';
 import { recordError } from '#lib/server/errors.js';
 import { disabledFeatureFor } from '#lib/server/features.js';
+import { remindAfterRequest, startLeadReminders } from '#lib/server/lead-reminders.js';
 import { backfillSmallThumbnails } from '#lib/server/photos.js';
 import { keepPage, keptPage, pageGeneration } from '#lib/server/page-cache.js';
 import { queueMissingPlaceholders } from '#lib/server/placeholders.js';
@@ -36,6 +37,8 @@ export const init: ServerInit = async () => {
 	void queueMissingPlaceholders();
 	// Photos uploaded before the smaller grid thumbnails existed.
 	void backfillSmallThumbnails();
+	// Leads that haven't replied.
+	startLeadReminders();
 };
 
 /** Browser features the site never uses, turned off for its pages and anything they embed. */
@@ -192,6 +195,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 			(event.isDataRequest || /text\/html/.test(event.request.headers.get('accept') ?? ''));
 		if (!page) return new Response('Not found', { status: 404 });
 	}
+
+	if (serverless) remindAfterRequest();
 
 	event.locals.isAdmin = isAdminSession(event.cookies);
 

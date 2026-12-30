@@ -37,8 +37,9 @@
 			<h1>Connect {data.app}?</h1>
 			<p class="muted mt-[0.85rem] text-[0.92rem]">
 				{data.app} wants to use this site through MCP. Once connected, it can read and change your galleries,
-				sections, jobs, invoices and enquiries, and see your analytics, as you can here. It can’t delete
-				anything.
+				sections, jobs, invoices{data.settings.features.leads
+					? ', enquiries and leads'
+					: ' and enquiries'}, and see your analytics, as you can here. It can’t delete anything.
 			</p>
 			<p class="muted mt-[0.85rem] text-[0.85rem]">
 				It will return to <strong>{data.returnsTo}</strong>. You can disconnect it at any time under

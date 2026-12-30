@@ -416,7 +416,7 @@ export interface InvoiceSummary {
 
 /** One thing the admin ⌘K search can find. */
 export interface SearchEntry {
-	kind: 'gallery' | 'job' | 'invoice' | 'client';
+	kind: 'gallery' | 'job' | 'invoice' | 'client' | 'lead';
 	title: string;
 	detail: string;
 	href: string;

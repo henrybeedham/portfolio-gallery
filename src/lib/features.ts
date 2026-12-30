@@ -8,6 +8,7 @@ export const FEATURES = [
 	'jobs',
 	'invoices',
 	'enquiries',
+	'leads',
 	'analytics',
 	'lightroom',
 	'widgets',
@@ -20,6 +21,13 @@ export type Features = Record<Feature, boolean>;
 export const ALL_FEATURES: Features = Object.fromEntries(
 	FEATURES.map((feature) => [feature, true])
 ) as Features;
+
+/** A new site's features, and what one saved before a feature existed gets for it. */
+export const DEFAULT_FEATURES: Features = {
+	...ALL_FEATURES,
+	// Little use until an AI app is connected.
+	leads: false
+};
 
 export interface FeatureInfo {
 	id: Feature;
@@ -42,6 +50,12 @@ export const FEATURE_INFO: FeatureInfo[] = [
 	{
 		id: 'enquiries',
 		label: 'Enquiries',
+		group: 'work'
+	},
+	{
+		id: 'leads',
+		label: 'Leads',
+		description: 'Your AI app finds businesses and events to photograph, through MCP.',
 		group: 'work'
 	},
 	{
@@ -68,8 +82,8 @@ export const FEATURE_INFO: FeatureInfo[] = [
 	}
 ];
 
-/** Stored features over the defaults (every feature on), ignoring anything unknown. */
-export function parseFeatures(value: unknown, fallback: Features = ALL_FEATURES): Features {
+/** Stored features over the defaults (DEFAULT_FEATURES), ignoring anything unknown. */
+export function parseFeatures(value: unknown, fallback: Features = DEFAULT_FEATURES): Features {
 	const stored = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 	return Object.fromEntries(
 		FEATURES.map((feature) => [

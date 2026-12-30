@@ -324,6 +324,43 @@ export const enquiries = pgTable(
 	(t) => [index('enquiries_created').on(t.created_at)]
 );
 
+/** Businesses and events that might want a photographer (leads.ts). One can become a job. */
+export const leads = pgTable(
+	'leads',
+	{
+		id: id(),
+		/** 'business' or 'event'. */
+		kind: text().notNull(),
+		name: text().notNull(),
+		category: text().notNull().default(''),
+		location: text().notNull().default(''),
+		website: text().notNull().default(''),
+		contact_name: text().notNull().default(''),
+		email: text().notNull().default(''),
+		phone: text().notNull().default(''),
+		event_date: text(),
+		/** 1 to 5. */
+		fit: integer(),
+		fit_reason: text().notNull().default(''),
+		research: text().notNull().default(''),
+		/** JSON list of web addresses. */
+		sources: text().notNull().default('[]'),
+		subject: text().notNull().default(''),
+		draft: text().notNull().default(''),
+		draft_edited: flag(0),
+		notes: text().notNull().default(''),
+		/** 'new', 'contacted', 'replied', 'won' or 'passed'. */
+		status: text().notNull().default('new'),
+		contacted_on: text(),
+		follow_up_on: text(),
+		reminded_at: text(),
+		booking_id: integer().references(() => bookings.id, { onDelete: 'set null' }),
+		created_at: now(),
+		updated_at: now()
+	},
+	(t) => [index('leads_follow_up').on(t.status, t.follow_up_on)]
+);
+
 /** Passkeys for signing in to the admin area (passkeys.ts). */
 export const passkeys = pgTable('passkeys', {
 	/** The credential id, base64url. */
